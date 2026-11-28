@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>הדמיה אינטראקטיבית: הגברת DNA בשיטת PCR ו-Real-Time qPCR</title>
+  <!-- Google Fonts: Heebo for Hebrew UI, JetBrains Mono for LTR biological sequences & metrics -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Heebo', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Strict LTR isolation for all biological sequences, primers, temperatures, axes & coordinates */
+    .ltr-seq {
+      direction: ltr !important;
+      unicode-bidi: isolate !important;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.65);
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeSlideIn 0.25s ease-out forwards;
+    }
+
+    @keyframes uvPulse {
+      0% { filter: brightness(1); }
+      50% { filter: brightness(1.35) drop-shadow(0 0 12px rgba(16, 185, 129, 0.45)); }
+      100% { filter: brightness(1); }
+    }
+    .uv-flash {
+      animation: uvPulse 0.6s ease-in-out;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased transition-colors duration-200 min-h-screen flex flex-col">
+
+  <!-- ===================================================================== -->
+  <!-- TOP HEADER                                                            -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-600 to-indigo-600 flex items-center justify-center text-white shadow-md shrink-0">
+            <!-- Thermal Cycler / DNA Amplification Icon -->
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white leading-tight">
+              מעבדת הגברת DNA: <span class="ltr-seq text-rose-600 dark:text-rose-400 font-semibold">PCR &amp; Real-Time qPCR</span>
+            </h1>
+            <p class="text-xs text-slate-500 dark:text-slate-400">
+              הדמיה אינטראקטיבית של מחזורי התרמוסייקלר, אוכלוסיית הגדילים המצטברת, כימות פלואורסצנטי ואלקטרופורזה בג׳ל
+            </p>
+          </div>
+        </div>
+
+        <!-- Light / Dark Theme Toggle -->
+        <button id="themeToggleBtn" type="button" onclick="toggleTheme()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer">
+          <span id="themeIcon">🌙</span>
+          <span id="themeLabel">מצב כהה</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Inline Toast Banner (No alert() used) -->
+  <div id="toastBanner" class="hidden fixed bottom-5 left-5 z-50 max-w-md bg-slate-900 dark:bg-slate-800 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-3 text-sm animate-fade-in">
+    <span id="toastIcon" class="text-amber-400 text-lg">⚠️</span>
+    <span id="toastMessage">הודעה</span>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN WORKSPACE                                                        -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 animate-fade-in">
+
+    <!-- Intro Banner & Reaction Mix Overview -->
+    <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
+            <span>Polymerase Chain Reaction</span>
+            <span>•</span>
+            <span>הגברה אנזימטית מעריכית (<span class="ltr-seq">2ⁿ</span>)</span>
+          </div>
+          <h2 class="text-xl font-bold text-slate-900 dark:text-white">
+            עקרון הפעולה של <span class="ltr-seq text-rose-600 dark:text-rose-400">PCR</span> וכימות בזמן אמת (<span class="ltr-seq text-indigo-600 dark:text-indigo-400">qPCR</span>)
+          </h2>
+          <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-4xl">
+            שיטת PCR משכפלת מקטע DNA ספציפי פי מיליונים באמצעות מחזורי חימום וקירור במכשיר ה-<strong>Thermal Cycler</strong>: הפרדת גדילים (<span class="ltr-seq font-semibold">Denaturation, 95°C</span>), היצמדות זוג פריימרים תוחמים (<span class="ltr-seq font-semibold">Annealing, 50–65°C</span>), והארכה באמצעות פולימראז עמיד לחום (<span class="ltr-seq font-semibold">Taq Polymerase Extension, 72°C</span>).
+          </p>
+        </div>
+
+        <!-- Reaction Tube Components -->
+        <div class="bg-slate-50 dark:bg-slate-800/70 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 shrink-0 text-xs space-y-1.5">
+          <div class="font-bold text-slate-700 dark:text-slate-200">תכולת מבחנת ה-PCR:</div>
+          <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>תבנית DNA (<span class="ltr-seq">Template dsDNA</span>)</span></div>
+          <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-indigo-500"></span><span>זוג פריימרים (<span class="ltr-seq">Forward &amp; Reverse Primers</span>)</span></div>
+          <div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-amber-500"></span><span><span class="ltr-seq font-semibold">Taq DNA Polymerase</span> + <span class="ltr-seq font-semibold">dNTPs</span> + <span class="ltr-seq font-semibold">Mg²⁺</span></span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- MODULE 1: THERMAL CYCLER & CUMULATIVE STRAND POPULATION (CYCLES 1–4)-->
+    <!-- =================================================================== -->
+    <div class="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-5">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-50 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800 mb-1">
+            <span>מודול 1 • התרמוסייקלר ואוכלוסיית הגדילים המצטברת (מחזורים 1–4)</span>
+          </div>
+          <h3 class="text-lg font-bold text-slate-900 dark:text-white">
+            מעקב מלא אחר כל גדיל וגדיל: מגדילי האב ועד הופעת <span class="ltr-seq text-emerald-600 dark:text-emerald-400">Exact 250 bp Amplicons</span>
+          </h3>
+          <p class="text-sm text-slate-600 dark:text-slate-300">
+            עקוב אחר כל 2, 4, 8 ו-16 גדילי התבנית במבחנה (עד 32 גדילים בסוף מחזור 4). על גדיל אב הפולימראז ממשיך לתוך ה-<span class="ltr-seq">Flanking</span>, ואילו על גדיל ביניים הוא נעצר בול בקצה התבנית (<span class="ltr-seq">Run-off Termination</span>) ויוצר מקטע מדויק!
+          </p>
+        </div>
+
+        <!-- Playback Controls -->
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button id="pcrStepBtn" type="button" onclick="stepPcrStage()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-rose-600 hover:bg-rose-500 text-white shadow-sm transition cursor-pointer">
+            שלב הבא (Next Stage) ➔
+          </button>
+          <button id="pcrAutoBtn" type="button" onclick="togglePcrAuto()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition cursor-pointer">
+            הרצה אוטומטית ▶
+          </button>
+          <button type="button" onclick="resetPcrSim()" class="px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition cursor-pointer">
+            איפוס
+          </button>
+        </div>
+      </div>
+
+      <!-- Annealing Temperature Control + Quick Cycle Jump Bar (Cycles 1–4) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 bg-slate-50 dark:bg-slate-800/70 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 items-center">
+        <!-- Annealing Temp Slider -->
+        <div class="lg:col-span-5 space-y-1.5">
+          <div class="flex justify-between text-xs font-bold">
+            <label for="pcrAnnealingSlider">טמפרטורת היצמדות פריימרים (<span class="ltr-seq">Annealing Tₐ</span>):</label>
+            <span id="pcrTempBadge" class="ltr-seq px-2 py-0.5 rounded bg-emerald-600 text-white">58°C (Optimal)</span>
+          </div>
+          <input id="pcrAnnealingSlider" type="range" min="46" max="70" step="2" value="58" oninput="updatePcrAnnealingTemp()" class="w-full accent-rose-600 cursor-pointer" />
+          <div class="ltr-seq flex justify-between text-[10px] text-slate-500">
+            <span>46°C (Non-Specific)</span>
+            <span>58°C (Tm Optimal)</span>
+            <span>70°C (No Binding)</span>
+          </div>
+        </div>
+
+        <!-- Quick Cycle Jump Buttons (Completed Cycles 1 to 4) -->
+        <div class="lg:col-span-7 space-y-1.5">
+          <div class="text-xs font-bold text-slate-700 dark:text-slate-300">קפיצה ישירה לסיום מחזור (מחזורים 1–4, עד 32 גדילים):</div>
+          <div class="flex flex-wrap gap-1.5">
+            <button id="jumpBtn1" type="button" onclick="jumpToPcrCycle(1)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:border-rose-500 transition cursor-pointer">
+              סוף מחזור 1 (<span class="ltr-seq">4 ssDNA</span>)
+            </button>
+            <button id="jumpBtn2" type="button" onclick="jumpToPcrCycle(2)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-50 dark:bg-amber-950/50 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700 hover:bg-amber-100 transition cursor-pointer">
+              סוף מחזור 2 (<span class="ltr-seq">8 ssDNA</span> • 2 מדויקים ראשונים!)
+            </button>
+            <button id="jumpBtn3" type="button" onclick="jumpToPcrCycle(3)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 hover:bg-emerald-100 transition cursor-pointer">
+              סוף מחזור 3 (<span class="ltr-seq">16 ssDNA</span> • דופלקס 250bp ראשון!)
+            </button>
+            <button id="jumpBtn4" type="button" onclick="jumpToPcrCycle(4)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:border-rose-500 transition cursor-pointer">
+              סוף מחזור 4 (<span class="ltr-seq">32 ssDNA</span> • 22 מדויקים!)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Thermal Cycler Profile Graph (Left 4 cols) + Full Strand Population Tree (Right 8 cols) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left: Thermal Cycler Temperature Curve SVG + 3-Type Strand Counter -->
+        <div class="lg:col-span-4 flex flex-col gap-4">
+          <div class="bg-slate-950 rounded-2xl p-4 border border-slate-800">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-slate-200">פרופיל טמפרטורה (Thermal Cycler)</span>
+              <span id="pcrCycleStageBadge" class="ltr-seq px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-950 text-rose-300 border border-rose-700">
+                Cycle 1 / 4 • Ready
+              </span>
+            </div>
+            <svg id="pcrThermalSvg" viewBox="0 0 380 185" class="ltr-seq w-full h-[175px]">
+              <!-- Populated dynamically -->
+            </svg>
+          </div>
+
+          <!-- 3-Type Strand Counter Card -->
+          <div id="pcrCopyStatsCard" class="bg-slate-50 dark:bg-slate-800/80 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-2.5 text-xs">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Right: Full Strand Population Canvas (Strict LTR) -->
+        <div class="lg:col-span-8 bg-slate-950 rounded-2xl p-5 border border-slate-800 flex flex-col justify-between space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+            <div>
+              <div id="pcrStageTitle" class="text-sm font-bold text-white">מצב התחלתי: תבנית DNA דו-גדילית שלמה (2 גדילי אב)</div>
+              <div id="pcrStageSubtitle" class="text-xs text-slate-400 mt-0.5">לחץ על "שלב הבא" כדי לחמם ל-95°C ולהפריד את שני גדילי האב.</div>
+            </div>
+            <span id="pcrSpecificityBadge" class="ltr-seq px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-950 text-emerald-300 border border-emerald-700">
+              Specificity: High (Exact 250 bp)
+            </span>
+          </div>
+
+          <!-- Color Legend for the 3 Strand Types -->
+          <div class="flex flex-wrap items-center gap-3 text-[11px] bg-slate-900/90 px-3 py-2 rounded-xl border border-slate-800">
+            <span class="font-bold text-slate-300">מקרא סוגי גדילים:</span>
+            <span class="inline-flex items-center gap-1.5 text-purple-300">
+              <span class="w-3 h-3 rounded bg-purple-600 inline-block"></span>
+              <span>גדיל אב מקורי (<span class="ltr-seq">Parental</span> — ארוך משני צדדים, קבוע: 2)</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-amber-300">
+              <span class="w-3 h-3 rounded bg-amber-500 inline-block"></span>
+              <span>גדיל ביניים (<span class="ltr-seq">Intermediate</span> — חתוך בצד אחד, ארוך בצד שני: <span class="ltr-seq">2n</span>)</span>
+            </span>
+            <span class="inline-flex items-center gap-1.5 text-emerald-300">
+              <span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span>
+              <span>אמפליקון מדויק (<span class="ltr-seq">Exact 250 bp</span> — תחום משני צדדיו: <span class="ltr-seq">2ⁿ⁺¹ - 2n - 2</span>)</span>
+            </span>
+          </div>
+
+          <!-- Interactive Full Strand Population Canvas -->
+          <div id="pcrMolecularCanvas" class="ltr-seq overflow-x-auto max-h-[520px] overflow-y-auto pr-1 py-1 flex-1 space-y-2.5">
+            <!-- Populated dynamically -->
+          </div>
+
+          <div class="pt-2 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400">
+            <span><strong class="text-indigo-400">Fwd / Rev Primers:</strong> נצמדים תמיד לקצה ה-<span class="ltr-seq">3'</span> של רצף המטרה ומנחים סינתזה <span class="ltr-seq">5' ➔ 3'</span></span>
+            <span><strong class="text-emerald-400">Run-off Termination:</strong> כשהתבנית מסתיימת, הפולימראז נופל — כך נקבע האורך המדויק <span class="ltr-seq">250 bp</span>!</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- MODULE 2 & 3: REAL-TIME qPCR CURVE (Ct) + AGAROSE GEL               -->
+    <!-- =================================================================== -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- ================================================================= -->
+      <!-- MODULE 2 (7 cols): Real-Time qPCR Amplification Curve & Ct        -->
+      <!-- ================================================================= -->
+      <div class="lg:col-span-7 bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div class="space-y-1 flex-1">
+            <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
+              <span>מודול 2 • כימות בזמן אמת (Real-Time qPCR)</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h3 class="text-lg font-bold text-slate-900 dark:text-white">
+                עקומת הגברה פלואורסצנטית וחישוב <span class="ltr-seq text-indigo-600 dark:text-indigo-400">Cycle Threshold (Ct)</span>
+              </h3>
+              <!-- Interactive Info ("i") Toggle Button for Module 2 -->
+              <button
+                id="qpcrInfoBtn"
+                type="button"
+                aria-expanded="false"
+                aria-controls="qpcrInfoCard"
+                onclick="toggleInfoDrawer('qpcrInfoCard', 'qpcrInfoBtn')"
+                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-indigo-100 hover:bg-indigo-200 dark:bg-indigo-900/70 dark:hover:bg-indigo-800 text-indigo-800 dark:text-indigo-200 border border-indigo-300 dark:border-indigo-700 shadow-xs transition cursor-pointer"
+                title="הסבר על כימות בזמן אמת (qPCR)"
+              >
+                <span class="ltr-seq w-4 h-4 rounded-full bg-indigo-600 text-white inline-flex items-center justify-center text-[11px] font-extrabold leading-none">i</span>
+                <span>מהו כימות בזמן אמת?</span>
+              </button>
+            </div>
+            <p class="text-xs text-slate-600 dark:text-slate-300">
+              ככל שריכוז ה-DNA ההתחלתי (<span class="ltr-seq">N₀</span>) גבוה יותר, האות הפלואורסצנטי (<span class="ltr-seq">SYBR Green / TaqMan</span>) חוצה את קו הסף מוקדם יותר — ומתקבל ערך <span class="ltr-seq font-bold">Ct</span> נמוך יותר.
+            </p>
+          </div>
+        </div>
+
+        <!-- Expandable Info Card for Module 2: Real-Time qPCR -->
+        <div id="qpcrInfoCard" class="hidden animate-fade-in bg-indigo-50/90 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 rounded-2xl p-4 text-xs text-slate-700 dark:text-slate-200 space-y-2.5 shadow-inner">
+          <div class="flex items-center justify-between border-b border-indigo-200/80 dark:border-indigo-800/80 pb-2">
+            <div class="flex items-center gap-2 font-bold text-indigo-900 dark:text-indigo-200 text-sm">
+              <span class="ltr-seq w-5 h-5 rounded-full bg-indigo-600 text-white inline-flex items-center justify-center text-xs font-extrabold">i</span>
+              <span>מהו כימות בזמן אמת (<span class="ltr-seq">Real-Time qPCR</span>) ומה אומר ערך <span class="ltr-seq">Ct</span>?</span>
+            </div>
+            <button type="button" onclick="toggleInfoDrawer('qpcrInfoCard', 'qpcrInfoBtn')" class="text-indigo-700 dark:text-indigo-300 hover:underline font-bold text-xs cursor-pointer">
+              סגור ✕
+            </button>
+          </div>
+          <ul class="space-y-2 leading-relaxed list-disc pr-4">
+            <li>
+              <strong class="text-indigo-900 dark:text-indigo-200">מדידה בכל מחזור (ולא רק בסוף):</strong> בניגוד ל-PCR קלאסי שבו בודקים את התוצר רק בסיום התגובה (<span class="ltr-seq">End-Point</span>), ב-<span class="ltr-seq">Real-Time qPCR</span> המכשיר מודד פלואורסצנציה לאחר כל מחזור באמצעות צבע הנקשר ל-DNA דו-גדילי (<span class="ltr-seq">SYBR Green</span>) או גשש ספציפי לרצף (<span class="ltr-seq">TaqMan Probe</span>).
+            </li>
+            <li>
+              <strong class="text-indigo-900 dark:text-indigo-200">חשיבות השלב המעריכי (<span class="ltr-seq">Exponential Phase</span>):</strong> בשלב הרוויה הסופי (<span class="ltr-seq">Plateau</span>) הריאגנטים נגמרים ודגימות שונות מגיעות לאותה עוצמה. לעומת זאת, בשלב המעריכי כמות התוצר מוכפלת במדויק בכל מחזור ומשקפת את הכמות ההתחלתית (<span class="ltr-seq">N₀</span>).
+            </li>
+            <li>
+              <strong class="text-indigo-900 dark:text-indigo-200">משמעות ערך ה-<span class="ltr-seq">Ct (Cycle Threshold)</span>:</strong> זהו מספר המחזור שבו האות הפלואורסצנטי חוצה לראשונה את קו הסף (<span class="ltr-seq">Threshold</span>) מעל רעש הרקע. ככל שיש <strong>יותר עותקי DNA התחלתיים</strong>, האות מטפס מוקדם יותר וערך ה-<span class="ltr-seq">Ct</span> <strong>נמוך יותר</strong> (ביעילות של 100%, הפרש של <span class="ltr-seq">ΔCt ≈ 3.32</span> מחזורים שקול לפי <span class="ltr-seq">10</span> בריכוז ההתחלתי).
+            </li>
+            <li>
+              <strong class="text-indigo-900 dark:text-indigo-200">חישוב <span class="ltr-seq">Fold Change</span> (שתי הנוסחאות):</strong> נוסחת <strong>Livak</strong> (<span class="ltr-seq">2<sup>-ΔCt</sup></span>) מחשבת את היחס הכמותי תחת הנחת יעילות אידיאלית של <span class="ltr-seq">100%</span>, ואילו נוסחת <strong>Pfaffl</strong> (<span class="ltr-seq">(1+E)<sup>-ΔCt</sup></span>) מציבה את היעילות האמיתית של הריאקציה ולכן מדויקת לכל אחוז יעילות.
+            </li>
+          </ul>
+        </div>
+
+        <!-- qPCR Interactive Sliders -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 bg-slate-50 dark:bg-slate-800/70 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs">
+          <div class="space-y-1">
+            <div class="flex justify-between font-bold">
+              <label for="qpcrCopiesSlider">עותקי תבנית התחלתיים (<span class="ltr-seq">N₀</span>):</label>
+              <span id="qpcrCopiesBadge" class="ltr-seq px-2 py-0.5 rounded bg-indigo-600 text-white">1,000 copies</span>
+            </div>
+            <input id="qpcrCopiesSlider" type="range" min="1" max="5" step="1" value="3" oninput="renderQpcrCurve()" class="w-full accent-indigo-600 cursor-pointer" />
+            <div class="ltr-seq flex justify-between text-[10px] text-slate-500">
+              <span>10</span>
+              <span>100</span>
+              <span>1,000</span>
+              <span>10,000</span>
+              <span>100,000</span>
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between font-bold">
+              <label for="qpcrThresholdSlider">קו סף פלואורסצנציה (<span class="ltr-seq">Threshold</span>):</label>
+              <span id="qpcrThresholdBadge" class="ltr-seq px-2 py-0.5 rounded bg-amber-500 text-slate-950">150 RFU</span>
+            </div>
+            <input id="qpcrThresholdSlider" type="range" min="80" max="350" step="10" value="150" oninput="renderQpcrCurve()" class="w-full accent-amber-500 cursor-pointer" />
+            <div class="ltr-seq flex justify-between text-[10px] text-slate-500">
+              <span>80 RFU</span>
+              <span>150 RFU</span>
+              <span>350 RFU</span>
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex justify-between font-bold">
+              <label for="qpcrEfficiencySlider">יעילות הגברה (<span class="ltr-seq">Efficiency E</span>):</label>
+              <span id="qpcrEfficiencyBadge" class="ltr-seq px-2 py-0.5 rounded bg-emerald-600 text-white">96% (1.96× • Optimal)</span>
+            </div>
+            <input id="qpcrEfficiencySlider" type="range" min="80" max="105" step="1" value="96" oninput="renderQpcrCurve()" class="w-full accent-emerald-600 cursor-pointer" />
+            <div class="ltr-seq flex justify-between text-[10px] text-slate-500">
+              <span>80%</span>
+              <span>96%</span>
+              <span>105%</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- qPCR Amplification Plot SVG (Strict LTR) -->
+        <div class="ltr-seq bg-slate-950 rounded-2xl p-4 border border-slate-800 overflow-x-auto">
+          <svg id="qpcrPlotSvg" viewBox="0 0 540 245" class="w-full min-w-[440px] h-[235px]">
+            <!-- Populated dynamically -->
+          </svg>
+        </div>
+
+        <!-- Ct & Live Fold Change Readout Summary -->
+        <div id="qpcrCtSummaryBox" class="bg-indigo-50/70 dark:bg-indigo-950/30 p-4 rounded-xl border border-indigo-200 dark:border-indigo-800/70 text-xs space-y-2.5">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- MODULE 3 (5 cols): Agarose Gel Electrophoresis Verification       -->
+      <!-- ================================================================= -->
+      <div class="lg:col-span-5 bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between space-y-4">
+        <div class="space-y-3">
+          <div class="flex items-start justify-between gap-2">
+            <div class="space-y-1">
+              <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                <span>מודול 3 • אימות תוצר בג׳ל</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="text-lg font-bold text-slate-900 dark:text-white">
+                  אלקטרופורזה בג׳ל אגרוז (<span class="ltr-seq text-emerald-600 dark:text-emerald-400">Agarose Gel</span>)
+                </h3>
+                <!-- Interactive Info ("i") Toggle Button for Module 3 -->
+                <button
+                  id="ntcInfoBtn"
+                  type="button"
+                  aria-expanded="false"
+                  aria-controls="ntcInfoCard"
+                  onclick="toggleInfoDrawer('ntcInfoCard', 'ntcInfoBtn')"
+                  class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 hover:bg-emerald-200 dark:bg-emerald-900/70 dark:hover:bg-emerald-800 text-emerald-800 dark:text-emerald-200 border border-emerald-300 dark:border-emerald-700 shadow-xs transition cursor-pointer"
+                  title="הסבר על ביקורת שלילית NTC"
+                >
+                  <span class="ltr-seq w-4 h-4 rounded-full bg-emerald-600 text-white inline-flex items-center justify-center text-[11px] font-extrabold leading-none">i</span>
+                  <span>מהי ביקורת NTC?</span>
+                </button>
+              </div>
+              <p class="text-xs text-slate-600 dark:text-slate-300">
+                בדיקת גודל האמפליקון (<span class="ltr-seq">250 bp</span>) וניקיון התגובה בהשוואה לסולם גודל (<span class="ltr-seq">100 bp Ladder</span>) ולביקורת שלילית (<span class="ltr-seq">NTC</span>).
+              </p>
+            </div>
+            <button type="button" onclick="runPcrGelVerification()" class="px-3 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition cursor-pointer shrink-0">
+              הרץ ג׳ל UV ⚡
+            </button>
+          </div>
+
+          <!-- Expandable Info Card for Module 3: NTC (No Template Control) -->
+          <div id="ntcInfoCard" class="hidden animate-fade-in bg-emerald-50/90 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 rounded-2xl p-4 text-xs text-slate-700 dark:text-slate-200 space-y-2 shadow-inner">
+            <div class="flex items-center justify-between border-b border-emerald-200/80 dark:border-emerald-800/80 pb-2">
+              <div class="flex items-center gap-2 font-bold text-emerald-900 dark:text-emerald-200 text-sm">
+                <span class="ltr-seq w-5 h-5 rounded-full bg-emerald-600 text-white inline-flex items-center justify-center text-xs font-extrabold">i</span>
+                <span>מהי ביקורת <span class="ltr-seq">NTC (No Template Control)</span>?</span>
+              </div>
+              <button type="button" onclick="toggleInfoDrawer('ntcInfoCard', 'ntcInfoBtn')" class="text-emerald-700 dark:text-emerald-300 hover:underline font-bold text-xs cursor-pointer">
+                סגור ✕
+              </button>
+            </div>
+            <ul class="space-y-1.5 leading-relaxed list-disc pr-4">
+              <li>
+                <strong class="text-emerald-900 dark:text-emerald-200">הרכב המבחנה:</strong> מבחנת ביקורת שלילית המכילה את <strong>כל ריאקציית ה-PCR</strong> (פריימרים, <span class="ltr-seq">Taq Polymerase</span>, <span class="ltr-seq">dNTPs</span>, <span class="ltr-seq">Mg²⁺</span> ובופר), אך <strong>ללא תבנית DNA</strong> — במקומה מוסיפים מים סטריליים (<span class="ltr-seq">Nuclease-Free Water</span>).
+              </li>
+              <li>
+                <strong class="text-emerald-900 dark:text-emerald-200">איתור זיהומי DNA (<span class="ltr-seq">Contamination Check</span>):</strong> מכיוון שאין תבנית, אסור שיופיע פס בגובה <span class="ltr-seq">250 bp</span>. הופעת פס ב-<span class="ltr-seq">NTC</span> מעידה על זיהום בריאגנטים או מעבר אירוסולים מהרצה קודמת ופוסלת תוצאות חיוביות (<span class="ltr-seq">False Positives</span>).
+              </li>
+              <li>
+                <strong class="text-emerald-900 dark:text-emerald-200">זיהוי דימרים של פריימרים (<span class="ltr-seq">Primer-Dimers</span>):</strong> העננה החלשה בתחתית המסלול (<span class="ltr-seq">&lt; 50 bp</span>) נובעת מקישור קצר של פריימרים זה לזה בהיעדר תבנית, ועוזרת להבדיל אותה מתוצר הגברה אמיתי.
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- UV Transilluminator Gel Box (Strict LTR) -->
+        <div id="pcrGelContainer" class="ltr-seq bg-slate-950 rounded-2xl p-4 border border-slate-800 flex-1 flex flex-col justify-center">
+          <svg id="pcrGelSvg" viewBox="0 0 360 275" class="w-full h-[265px]">
+            <!-- Populated dynamically -->
+          </svg>
+        </div>
+
+        <!-- Gel Interpretation Card -->
+        <div id="pcrGelDiagnosisBox" class="bg-slate-50 dark:bg-slate-800/80 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs leading-relaxed">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-200 dark:border-slate-800 py-4 px-6 text-center text-xs text-slate-500 dark:text-slate-400">
+    סימולטור ביולוגיה מולקולרית: הגברת DNA בשיטת PCR ו-Real-Time qPCR
+  </footer>
+
+  <!-- ======================================================================= -->
+  <!-- JAVASCRIPT SIMULATION ENGINE                                            -->
+  <!-- ======================================================================= -->
+  <script>
+    /**
+     * Displays a non-blocking toast notification banner in the bottom-left corner.
+     */
+    function showToast(msg, icon = '⚠️') {
+      const banner = document.getElementById('toastBanner');
+      document.getElementById('toastMessage').textContent = msg;
+      document.getElementById('toastIcon').textContent = icon;
+      banner.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        banner.classList.add('hidden');
+      }, 3600);
+    }
+
+    /**
+     * Toggles light/dark color theme across the entire page.
+     */
+    function toggleTheme() {
+      const htmlEl = document.documentElement;
+      const isDark = htmlEl.classList.toggle('dark');
+      htmlEl.classList.toggle('light', !isDark);
+      document.getElementById('themeIcon').textContent = isDark ? '☀️' : '🌙';
+      document.getElementById('themeLabel').textContent = isDark ? 'מצב בהיר' : 'מצב כהה';
+    }
+
+    /**
+     * Toggles the educational explanation drawer ("i" button) in Module 2 or Module 3.
+     */
+    function toggleInfoDrawer(cardId, btnId) {
+      const card = document.getElementById(cardId);
+      const btn = document.getElementById(btnId);
+      if (!card || !btn) return;
+      const isHidden = card.classList.toggle('hidden');
+      btn.setAttribute('aria-expanded', String(!isHidden));
+    }
+
+    // =========================================================================
+    // MODULE 1: THERMAL CYCLER & CUMULATIVE STRAND POPULATION (CYCLES 1–4)
+    // =========================================================================
+    const MAX_PCR_SIM_CYCLES = 4;
+
+    let pcrState = {
+      cycle: 1,
+      stage: 0, // 0 = Ready dsDNA, 1 = Denaturation (95°C), 2 = Annealing (Ta), 3 = Extension (72°C)
+      annealingTemp: 58,
+      autoTimer: null,
+    };
+
+    function updatePcrAnnealingTemp() {
+      const temp = parseInt(document.getElementById('pcrAnnealingSlider').value, 10);
+      pcrState.annealingTemp = temp;
+      const badge = document.getElementById('pcrTempBadge');
+      const specBadge = document.getElementById('pcrSpecificityBadge');
+
+      if (temp < 52) {
+        badge.textContent = `${temp}°C (Too Low!)`;
+        badge.className = 'ltr-seq px-2 py-0.5 rounded bg-amber-500 text-slate-950';
+        specBadge.textContent = 'Specificity: Low (Mispriming)';
+        specBadge.className = 'ltr-seq px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-950 text-amber-300 border border-amber-700';
+      } else if (temp > 64) {
+        badge.textContent = `${temp}°C (Too High!)`;
+        badge.className = 'ltr-seq px-2 py-0.5 rounded bg-red-600 text-white';
+        specBadge.textContent = 'Specificity: Primers Unbound';
+        specBadge.className = 'ltr-seq px-2.5 py-1 rounded-lg text-xs font-bold bg-red-950 text-red-300 border border-red-700';
+      } else {
+        badge.textContent = `${temp}°C (Optimal)`;
+        badge.className = 'ltr-seq px-2 py-0.5 rounded bg-emerald-600 text-white';
+        specBadge.textContent = 'Specificity: High (Exact 250 bp)';
+        specBadge.className = 'ltr-seq px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-950 text-emerald-300 border border-emerald-700';
+      }
+
+      renderPcrSimulation();
+      renderPcrGel();
+    }
+
+    function jumpToPcrCycle(targetCycle) {
+      stopPcrAuto();
+      pcrState.cycle = Math.min(MAX_PCR_SIM_CYCLES, Math.max(1, targetCycle));
+      pcrState.stage = 3;
+      renderPcrSimulation();
+      renderPcrGel();
+    }
+
+    function stepPcrStage() {
+      if (pcrState.stage < 3) {
+        pcrState.stage++;
+      } else if (pcrState.cycle < MAX_PCR_SIM_CYCLES) {
+        pcrState.cycle++;
+        pcrState.stage = 1;
+      } else {
+        stopPcrAuto();
+        showToast('הסתיימו 4 מחזורי ההדגמה (32 גדילים במבחנה)! לחץ "איפוס" להתחלה מחדש.', '🧬');
+        return;
+      }
+      renderPcrSimulation();
+      renderPcrGel();
+    }
+
+    function togglePcrAuto() {
+      if (pcrState.autoTimer) {
+        stopPcrAuto();
+        return;
+      }
+      if (pcrState.cycle >= MAX_PCR_SIM_CYCLES && pcrState.stage === 3) {
+        resetPcrSim();
+      }
+      document.getElementById('pcrAutoBtn').textContent = 'השהה ⏸';
+      pcrState.autoTimer = setInterval(() => {
+        if (pcrState.cycle >= MAX_PCR_SIM_CYCLES && pcrState.stage === 3) {
+          stopPcrAuto();
+          showToast('הושלמו 4 מחזורים! ניתן לראות את כל 32 הגדילים במבחנה.', '✅');
+        } else {
+          stepPcrStage();
+        }
+      }, 950);
+    }
+
+    function stopPcrAuto() {
+      clearInterval(pcrState.autoTimer);
+      pcrState.autoTimer = null;
+      const btn = document.getElementById('pcrAutoBtn');
+      if (btn) btn.textContent = 'הרצה אוטומטית ▶';
+    }
+
+    function resetPcrSim() {
+      stopPcrAuto();
+      pcrState.cycle = 1;
+      pcrState.stage = 0;
+      renderPcrSimulation();
+      renderPcrGel();
+    }
+
+    /**
+     * Builds the exact cumulative pool of template single strands entering `cycle` (1..4).
+     */
+    function buildStrandPoolBeforeCycle(cycle, isTooHot) {
+      let pool = [
+        { id: 'P1', kind: 'parental', dir: '5to3', hasLeftFlank: true, hasRightFlank: true, bornCycle: 0 },
+        { id: 'P2', kind: 'parental', dir: '3to5', hasLeftFlank: true, hasRightFlank: true, bornCycle: 0 },
+      ];
+
+      if (isTooHot) return pool;
+
+      let interCounter = 1;
+      let exactCounter = 1;
+
+      for (let c = 1; c < cycle; c++) {
+        const nextStrands = [];
+        for (const s of pool) {
+          if (s.dir === '5to3') {
+            // Reverse primer binds at Rev Site and extends left (3' <- 5') until template ends
+            const childHasLeft = s.hasLeftFlank;
+            const childKind = childHasLeft ? 'intermediate' : 'exact';
+            const childId = childKind === 'intermediate' ? `I${interCounter++}` : `E${exactCounter++}`;
+            nextStrands.push({
+              id: childId,
+              kind: childKind,
+              dir: '3to5',
+              hasLeftFlank: childHasLeft,
+              hasRightFlank: false,
+              bornCycle: c,
+            });
+          } else {
+            // Forward primer binds at Fwd Site and extends right (5' -> 3') until template ends
+            const childHasRight = s.hasRightFlank;
+            const childKind = childHasRight ? 'intermediate' : 'exact';
+            const childId = childKind === 'intermediate' ? `I${interCounter++}` : `E${exactCounter++}`;
+            nextStrands.push({
+              id: childId,
+              kind: childKind,
+              dir: '5to3',
+              hasLeftFlank: false,
+              hasRightFlank: childHasRight,
+              bornCycle: c,
+            });
+          }
+        }
+        pool = pool.concat(nextStrands);
+      }
+
+      return pool;
+    }
+
+    /**
+     * Renders a single template strand row along with its annealed primer and newly synthesized daughter strand.
+     */
+    function renderTemplateAndChildRow(tmpl, stage, cycle, isTooHot) {
+      const primersBound = stage >= 2 && !isTooHot;
+      const extended = stage === 3 && !isTooHot;
+
+      const kindStyles = {
+        parental: {
+          border: 'border-purple-700/70',
+          badgeBg: 'bg-purple-900/90 text-purple-200 border-purple-500/50',
+          bodyBg: 'bg-purple-900/75 text-purple-100 border-purple-500/50',
+          tag: 'Parental (Long)',
+        },
+        intermediate: {
+          border: 'border-amber-700/70',
+          badgeBg: 'bg-amber-900/90 text-amber-200 border-amber-500/50',
+          bodyBg: 'bg-amber-900/70 text-amber-100 border-amber-500/50',
+          tag: `Intermediate (C${tmpl.bornCycle})`,
+        },
+        exact: {
+          border: 'border-emerald-700/80',
+          badgeBg: 'bg-emerald-900/90 text-emerald-200 border-emerald-500/60',
+          bodyBg: 'bg-emerald-900/75 text-emerald-100 border-emerald-500/60',
+          tag: `Exact 250 bp (C${tmpl.bornCycle})`,
+        },
+      };
+
+      const st = kindStyles[tmpl.kind];
+      const leftEnd = tmpl.dir === '5to3' ? "5'-" : "3'-";
+      const rightEnd = tmpl.dir === '5to3' ? "-3'" : "-5'";
+
+      // Child strand properties synthesized during Extension (stage === 3)
+      const childIsExact =
+        (tmpl.dir === '5to3' && !tmpl.hasLeftFlank) ||
+        (tmpl.dir === '3to5' && !tmpl.hasRightFlank);
+
+      const childColor = childIsExact
+        ? 'bg-emerald-600 text-white border-emerald-400'
+        : 'bg-amber-500 text-slate-950 border-amber-300';
+
+      const templateSegments = `
+        <div class="flex items-center gap-1 text-[10px] font-bold">
+          <span class="w-7 text-right text-slate-400">${leftEnd}</span>
+          ${tmpl.hasLeftFlank
+            ? `<div class="w-[82px] py-1 text-center rounded-l bg-slate-700 text-slate-300">Flanking</div>`
+            : `<div class="w-[82px] py-1 text-center rounded-l border border-dashed border-slate-700/80 text-slate-600">✂ No Flank</div>`}
+          <div class="w-[76px] py-1 text-center ${st.bodyBg} border">Fwd Site</div>
+          <div class="w-[156px] py-1 text-center ${st.bodyBg} border-y">Target (250 bp)</div>
+          <div class="w-[76px] py-1 text-center ${st.bodyBg} border">Rev Site</div>
+          ${tmpl.hasRightFlank
+            ? `<div class="w-[82px] py-1 text-center rounded-r bg-slate-700 text-slate-300">Flanking</div>`
+            : `<div class="w-[82px] py-1 text-center rounded-r border border-dashed border-slate-700/80 text-slate-600">✂ No Flank</div>`}
+          <span class="w-7 text-left text-slate-400">${rightEnd}</span>
+        </div>
+      `;
+
+      let childRowHtml = '';
+      if (primersBound) {
+        if (tmpl.dir === '5to3') {
+          // Rev primer binds at Rev Site and extends leftward (3' <- 5')
+          childRowHtml = `
+            <div class="flex items-center gap-1 text-[10px] font-bold">
+              <span class="w-7 text-right text-slate-400">${extended ? "3'-" : ''}</span>
+              ${extended
+                ? (tmpl.hasLeftFlank
+                    ? `<div class="w-[82px] py-1 text-center rounded-l bg-amber-500/30 border border-dashed border-amber-400 text-amber-200">⬅ Overhang</div>`
+                    : `<div class="w-[82px] py-1 text-center text-emerald-400 text-[9px]">🛑 Run-off!</div>`)
+                : `<div class="w-[82px] py-1 opacity-0"></div>`}
+              ${extended
+                ? `<div class="w-[76px] py-1 text-center ${childColor} border-y">Fwd Copy</div>
+                   <div class="w-[156px] py-1 text-center ${childColor} border-y">New 250 bp Copy</div>`
+                : `<div class="w-[76px] py-1 opacity-0"></div>
+                   <div class="w-[156px] py-1 text-right pr-2 text-cyan-400/80 text-[9px]">3' ⬅ Taq Pol extends</div>`}
+              <div class="w-[76px] py-1 text-center rounded-r bg-cyan-500 text-slate-950 shadow-xs">Rev Primer</div>
+              <div class="w-[82px] py-1 opacity-0"></div>
+              <span class="w-7 text-left text-slate-400">-5'</span>
+            </div>
+          `;
+        } else {
+          // Fwd primer binds at Fwd Site and extends rightward (5' -> 3')
+          childRowHtml = `
+            <div class="flex items-center gap-1 text-[10px] font-bold">
+              <span class="w-7 text-right text-slate-400">5'-</span>
+              <div class="w-[82px] py-1 opacity-0"></div>
+              <div class="w-[76px] py-1 text-center rounded-l bg-indigo-500 text-white shadow-xs">Fwd Primer</div>
+              ${extended
+                ? `<div class="w-[156px] py-1 text-center ${childColor} border-y">New 250 bp Copy</div>
+                   <div class="w-[76px] py-1 text-center ${childColor} border-y">Rev Copy</div>`
+                : `<div class="w-[156px] py-1 text-left pl-2 text-indigo-400/80 text-[9px]">Taq Pol extends ➔ 3'</div>
+                   <div class="w-[76px] py-1 opacity-0"></div>`}
+              ${extended
+                ? (tmpl.hasRightFlank
+                    ? `<div class="w-[82px] py-1 text-center rounded-r bg-amber-500/30 border border-dashed border-amber-400 text-amber-200">Overhang ➔</div>`
+                    : `<div class="w-[82px] py-1 text-center text-emerald-400 text-[9px]">🛑 Run-off!</div>`)
+                : `<div class="w-[82px] py-1 opacity-0"></div>`}
+              <span class="w-7 text-left text-slate-400">${extended ? "-3'" : ''}</span>
+            </div>
+          `;
+        }
+      }
+
+      return `
+        <div class="p-2.5 rounded-xl bg-slate-900/85 border ${st.border} space-y-1">
+          <div class="flex items-center justify-between text-[10px]">
+            <span class="px-2 py-0.5 rounded border font-bold ${st.badgeBg}">${tmpl.id} • ${st.tag}</span>
+            ${extended
+              ? `<span class="font-bold ${childIsExact ? 'text-emerald-400' : 'text-amber-300'}">
+                   ${childIsExact ? '✨ Synthesized: Exact 250 bp Strand!' : 'Synthesized: Intermediate Strand (+Flank)'}
+                 </span>`
+              : `<span class="text-slate-500">${primersBound ? 'Primer Annealed' : 'Single-Stranded Template'}</span>`}
+          </div>
+          ${tmpl.dir === '5to3' ? `${templateSegments}${childRowHtml}` : `${childRowHtml}${templateSegments}`}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // MODULE 2: REAL-TIME qPCR CURVE, Ct & PFAFFL FOLD CHANGE CALCULATOR
+    // =========================================================================
+    const QPCR_COPY_LEVELS = [10, 100, 1000, 10000, 100000];
+
+    function calcQpcrSignal(n0, cycle, efficiency) {
+      const fBase = 12;
+      const fMax = 980;
+      const f0 = n0 * 1.5e-7;
+      const growth = f0 * Math.pow(1 + efficiency, cycle);
+      return fBase + (fMax * growth) / (fMax + growth);
+    }
+
+    // Exact continuous Ct calculation by inverting the logistic fluorescence curve
+    function calcQpcrCtExact(n0, threshold, efficiency) {
+      const fBase = 12;
+      const fMax = 980;
+      const deltaF = threshold - fBase;
+      if (deltaF <= 0 || deltaF >= fMax) return null;
+
+      const f0 = n0 * 1.5e-7;
+      const targetGrowth = (deltaF * fMax) / (fMax - deltaF);
+      const exactCycle = Math.log(targetGrowth / f0) / Math.log(1 + efficiency);
+
+      if (exactCycle < 1 || exactCycle > 40) return null;
+      return exactCycle;
+    }
+
+    function formatFoldChangeText(ratio) {
+      if (Math.abs(ratio - 1) < 0.03) {
+        return { main: '1.0×', sub: 'כמות זהה לביקורת (1,000 copies)' };
+      } else if (ratio > 1) {
+        const formatted = ratio >= 10 ? ratio.toFixed(1) : ratio.toFixed(2);
+        return { main: `${formatted}×`, sub: `פי ${formatted} יותר DNA מהביקורת` };
+      } else {
+        const inv = 1 / ratio;
+        const formatted = inv >= 10 ? inv.toFixed(1) : inv.toFixed(2);
+        return { main: `1/${formatted}× (${ratio.toFixed(3)}×)`, sub: `פי ${formatted} פחות DNA מהביקורת` };
+      }
+    }
+
+    function renderQpcrCurve() {
+      const levelIdx = parseInt(document.getElementById('qpcrCopiesSlider').value, 10) - 1;
+      const n0 = QPCR_COPY_LEVELS[levelIdx];
+      const threshold = parseInt(document.getElementById('qpcrThresholdSlider').value, 10);
+      const effPercent = parseInt(document.getElementById('qpcrEfficiencySlider').value, 10);
+      const efficiency = effPercent / 100;
+      const baseFactor = (1 + efficiency).toFixed(2);
+
+      document.getElementById('qpcrCopiesBadge').textContent = `${n0.toLocaleString()} copies`;
+      document.getElementById('qpcrThresholdBadge').textContent = `${threshold} RFU`;
+
+      const effBadge = document.getElementById('qpcrEfficiencyBadge');
+      if (effPercent < 90) {
+        effBadge.textContent = `${effPercent}% (${baseFactor}× • Low)`;
+        effBadge.className = 'ltr-seq px-2 py-0.5 rounded bg-amber-500 text-slate-950';
+      } else if (effPercent > 100) {
+        effBadge.textContent = `${effPercent}% (${baseFactor}× • >100%)`;
+        effBadge.className = 'ltr-seq px-2 py-0.5 rounded bg-sky-500 text-slate-950';
+      } else {
+        effBadge.textContent = `${effPercent}% (${baseFactor}× • Optimal)`;
+        effBadge.className = 'ltr-seq px-2 py-0.5 rounded bg-emerald-600 text-white';
+      }
+
+      const svg = document.getElementById('qpcrPlotSvg');
+      const padL = 48;
+      const padR = 20;
+      const padT = 20;
+      const padB = 34;
+      const w = 540 - padL - padR;
+      const h = 245 - padT - padB;
+
+      const xScale = (cycle) => padL + ((cycle - 1) / 39) * w;
+      const yScale = (rfu) => padT + h - (rfu / 1050) * h;
+
+      let refPoints = [];
+      let userPoints = [];
+      for (let c = 1; c <= 40; c++) {
+        refPoints.push(`${xScale(c).toFixed(1)},${yScale(calcQpcrSignal(1000, c, efficiency)).toFixed(1)}`);
+        userPoints.push(`${xScale(c).toFixed(1)},${yScale(calcQpcrSignal(n0, c, efficiency)).toFixed(1)}`);
+      }
+
+      const exactCtUser = calcQpcrCtExact(n0, threshold, efficiency);
+      const exactCtRef = calcQpcrCtExact(1000, threshold, efficiency);
+      const ctUser = exactCtUser !== null ? +exactCtUser.toFixed(2) : null;
+      const ctRef = exactCtRef !== null ? +exactCtRef.toFixed(2) : null;
+      const threshY = yScale(threshold);
+
+      let ctMarkerSvg = '';
+      if (ctUser !== null) {
+        const cx = xScale(exactCtUser);
+        ctMarkerSvg = `
+          <line x1="${cx}" y1="${threshY}" x2="${cx}" y2="${padT + h}" stroke="#818cf8" stroke-width="1.5" stroke-dasharray="4 3" />
+          <circle cx="${cx}" cy="${threshY}" r="5.5" fill="#6366f1" stroke="#ffffff" stroke-width="2" />
+          <rect x="${Math.min(440, cx - 28)}" y="${threshY - 24}" width="64" height="18" rx="5" fill="#4f46e5" />
+          <text x="${Math.min(472, cx + 4)}" y="${threshY - 12}" fill="#ffffff" font-size="10" font-weight="bold" text-anchor="middle">Ct = ${ctUser}</text>
+        `;
+      }
+
+      svg.innerHTML = `
+        <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + h}" stroke="#475569" stroke-width="1.5" />
+        <line x1="${padL}" y1="${padT + h}" x2="${padL + w}" y2="${padT + h}" stroke="#475569" stroke-width="1.5" />
+
+        ${[0, 250, 500, 750, 1000].map((val) => {
+          const y = yScale(val);
+          return `
+            <line x1="${padL}" y1="${y}" x2="${padL + w}" y2="${y}" stroke="#1e293b" stroke-width="1" />
+            <text x="${padL - 6}" y="${y + 3}" fill="#64748b" font-size="9" text-anchor="end">${val}</text>
+          `;
+        }).join('')}
+
+        ${[1, 5, 10, 15, 20, 25, 30, 35, 40].map((c) => {
+          const x = xScale(c);
+          return `
+            <line x1="${x}" y1="${padT + h}" x2="${x}" y2="${padT + h + 4}" stroke="#64748b" />
+            <text x="${x}" y="${padT + h + 15}" fill="#94a3b8" font-size="9" text-anchor="middle">${c}</text>
+          `;
+        }).join('')}
+        <text x="${padL + w / 2}" y="239" fill="#94a3b8" font-size="10" font-weight="bold" text-anchor="middle">PCR Cycle Number</text>
+        <text x="13" y="${padT + h / 2}" fill="#94a3b8" font-size="10" font-weight="bold" text-anchor="middle" transform="rotate(-90, 13, ${padT + h / 2})">Fluorescence (RFU)</text>
+
+        <polyline fill="none" stroke="#64748b" stroke-width="2" stroke-dasharray="5 4" points="${refPoints.join(' ')}" />
+        <polyline fill="none" stroke="#6366f1" stroke-width="3" points="${userPoints.join(' ')}" />
+
+        <line x1="${padL}" y1="${threshY}" x2="${padL + w}" y2="${threshY}" stroke="#f59e0b" stroke-width="2" stroke-dasharray="6 3" />
+        <text x="${padL + w - 4}" y="${threshY - 5}" fill="#fbbf24" font-size="9.5" font-weight="bold" text-anchor="end">Threshold (${threshold} RFU)</text>
+
+        ${ctMarkerSvg}
+
+        <g transform="translate(${padL + 10}, ${padT + 6})">
+          <line x1="0" y1="5" x2="18" y2="5" stroke="#6366f1" stroke-width="3" />
+          <text x="23" y="8" fill="#e2e8f0" font-size="9.5" font-weight="bold">Your Sample (${n0.toLocaleString()} copies, E=${effPercent}%)</text>
+          <line x1="0" y1="20" x2="18" y2="20" stroke="#64748b" stroke-width="2" stroke-dasharray="4 3" />
+          <text x="23" y="23" fill="#94a3b8" font-size="9">Reference Control (1,000 copies)</text>
+        </g>
+      `;
+
+      // Compute both Fold Change formulas: Pfaffl (1+E)^(-ΔCt) and Livak 2^(-ΔCt)
+      let deltaCtStr = 'N/A';
+      let pfafflMain = 'N/A';
+      let pfafflSub = 'העקומה לא חצתה את קו הסף עד מחזור 40';
+      let livakMain = 'N/A';
+      let livakSub = 'העקומה לא חצתה את קו הסף עד מחזור 40';
+      let livakStatusNote = '';
+
+      if (exactCtUser !== null && exactCtRef !== null) {
+        const deltaCt = exactCtUser - exactCtRef;
+        deltaCtStr = `${deltaCt > 0 ? `+${deltaCt.toFixed(2)}` : deltaCt.toFixed(2)} cycles`;
+
+        const pfafflRatio = Math.pow(1 + efficiency, -deltaCt);
+        const pfafflText = formatFoldChangeText(pfafflRatio);
+        pfafflMain = pfafflText.main;
+        pfafflSub = pfafflText.sub;
+
+        const livakRatio = Math.pow(2, -deltaCt);
+        const livakText = formatFoldChangeText(livakRatio);
+        livakMain = livakText.main;
+        livakSub = livakText.sub;
+
+        livakStatusNote = effPercent === 100
+          ? 'זהה ל-Pfaffl (כי E = 100%)'
+          : `מניח יעילות 100% (בפועל E = ${effPercent}%)`;
+      }
+
+      document.getElementById('qpcrCtSummaryBox').innerHTML = `
+        <div class="space-y-2.5">
+          <!-- Top Row: Ct and ΔCt -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div class="bg-white dark:bg-slate-900 px-3 py-2 rounded-lg border border-indigo-200/80 dark:border-indigo-800/60 flex items-center justify-between">
+              <span class="text-[11px] text-slate-500">ערך סף של הדגימה (<span class="ltr-seq">Your Ct</span>):</span>
+              <span class="ltr-seq font-extrabold text-sm text-indigo-700 dark:text-indigo-400">
+                ${ctUser !== null ? `Ct = ${ctUser}` : 'No Amplification'}
+              </span>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 px-3 py-2 rounded-lg border border-indigo-200/80 dark:border-indigo-800/60 flex items-center justify-between">
+              <span class="text-[11px] text-slate-500">הפרש מחזורים (<span class="ltr-seq">ΔCt</span> מול <span class="ltr-seq">Ct=${ctRef ?? 'N/A'}</span>):</span>
+              <span class="ltr-seq font-extrabold text-sm text-slate-800 dark:text-slate-100">
+                ΔCt = ${deltaCtStr}
+              </span>
+            </div>
+          </div>
+
+          <!-- Bottom Row: Both Fold Change Formulas Side-by-Side -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <!-- Formula 1: Pfaffl -->
+            <div class="bg-emerald-50/90 dark:bg-emerald-950/50 px-3.5 py-2.5 rounded-xl border border-emerald-300 dark:border-emerald-700 space-y-1">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[11px] font-bold text-emerald-900 dark:text-emerald-200">
+                  Fold Change — נוסחת Pfaffl
+                </span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-600 text-white">מדויק</span>
+              </div>
+              <div class="ltr-seq text-[11px] font-semibold text-emerald-800 dark:text-emerald-300">
+                (1 + E)<sup>-ΔCt</sup> = ${baseFactor}<sup>-ΔCt</sup>
+              </div>
+              <div class="ltr-seq font-extrabold text-sm text-emerald-700 dark:text-emerald-400">
+                ${pfafflMain}
+              </div>
+              <div class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                ${pfafflSub}
+              </div>
+            </div>
+
+            <!-- Formula 2: Livak (2^-ΔCt) -->
+            <div class="bg-white dark:bg-slate-900 px-3.5 py-2.5 rounded-xl border border-indigo-200 dark:border-indigo-800 space-y-1">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[11px] font-bold text-indigo-900 dark:text-indigo-200">
+                  Fold Change — נוסחת Livak
+                </span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 dark:bg-indigo-900 text-indigo-700 dark:text-indigo-300">קלאסי (100%)</span>
+              </div>
+              <div class="ltr-seq text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">
+                2<sup>-ΔCt</sup>
+              </div>
+              <div class="ltr-seq font-extrabold text-sm text-indigo-700 dark:text-indigo-400">
+                ${livakMain}
+              </div>
+              <div class="text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                ${livakSub}
+              </div>
+              ${livakStatusNote ? `<div class="text-[10px] text-slate-500 dark:text-slate-400">${livakStatusNote}</div>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * Renders the Thermal Cycler temperature graph, 3-type strand stats, and full strand population.
+     */
+    function renderPcrSimulation() {
+      const { cycle, stage, annealingTemp } = pcrState;
+      const isTooHot = annealingTemp > 64;
+      const isTooCold = annealingTemp < 52;
+
+      const stageNames = ['Ready', 'Denaturation (95°C)', `Annealing (${annealingTemp}°C)`, 'Extension (72°C)'];
+      document.getElementById('pcrCycleStageBadge').textContent = `Cycle ${cycle} / ${MAX_PCR_SIM_CYCLES} • ${stageNames[stage]}`;
+
+      // Highlight active quick-jump cycle button when stage === 3
+      for (let c = 1; c <= 4; c++) {
+        const btn = document.getElementById(`jumpBtn${c}`);
+        if (btn) {
+          if (stage === 3 && cycle === c) {
+            btn.classList.add('ring-2', 'ring-rose-500');
+          } else {
+            btn.classList.remove('ring-2', 'ring-rose-500');
+          }
+        }
+      }
+
+      // 1. Thermal Cycler Profile SVG
+      const thermalSvg = document.getElementById('pcrThermalSvg');
+      const annealY = 160 - ((annealingTemp - 40) / 60) * 130;
+      const denatY = 160 - ((95 - 40) / 60) * 130;
+      const extY = 160 - ((72 - 40) / 60) * 130;
+
+      let activeDot = { x: 42, y: 145, color: '#94a3b8' };
+      if (stage === 1) activeDot = { x: 105, y: denatY, color: '#ef4444' };
+      else if (stage === 2) activeDot = { x: 200, y: annealY, color: '#3b82f6' };
+      else if (stage === 3) activeDot = { x: 305, y: extY, color: '#10b981' };
+
+      thermalSvg.innerHTML = `
+        <line x1="36" y1="${denatY}" x2="365" y2="${denatY}" stroke="#334155" stroke-dasharray="3 3" />
+        <text x="32" y="${denatY + 3}" fill="#f87171" font-size="9" text-anchor="end">95°C</text>
+
+        <line x1="36" y1="${extY}" x2="365" y2="${extY}" stroke="#334155" stroke-dasharray="3 3" />
+        <text x="32" y="${extY + 3}" fill="#34d399" font-size="9" text-anchor="end">72°C</text>
+
+        <line x1="36" y1="${annealY}" x2="365" y2="${annealY}" stroke="#334155" stroke-dasharray="3 3" />
+        <text x="32" y="${annealY + 3}" fill="#60a5fa" font-size="9" text-anchor="end">${annealingTemp}°C</text>
+
+        <path d="M 42 145 L 70 ${denatY} L 140 ${denatY} L 165 ${annealY} L 235 ${annealY} L 265 ${extY} L 345 ${extY} L 365 115"
+              fill="none" stroke="#475569" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+
+        ${stage === 1 ? `<line x1="70" y1="${denatY}" x2="140" y2="${denatY}" stroke="#ef4444" stroke-width="4.5" stroke-linecap="round" />` : ''}
+        ${stage === 2 ? `<line x1="165" y1="${annealY}" x2="235" y2="${annealY}" stroke="#3b82f6" stroke-width="4.5" stroke-linecap="round" />` : ''}
+        ${stage === 3 ? `<line x1="265" y1="${extY}" x2="345" y2="${extY}" stroke="#10b981" stroke-width="4.5" stroke-linecap="round" />` : ''}
+
+        <text x="105" y="${denatY - 8}" fill="#fca5a5" font-size="9" font-weight="bold" text-anchor="middle">Denaturation</text>
+        <text x="200" y="${annealY + 14}" fill="#93c5fd" font-size="9" font-weight="bold" text-anchor="middle">Annealing</text>
+        <text x="305" y="${extY - 8}" fill="#6ee7b7" font-size="9" font-weight="bold" text-anchor="middle">Extension</text>
+
+        <circle cx="${activeDot.x}" cy="${activeDot.y}" r="6.5" fill="${activeDot.color}" stroke="#ffffff" stroke-width="2" />
+      `;
+
+      // 2. Exact Breakdown of the 3 Strand Types Currently Visible
+      const completedCycles = stage === 3 ? cycle : cycle - 1;
+      const parentalCount = 2;
+      const intermediateCount = isTooHot ? 0 : 2 * completedCycles;
+      const totalStrandsNow = isTooHot ? 2 : Math.pow(2, completedCycles + 1);
+      const exactSingleStrands = isTooHot ? 0 : Math.max(0, totalStrandsNow - parentalCount - intermediateCount);
+      const exactFullDuplexes = Math.floor(exactSingleStrands / 2);
+
+      document.getElementById('pcrCopyStatsCard').innerHTML = `
+        <div class="flex items-center justify-between font-bold text-slate-800 dark:text-slate-100">
+          <span>ספירת גדילים במבחנה (אחרי ${completedCycles} מחזורים שלמים):</span>
+          <span class="ltr-seq text-rose-600 dark:text-rose-400">סה״כ ${totalStrandsNow} ssDNA</span>
+        </div>
+
+        <div class="space-y-1.5 pt-1">
+          <div class="flex items-center justify-between p-2 rounded-lg bg-purple-50/80 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800">
+            <span class="text-purple-800 dark:text-purple-300 font-semibold">1. גדילי אב מקוריים (<span class="ltr-seq">Parental</span>):</span>
+            <span class="ltr-seq font-extrabold text-purple-700 dark:text-purple-300">${parentalCount} ssDNA</span>
+          </div>
+
+          <div class="flex items-center justify-between p-2 rounded-lg bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800">
+            <span class="text-amber-800 dark:text-amber-300 font-semibold">2. גדילי ביניים (<span class="ltr-seq">Intermediate, 2n</span>):</span>
+            <span class="ltr-seq font-extrabold text-amber-700 dark:text-amber-300">${intermediateCount} ssDNA</span>
+          </div>
+
+          <div class="flex items-center justify-between p-2 rounded-lg bg-emerald-50/90 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-700">
+            <span class="text-emerald-800 dark:text-emerald-200 font-bold">3. אמפליקונים מדויקים (<span class="ltr-seq">Exact 250 bp</span>):</span>
+            <span class="ltr-seq font-extrabold text-emerald-700 dark:text-emerald-300">${exactSingleStrands} ssDNA (${exactFullDuplexes} dsDNA)</span>
+          </div>
+        </div>
+
+        <div class="text-[11px] text-slate-500 dark:text-slate-400 pt-1 leading-relaxed">
+          נוסחת גדילי המטרה המדויקים: <span class="ltr-seq font-bold">2ⁿ⁺¹ - 2n - 2</span>.
+          בסוף מחזור 2 נוצרים <strong>2 גדילים מדויקים בודדים</strong>, ובמחזור 3 מתקבל לראשונה <strong>דופלקס דו-גדילי (<span class="ltr-seq">dsDNA</span>) טהור באורך <span class="ltr-seq">250 bp</span></strong>!
+        </div>
+      `;
+
+      // 3. Stage Descriptions & Full Strand Population Canvas
+      const titleEl = document.getElementById('pcrStageTitle');
+      const subEl = document.getElementById('pcrStageSubtitle');
+      const canvasEl = document.getElementById('pcrMolecularCanvas');
+
+      if (stage === 0) {
+        titleEl.textContent = 'מצב התחלתי (25°C): מולקולת DNA דו-גדילית אחת (2 גדילי אב)';
+        subEl.textContent = 'קשרי מימן מחזיקים את שני גדילי האב (P1 ו-P2). לחץ "שלב הבא" כדי להפריד אותם ב-95°C.';
+      } else if (stage === 1) {
+        titleEl.textContent = `מחזור ${cycle} — שלב 1: Denaturation (95°C)`;
+        subEl.textContent = `כל ${Math.pow(2, cycle)} הגדילים הקיימים נפרדים לגדילי תבנית בודדים הזמינים לקישור פריימרים.`;
+      } else if (stage === 2) {
+        titleEl.textContent = `מחזור ${cycle} — שלב 2: Annealing (${annealingTemp}°C)`;
+        if (isTooHot) {
+          subEl.textContent = `טמפרטורה גבוהה מדי (${annealingTemp}°C > Tm)! הפריימרים אינם נצמדים לאף גדיל.`;
+        } else if (isTooCold) {
+          subEl.textContent = `טמפרטורה נמוכה מדי (${annealingTemp}°C)! הפריימרים נקשרים לאתר המטרה וגם לאתרים שגויים (Mispriming).`;
+        } else {
+          subEl.textContent = `הפריימרים (Fwd/Rev) נצמדים לכל ${Math.pow(2, cycle)} גדילי התבנית בדיוק בגבול אזור ה-250 bp.`;
+        }
+      } else if (stage === 3) {
+        titleEl.textContent = `מחזור ${cycle} — שלב 3: Extension (72°C) — סינתוז של ${Math.pow(2, cycle)} גדילים חדשים`;
+        if (isTooHot) {
+          subEl.textContent = 'ללא קישור פריימרים, Taq Polymerase אינו מסנתז גדילים חדשים.';
+        } else if (cycle === 1) {
+          subEl.textContent = 'מחזור 1: משני גדילי האב (P1, P2) מסונתזים 2 גדילי ביניים (I1, I2) שממשיכים לתוך ה-Flanking.';
+        } else if (cycle === 2) {
+          subEl.textContent = 'מחזור 2: על גדילי הביניים I1 ו-I2 הפולימראז נעצר בול בקצה התבנית (Run-off!) ויוצר לראשונה 2 גדילי 250 bp מדויקים (E1, E2)!';
+        } else if (cycle === 3) {
+          subEl.textContent = 'מחזור 3: 8 גדילי תבנית מייצרים 8 גדילים חדשים (סה״כ 16 גדילים: 2 אב, 6 ביניים, ו-8 גדילי 250 bp מדויקים)!';
+        } else {
+          subEl.textContent = 'מחזור 4: 16 גדילי תבנית מייצרים 16 גדילים חדשים (סה״כ 32 גדילים: 2 אב, 8 ביניים, ו-22 גדילי 250 bp מדויקים)!';
+        }
+      }
+
+      let html = `<div class="min-w-[590px] space-y-2.5">`;
+
+      if (stage === 0) {
+        html += `
+          <div class="p-3 rounded-xl bg-slate-900/90 border border-purple-700/70 space-y-1.5">
+            <div class="flex items-center justify-between text-[10px] text-purple-300 font-bold">
+              <span>Initial Double-Stranded DNA Template (1 Molecule = 2 Parental Strands)</span>
+              <span>25°C (Base-Paired)</span>
+            </div>
+            <div class="flex items-center gap-1 text-[11px] font-bold">
+              <span class="w-7 text-right text-slate-400">5'-</span>
+              <div class="w-[82px] py-1.5 text-center rounded-l-md bg-slate-700 text-slate-300 text-[10px]">Flanking</div>
+              <div class="w-[76px] py-1.5 text-center bg-purple-900/80 text-purple-100 border border-purple-500/60 text-[10px]">Fwd Site</div>
+              <div class="w-[156px] py-1.5 text-center bg-purple-900/80 text-purple-100 border-y border-purple-500/60 text-[10px]">Target Region (250 bp)</div>
+              <div class="w-[76px] py-1.5 text-center bg-purple-900/80 text-purple-100 border border-purple-500/60 text-[10px]">Rev Site</div>
+              <div class="w-[82px] py-1.5 text-center rounded-r-md bg-slate-700 text-slate-300 text-[10px]">Flanking</div>
+              <span class="w-7 text-left text-slate-400">-3'</span>
+            </div>
+            <div class="text-center text-[10px] tracking-[0.42em] text-purple-400/70 font-bold select-none">
+              ||||||||||||||||||||||||||||||||||||||||||||||
+            </div>
+            <div class="flex items-center gap-1 text-[11px] font-bold">
+              <span class="w-7 text-right text-slate-400">3'-</span>
+              <div class="w-[82px] py-1.5 text-center rounded-l-md bg-slate-700 text-slate-300 text-[10px]">Flanking</div>
+              <div class="w-[76px] py-1.5 text-center bg-purple-900/80 text-purple-100 border border-purple-500/60 text-[10px]">Fwd Site</div>
+              <div class="w-[156px] py-1.5 text-center bg-purple-900/80 text-purple-100 border-y border-purple-500/60 text-[10px]">Target Region (250 bp)</div>
+              <div class="w-[76px] py-1.5 text-center bg-purple-900/80 text-purple-100 border border-purple-500/60 text-[10px]">Rev Site</div>
+              <div class="w-[82px] py-1.5 text-center rounded-r-md bg-slate-700 text-slate-300 text-[10px]">Flanking</div>
+              <span class="w-7 text-left text-slate-400">-5'</span>
+            </div>
+          </div>
+        `;
+      } else {
+        const currentTemplates = buildStrandPoolBeforeCycle(cycle, isTooHot);
+
+        if (isTooHot && stage >= 2) {
+          html += `
+            <div class="p-2.5 rounded-lg bg-red-500/15 border border-red-500/40 text-red-300 text-xs font-bold text-center">
+              ⚠️ ${annealingTemp}°C &gt; Tm: Primers remain unbound in solution — no new strands can be synthesized!
+            </div>
+          `;
+        } else if (isTooCold && stage >= 2) {
+          html += `
+            <div class="p-2.5 rounded-lg bg-amber-500/15 border border-amber-500/40 text-amber-300 text-xs font-bold text-center">
+              ⚠️ Low Annealing Temp (${annealingTemp}°C): Primers also bind off-target loci (Mispriming), creating extra non-specific bands!
+            </div>
+          `;
+        }
+
+        html += `
+          <div class="flex items-center justify-between text-[11px] text-slate-300 px-1">
+            <span class="font-bold">אוכלוסיית הגדילים הפעילה במחזור ${cycle} (${currentTemplates.length} גדילי תבנית ${stage === 3 && !isTooHot ? `+ ${currentTemplates.length} גדילים חדשים = ${currentTemplates.length * 2} סה״כ` : ''}):</span>
+          </div>
+        `;
+
+        for (const tmpl of currentTemplates) {
+          html += renderTemplateAndChildRow(tmpl, stage, cycle, isTooHot);
+        }
+      }
+
+      html += `</div>`;
+      canvasEl.innerHTML = html;
+    }
+
+    // =========================================================================
+    // MODULE 3: AGAROSE GEL ELECTROPHORESIS VERIFICATION
+    // =========================================================================
+    function runPcrGelVerification() {
+      renderPcrGel();
+      const container = document.getElementById('pcrGelContainer');
+      if (container) {
+        container.classList.remove('uv-flash');
+        void container.offsetWidth;
+        container.classList.add('uv-flash');
+      }
+      showToast('הרצת ג׳ל אגרוז הושלמה תחת תאורת UV!', '⚡');
+    }
+
+    function renderPcrGel() {
+      const svg = document.getElementById('pcrGelSvg');
+      const { cycle, stage, annealingTemp } = pcrState;
+      const completedCycles = stage === 3 ? cycle : cycle - 1;
+      const isTooHot = annealingTemp > 64;
+      const isTooCold = annealingTemp < 52;
+
+      const bpToY = (bp) => {
+        const logVal = Math.log10(bp);
+        return 225 - ((logVal - 2.0) / 1.05) * 155;
+      };
+
+      const ladderSizes = [1000, 750, 500, 400, 300, 200, 100];
+      const targetY = bpToY(250);
+
+      let sampleBandsHtml = '';
+      let diagnosisText = '';
+
+      if (isTooHot) {
+        sampleBandsHtml = `
+          <rect x="206" y="242" width="38" height="4" rx="2" fill="#38bdf8" opacity="0.28" />
+        `;
+        diagnosisText = `<strong class="text-red-500">אין תוצר הגברה (No Band):</strong> טמפרטורת ה-<span class="ltr-seq">Annealing (${annealingTemp}°C)</span> גבוהה מדי, הפריימרים לא נקשרו ולכן לא התקבל מקטע <span class="ltr-seq">250 bp</span>.`;
+      } else if (completedCycles < 3) {
+        sampleBandsHtml = `
+          <rect x="206" y="242" width="38" height="4" rx="2" fill="#38bdf8" opacity="0.3" />
+        `;
+        diagnosisText = `<strong class="text-amber-600 dark:text-amber-400">ריכוז נמוך מדי לזיהוי בג׳ל (${completedCycles} מחזורים):</strong> במחזורים 1–2 עדיין לא נוצר דופלקס דו-גדילי טהור של <span class="ltr-seq">250 bp</span>. המשך למחזורים 3–4!`;
+      } else if (isTooCold) {
+        const brightness = Math.min(0.95, 0.35 + completedCycles * 0.08);
+        sampleBandsHtml = `
+          <rect x="206" y="${bpToY(650)}" width="38" height="4.5" rx="2" fill="#fbbf24" opacity="${brightness * 0.75}" />
+          <rect x="206" y="${bpToY(420)}" width="38" height="4.5" rx="2" fill="#fbbf24" opacity="${brightness * 0.8}" />
+          <rect x="206" y="${targetY}" width="38" height="5.5" rx="2" fill="#34d399" opacity="${brightness}" />
+          <rect x="206" y="${bpToY(130)}" width="38" height="4" rx="2" fill="#fbbf24" opacity="${brightness * 0.7}" />
+          <rect x="206" y="242" width="38" height="4.5" rx="2" fill="#38bdf8" opacity="0.45" />
+        `;
+        diagnosisText = `<strong class="text-amber-600 dark:text-amber-400">הגברה לא-ספציפית (Multiple Bands):</strong> טמפרטורה נמוכה (<span class="ltr-seq">${annealingTemp}°C</span>) גרמה לקישור שגוי של פריימרים וליצירת פסים מרובים בנוסף ל-<span class="ltr-seq">250 bp</span>.`;
+      } else {
+        const brightness = Math.min(1.0, 0.55 + (completedCycles / 4) * 0.45);
+        sampleBandsHtml = `
+          <rect x="206" y="${targetY}" width="38" height="6" rx="2.5" fill="#10b981" opacity="${brightness}" />
+          <rect x="206" y="${targetY + 1}" width="38" height="3" rx="1.5" fill="#a7f3d0" opacity="${brightness * 0.85}" />
+        `;
+        diagnosisText = `<strong class="text-emerald-600 dark:text-emerald-400">תוצר ספציפי תקין (Single 250 bp Band):</strong> פס חד וברור בגובה <span class="ltr-seq">250 bp</span> (ממחזור 3 ואילך מופיעים דופלקסי <span class="ltr-seq">250 bp</span> טהורים) וללא זיהום ב-<span class="ltr-seq">NTC</span>.`;
+      }
+
+      svg.innerHTML = `
+        <rect x="14" y="14" width="332" height="248" rx="12" fill="#090d16" stroke="#1e293b" stroke-width="2" />
+
+        <text x="72" y="30" fill="#94a3b8" font-size="9.5" font-weight="bold" text-anchor="middle">Ladder</text>
+        <text x="148" y="30" fill="#94a3b8" font-size="9.5" font-weight="bold" text-anchor="middle">Pos Ctrl</text>
+        <text x="225" y="30" fill="#38bdf8" font-size="9.5" font-weight="bold" text-anchor="middle">Sample</text>
+        <text x="302" y="30" fill="#94a3b8" font-size="9.5" font-weight="bold" text-anchor="middle">NTC (-)</text>
+
+        <rect x="53" y="36" width="38" height="8" rx="2" fill="#1e293b" stroke="#475569" />
+        <rect x="129" y="36" width="38" height="8" rx="2" fill="#1e293b" stroke="#475569" />
+        <rect x="206" y="36" width="38" height="8" rx="2" fill="#1e293b" stroke="#38bdf8" />
+        <rect x="283" y="36" width="38" height="8" rx="2" fill="#1e293b" stroke="#475569" />
+
+        ${ladderSizes.map((bp) => {
+          const y = bpToY(bp);
+          const isMarker = bp === 500 || bp === 200 || bp === 100;
+          return `
+            <rect x="53" y="${y}" width="38" height="${isMarker ? '5' : '3.5'}" rx="1.5" fill="#e2e8f0" opacity="${isMarker ? '0.9' : '0.6'}" />
+            <text x="47" y="${y + 3.5}" fill="#64748b" font-size="8" text-anchor="end">${bp}</text>
+          `;
+        }).join('')}
+
+        <!-- Positive Control Band (250 bp) -->
+        <rect x="129" y="${targetY}" width="38" height="5.5" rx="2" fill="#10b981" opacity="0.9" />
+
+        <!-- Sample Bands -->
+        ${sampleBandsHtml}
+
+        <!-- NTC (-) Lane: Clean at 250 bp, faint primer-dimer cloud at bottom (<50 bp) -->
+        <rect x="283" y="242" width="38" height="3.5" rx="1.5" fill="#38bdf8" opacity="0.22" />
+
+        <text x="180" y="257" fill="#475569" font-size="8.5" text-anchor="middle">Migration Direction: Cathode (-) ➔ Anode (+)</text>
+      `;
+
+      document.getElementById('pcrGelDiagnosisBox').innerHTML = diagnosisText;
+    }
+
+    // Initialize all modules on DOM load
+    window.addEventListener('DOMContentLoaded', () => {
+      renderPcrSimulation();
+      renderQpcrCurve();
+      renderPcrGel();
+    });
+  </script>
+</body>
+</html>
