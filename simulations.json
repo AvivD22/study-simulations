@@ -45,7 +45,13 @@
     {
       "id": "course-mx0m670w",
       "name": "שיטות",
-      "simulations": []
+      "simulations": [
+        {
+          "title": "דנא סיקווסינג",
+          "file": "course-mx0m670w/sim-mx0m6szf.html",
+          "description": ""
+        }
+      ]
     }
   ]
 }
