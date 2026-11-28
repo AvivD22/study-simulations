@@ -29,7 +29,13 @@
     {
       "id": "course-mwy0waoo",
       "name": "ביוכימיה",
-      "simulations": []
+      "simulations": [
+        {
+          "title": "dna-rna-sequence-template",
+          "file": "course-mwy0waoo/sim-mx0h80wn.html",
+          "description": "גדילים דנא->רנא"
+        }
+      ]
     }
   ]
 }
