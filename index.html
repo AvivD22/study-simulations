@@ -98,6 +98,10 @@
     }
     .btn:hover:not(:disabled) { background: var(--surface-subtle); }
     .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-sm {
+      padding: 7px 10px;
+      font-size: 0.84rem;
+    }
     .btn-primary {
       background: var(--primary);
       color: #fff;
@@ -161,7 +165,7 @@
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
       gap: 16px;
     }
     .card {
@@ -195,6 +199,11 @@
       gap: 8px;
       padding-top: 10px;
       border-top: 1px solid var(--border);
+    }
+    .card-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
     .empty-state {
       background: var(--card);
@@ -380,10 +389,10 @@
   </div>
 </div>
 
-<!-- חלון העלאת הדמיה -->
+<!-- חלון העלאה / עריכת הדמיה -->
 <div id="modalUpload" class="modal-backdrop">
   <div class="modal">
-    <h2>העלאת הדמיית HTML חדשה</h2>
+    <h2 id="uploadModalTitle">העלאת הדמיית HTML חדשה</h2>
     <div class="field">
       <label>שיוך לקורס</label>
       <select id="simCourseSelect"></select>
@@ -397,7 +406,7 @@
       <input id="simDesc" type="text" placeholder="מה רואים בהדמיה הזו?" />
     </div>
     <div class="field">
-      <label>קובץ HTML</label>
+      <label id="simFileFieldLabel">קובץ HTML</label>
       <div id="fileDropZone" class="file-drop">
         <div id="fileDropLabel">לחץ לבחירת קובץ .html או גרור אותו לכאן</div>
         <input id="simFileInput" type="file" accept=".html,.htm,text/html" class="hidden" />
@@ -426,6 +435,7 @@
   let data = { courses: [] };
   let activeCourse = "all";
   let selectedFile = null;
+  let editingSim = null;
 
   function applyTheme(theme) {
     const isDark = theme === "dark";
@@ -638,6 +648,9 @@
             const delSimBtn = isAdmin
               ? `<button class="btn-danger-ghost" title="מחק הדמיה" onclick="deleteSim('${escapeHtml(course.id)}', '${escapeHtml(sim.file)}')">✕</button>`
               : "";
+            const editSimBtn = isAdmin
+              ? `<button class="btn btn-sm" title="עריכת פרטי הדמיה" onclick="openEditSim('${escapeHtml(course.id)}', '${escapeHtml(sim.file)}')">✏️ עריכה</button>`
+              : "";
             return `
               <div class="card">
                 <div>
@@ -648,8 +661,11 @@
                   <p>${escapeHtml(sim.description || "")}</p>
                 </div>
                 <div class="card-footer">
-                  <button class="btn btn-primary" onclick="openSim('${escapeHtml(sim.file)}', '${escapeHtml(sim.title)}')">פתח הדמיה</button>
-                  <button class="btn" onclick="downloadSim('${escapeHtml(sim.file)}', '${escapeHtml(sim.title)}', this)">⬇ הורדה</button>
+                  <button class="btn btn-primary btn-sm" onclick="openSim('${escapeHtml(sim.file)}', '${escapeHtml(sim.title)}')">פתח הדמיה</button>
+                  <div class="card-actions">
+                    ${editSimBtn}
+                    <button class="btn btn-sm" onclick="downloadSim('${escapeHtml(sim.file)}', '${escapeHtml(sim.title)}', this)">⬇ הורדה</button>
+                  </div>
                 </div>
               </div>`;
           }).join("")}</div>`
@@ -825,12 +841,18 @@
     }
   };
 
-  // העלאת הדמיה
+  // העלאת הדמיה חדשה
   document.getElementById("btnUploadSim").onclick = () => {
     if (!data.courses || !data.courses.length) {
       alert("צור קודם קורס אחד לפחות דרך כפתור '+ קורס חדש'.");
       return;
     }
+    editingSim = null;
+    selectedFile = null;
+    document.getElementById("uploadModalTitle").textContent = "העלאת הדמיית HTML חדשה";
+    document.getElementById("simFileFieldLabel").textContent = "קובץ HTML";
+    document.getElementById("submitUploadBtn").textContent = "העלה ופרסם";
+
     const sel = document.getElementById("simCourseSelect");
     sel.innerHTML = data.courses.map(c =>
       `<option value="${escapeHtml(c.id)}" ${c.id === activeCourse ? "selected" : ""}>${escapeHtml(c.name)}</option>`
@@ -840,9 +862,34 @@
     document.getElementById("simFileInput").value = "";
     document.getElementById("fileDropLabel").textContent = "לחץ לבחירת קובץ .html או גרור אותו לכאן";
     document.getElementById("uploadStatus").textContent = "";
-    selectedFile = null;
     openModal("modalUpload");
   };
+
+  // עריכת הדמיה קיימת
+  function openEditSim(courseId, filePath) {
+    const course = (data.courses || []).find(c => c.id === courseId);
+    if (!course) return;
+    const sim = (course.simulations || []).find(s => s.file === filePath);
+    if (!sim) return;
+
+    editingSim = { courseId, file: filePath };
+    selectedFile = null;
+
+    document.getElementById("uploadModalTitle").textContent = "עריכת פרטי הדמיה";
+    document.getElementById("simFileFieldLabel").textContent = "החלפת קובץ HTML (אופציונלי)";
+    document.getElementById("submitUploadBtn").textContent = "שמור שינויים";
+
+    const sel = document.getElementById("simCourseSelect");
+    sel.innerHTML = data.courses.map(c =>
+      `<option value="${escapeHtml(c.id)}" ${c.id === courseId ? "selected" : ""}>${escapeHtml(c.name)}</option>`
+    ).join("");
+    document.getElementById("simTitle").value = sim.title || "";
+    document.getElementById("simDesc").value = sim.description || "";
+    document.getElementById("simFileInput").value = "";
+    document.getElementById("fileDropLabel").textContent = "השאר ריק כדי לשמור על הקובץ הקיים, או בחר קובץ .html חדש";
+    document.getElementById("uploadStatus").textContent = "";
+    openModal("modalUpload");
+  }
 
   const dropZone = document.getElementById("fileDropZone");
   const fileInput = document.getElementById("simFileInput");
@@ -871,12 +918,18 @@
   };
 
   document.getElementById("submitUploadBtn").onclick = async () => {
-    const courseId = document.getElementById("simCourseSelect").value;
+    const targetCourseId = document.getElementById("simCourseSelect").value;
     const title = document.getElementById("simTitle").value.trim();
     const description = document.getElementById("simDesc").value.trim();
     const status = document.getElementById("uploadStatus");
 
-    if (!title || !selectedFile) {
+    if (!title) {
+      status.className = "status-msg err";
+      status.textContent = "נא להזין כותרת להדמיה.";
+      return;
+    }
+
+    if (!editingSim && !selectedFile) {
       status.className = "status-msg err";
       status.textContent = "נא לבחור קובץ HTML ולהזין כותרת.";
       return;
@@ -885,29 +938,89 @@
     const btn = document.getElementById("submitUploadBtn");
     btn.disabled = true;
     status.className = "status-msg";
-    status.textContent = "מעלה את ההדמיה לענן...";
+    status.textContent = editingSim ? "שומר שינויים..." : "מעלה את ההדמיה לענן...";
 
     try {
-      const base64Content = await fileToBase64(selectedFile);
-      const filePath = `${courseId}/sim-${Date.now().toString(36)}.html`;
+      if (!editingSim) {
+        // העלאה חדשה
+        const base64Content = await fileToBase64(selectedFile);
+        const filePath = `${targetCourseId}/sim-${Date.now().toString(36)}.html`;
 
-      const uploadRes = await ghRequest(filePath, {
-        method: "PUT",
-        body: JSON.stringify({
-          message: `Upload simulation: ${title}`,
-          content: base64Content
-        })
-      });
-      if (!uploadRes.ok) {
-        const errObj = await uploadRes.json().catch(() => ({}));
-        throw new Error(errObj.message || "שגיאה בהעלאת הקובץ");
+        const uploadRes = await ghRequest(filePath, {
+          method: "PUT",
+          body: JSON.stringify({
+            message: `Upload simulation: ${title}`,
+            content: base64Content
+          })
+        });
+        if (!uploadRes.ok) {
+          const errObj = await uploadRes.json().catch(() => ({}));
+          throw new Error(errObj.message || "שגיאה בהעלאת הקובץ");
+        }
+
+        const course = data.courses.find(c => c.id === targetCourseId);
+        course.simulations = course.simulations || [];
+        course.simulations.push({ title, file: filePath, description });
+
+        await saveSimulationsIndex(`Register simulation: ${title}`);
+      } else {
+        // עריכת הדמיה קיימת
+        const oldCourse = data.courses.find(c => c.id === editingSim.courseId);
+        const targetCourse = data.courses.find(c => c.id === targetCourseId);
+        if (!oldCourse || !targetCourse) throw new Error("הקורס שנבחר לא נמצא.");
+
+        const simIndex = (oldCourse.simulations || []).findIndex(s => s.file === editingSim.file);
+        if (simIndex === -1) throw new Error("ההדמיה לעריכה לא נמצאה.");
+
+        let finalFilePath = editingSim.file;
+
+        // אם המשתמש בחר להחליף גם את קובץ ה-HTML
+        if (selectedFile) {
+          const base64Content = await fileToBase64(selectedFile);
+          finalFilePath = `${targetCourseId}/sim-${Date.now().toString(36)}.html`;
+
+          const uploadRes = await ghRequest(finalFilePath, {
+            method: "PUT",
+            body: JSON.stringify({
+              message: `Replace simulation file: ${title}`,
+              content: base64Content
+            })
+          });
+          if (!uploadRes.ok) {
+            const errObj = await uploadRes.json().catch(() => ({}));
+            throw new Error(errObj.message || "שגיאה בהעלאת הקובץ החדש");
+          }
+        }
+
+        const updatedSim = { title, file: finalFilePath, description };
+
+        if (editingSim.courseId === targetCourseId) {
+          oldCourse.simulations[simIndex] = updatedSim;
+        } else {
+          oldCourse.simulations.splice(simIndex, 1);
+          targetCourse.simulations = targetCourse.simulations || [];
+          targetCourse.simulations.push(updatedSim);
+        }
+
+        await saveSimulationsIndex(`Edit simulation: ${title}`);
+
+        // מחיקת הקובץ הישן רק אם הוחלף בקובץ חדש
+        if (selectedFile && editingSim.file !== finalFilePath) {
+          try {
+            const checkOld = await ghRequest(editingSim.file);
+            if (checkOld.ok) {
+              const oldObj = await checkOld.json();
+              await ghRequest(editingSim.file, {
+                method: "DELETE",
+                body: JSON.stringify({ message: `Delete replaced file: ${editingSim.file}`, sha: oldObj.sha })
+              });
+            }
+          } catch {}
+        }
       }
 
-      const course = data.courses.find(c => c.id === courseId);
-      course.simulations = course.simulations || [];
-      course.simulations.push({ title, file: filePath, description });
-
-      await saveSimulationsIndex(`Register simulation: ${title}`);
+      editingSim = null;
+      renderTabs();
       renderCourses();
       closeModal("modalUpload");
     } catch (e) {
