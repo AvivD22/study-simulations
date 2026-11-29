@@ -1,0 +1,2093 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ג׳ל אלקטרופורזה: עקרונות השיטה, גודל מול כמות חלקיקים, וצפיפות ג׳ל</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Hebrew & Scientific Monospace Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Heebo', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Theme CSS Variables for seamless Dark UV-Transilluminator vs Light Lab Mode */
+    :root {
+      --bg-page: #f4f7fb;
+      --bg-card: #ffffff;
+      --bg-card-sub: #f8fafc;
+      --border-color: #dbe3ee;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --accent-primary: #0284c7;
+      --accent-secondary: #0d9488;
+      --gel-surface: #e2e8f0;
+      --gel-well: #cbd5e1;
+      --gel-grid: rgba(15, 23, 42, 0.07);
+      --band-core: #1d4ed8;
+      --band-glow: rgba(37, 99, 235, 0.45);
+      --band-ladder: #0f766e;
+      --band-ladder-glow: rgba(13, 148, 136, 0.35);
+      --band-warn: #d97706;
+    }
+
+    html.dark {
+      --bg-page: #070b14;
+      --bg-card: #0f172a;
+      --bg-card-sub: #162033;
+      --border-color: #1e293b;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --accent-primary: #38bdf8;
+      --accent-secondary: #2dd4bf;
+      --gel-surface: #060a12;
+      --gel-well: #162238;
+      --gel-grid: rgba(56, 189, 248, 0.08);
+      --band-core: #38bdf8;
+      --band-glow: rgba(56, 189, 248, 0.78);
+      --band-ladder: #34d399;
+      --band-ladder-glow: rgba(52, 211, 153, 0.65);
+      --band-warn: #fbbf24;
+    }
+
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-family: 'Heebo', sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+      overflow-x: hidden;
+    }
+
+    .theme-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-color);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .theme-subcard {
+      background-color: var(--bg-card-sub);
+      border: 1px solid var(--border-color);
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    /* Strict LTR isolation for technical numbers, units, and equations inside RTL */
+    .ltr-iso {
+      direction: ltr;
+      unicode-bidi: isolate;
+      display: inline-block;
+      font-family: 'JetBrains Mono', 'Heebo', monospace;
+    }
+
+    /* Custom Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 7px;
+      border-radius: 999px;
+      background: #334155;
+      outline: none;
+    }
+    html:not(.dark) input[type="range"] {
+      background: #cbd5e1;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #38bdf8;
+      cursor: pointer;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    /* Canvas responsive container */
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      border-radius: 0.75rem;
+    }
+
+    /* Subtle pulse for active UV mode indicator */
+    @keyframes uvPulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.55; }
+    }
+    .uv-dot {
+      animation: uvPulse 2.4s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="theme-card sticky top-0 z-30 border-b shadow-sm backdrop-blur-md bg-opacity-95">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- Scientific DNA Gel Icon -->
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-teal-500 flex items-center justify-center text-white shadow-md shrink-0">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <rect x="4" y="2" width="16" height="20" rx="2.5" />
+            <line x1="8" y1="6" x2="11" y2="6" stroke-linecap="round" />
+            <line x1="13" y1="6" x2="16" y2="6" stroke-linecap="round" />
+            <line x1="8" y1="11" x2="11" y2="11" stroke-linecap="round" stroke-width="3" />
+            <line x1="13" y1="14" x2="16" y2="14" stroke-linecap="round" />
+            <line x1="8" y1="17" x2="11" y2="17" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight">
+            ג׳ל אלקטרופורזה: עקרונות השיטה, גודל מול כמות חלקיקים, וצפיפות ג׳ל
+          </h1>
+          <p class="text-xs sm:text-sm" style="color: var(--text-secondary);">
+            הדמיה אינטראקטיבית למנגנון ההפרדה, פענוח גודל מול מספר עותקים, צורה מרחבית וצפיפות הג׳ל
+          </p>
+        </div>
+      </div>
+
+      <!-- Theme Toggle Button -->
+      <div class="flex items-center gap-2">
+        <button id="themeToggleBtn" type="button"
+          class="flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold border transition-all shadow-sm hover:opacity-90 active:scale-95"
+          style="background-color: var(--bg-card-sub); border-color: var(--border-color);"
+          aria-label="החלף ערכת נושא">
+          <span id="themeDot" class="w-2.5 h-2.5 rounded-full bg-sky-400 uv-dot"></span>
+          <span id="themeLabel">מצב UV חשוך</span>
+          <svg id="themeIconSun" class="w-4 h-4 hidden text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="5" />
+            <path d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
+          </svg>
+          <svg id="themeIconMoon" class="w-4 h-4 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- 4 Navigation Tabs -->
+    <nav class="max-w-7xl mx-auto px-4 sm:px-6 overflow-x-auto">
+      <div class="flex gap-1.5 pb-2 min-w-max" role="tablist">
+        <button type="button" data-tab="tab1" class="tab-btn active-tab px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all">
+          <span class="w-5 h-5 rounded-md bg-teal-500/20 text-teal-400 flex items-center justify-center text-xs font-mono">1</span>
+          <span>1. איך השיטה עובדת? (עקרונות וגורמים)</span>
+        </button>
+        <button type="button" data-tab="tab2" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all">
+          <span class="w-5 h-5 rounded-md bg-sky-500/20 text-sky-400 flex items-center justify-center text-xs font-mono">2</span>
+          <span>2. גודל מול כמות חלקיקים</span>
+        </button>
+        <button type="button" data-tab="tab3" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all">
+          <span class="w-5 h-5 rounded-md bg-purple-500/20 text-purple-400 flex items-center justify-center text-xs font-mono">3</span>
+          <span>3. גודל מרחבי, צורה ונקבוביות הג׳ל</span>
+        </button>
+        <button type="button" data-tab="tab4" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition-all">
+          <span class="w-5 h-5 rounded-md bg-amber-500/20 text-amber-400 flex items-center justify-center text-xs font-mono">4</span>
+          <span>4. אתגר מעבדה (תרגול)</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1 (DEFAULT): HOW GEL ELECTROPHORESIS WORKS (PRINCIPLES & FACTORS) -->
+    <!-- ===================================================================== -->
+    <section id="tab1" class="tab-panel space-y-6">
+      <!-- Section A: General Mechanism -->
+      <div class="theme-card rounded-2xl p-5 sm:p-6 shadow-sm space-y-5">
+        <div class="space-y-1.5">
+          <div class="inline-flex items-center gap-2 text-xs font-bold text-teal-400">
+            <span>עקרונות השיטה</span>
+            <span>•</span>
+            <span>מנגנון הפעולה הכללי של ג׳ל אלקטרופורזה</span>
+          </div>
+          <h2 class="text-lg sm:text-xl font-bold">הפרדת מולקולות ביולוגיות באמצעות שדה חשמלי ומסננת פולימרית</h2>
+          <p class="text-sm leading-relaxed" style="color: var(--text-secondary);">
+            ג׳ל אלקטרופורזה (<span dir="ltr" class="ltr-iso">Gel Electrophoresis</span>) היא שיטה להפרדה וזיהוי של מקטעי <span dir="ltr" class="ltr-iso">DNA</span>, <span dir="ltr" class="ltr-iso">RNA</span> או חלבונים.
+            הג׳ל עצמו (שעשוי מ<strong>אגרוז</strong> או <strong>פוליאקרילאמיד</strong>) מתפקד כ<strong>רשת נקבוביות תלת-ממדית (מסננת)</strong> שמפרידה לפי גודל מרחבי וחיכוך — ולא לפי כוח כבידה.
+          </p>
+        </div>
+
+        <!-- 3-Step Visual Workflow Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div class="theme-subcard rounded-xl p-4 space-y-2 border-r-4 border-r-sky-400">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-sky-400">שלב 1 • הטענה ומשיכה חשמלית</span>
+              <span dir="ltr" class="ltr-iso text-xs font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-400">(-) → (+)</span>
+            </div>
+            <h3 class="font-bold text-sm">בארות בקתודה ומשיכה לאנודה</h3>
+            <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">
+              מטעינים את הדגימות לבארות בצד הקתודה (<span dir="ltr" class="ltr-iso">-</span>) לצד סולם גדלים (<span dir="ltr" class="ltr-iso">Ladder</span>). בזכות קבוצות הפוספט השליליות ב-<span dir="ltr" class="ltr-iso">DNA</span> ו-<span dir="ltr" class="ltr-iso">RNA</span>, המולקולות נמשכות חשמלית לעבר האנודה (<span dir="ltr" class="ltr-iso">+</span>).
+            </p>
+          </div>
+
+          <div class="theme-subcard rounded-xl p-4 space-y-2 border-r-4 border-r-teal-400">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-teal-400">שלב 2 • מסננת תלת-ממדית</span>
+              <span dir="ltr" class="ltr-iso text-xs font-mono px-2 py-0.5 rounded bg-teal-500/15 text-teal-400">3D Mesh</span>
+            </div>
+            <h3 class="font-bold text-sm">סינון לפי גודל מרחבי וחיכוך</h3>
+            <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">
+              במעבר דרך רשת סיבי האגרוז או הפוליאקרילאמיד, מולקולות קטנות משתחלות בקלות ומתקדמות רחוק, בעוד שמולקולות גדולות מתנגשות בסיבים, מתעכבות ונעצרות גבוה.
+            </p>
+          </div>
+
+          <div class="theme-subcard rounded-xl p-4 space-y-2 border-r-4 border-r-amber-400">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-amber-400">שלב 3 • צביעה אינטרקלטיבית</span>
+              <span dir="ltr" class="ltr-iso text-xs font-mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-400">UV / Dye</span>
+            </div>
+            <h3 class="font-bold text-sm">קישור צבע ופליטת אור פלואורסצנטי</h3>
+            <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">
+              מולקולות צבע אינטרקלטיביות (<span dir="ltr" class="ltr-iso">SYBR Safe</span> או <span dir="ltr" class="ltr-iso">Ethidium Bromide</span>) משתלבות לאורך הסליל ופולטות אור פלואורסצנטי תחת תאורה מתאימה.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section B: The 4 Factors Affecting Separation -->
+      <div class="space-y-3">
+        <div class="px-1">
+          <h3 class="text-base sm:text-lg font-extrabold">ארבעת הגורמים המשפיעים על ההפרדה בג׳ל:</h3>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Factor 1: Charge -->
+          <div class="theme-card rounded-2xl p-5 shadow-sm border-t-4 border-t-sky-400 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h4 class="font-extrabold text-base text-sky-400">1. מטען חשמלי (<span dir="ltr" class="ltr-iso">Charge</span>)</h4>
+              <span dir="ltr" class="ltr-iso text-xs font-mono px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-400">SDS-PAGE / DNA</span>
+            </div>
+            <p class="text-xs sm:text-sm leading-relaxed" style="color: var(--text-secondary);">
+              המטען החשמלי מספק את כוח המשיכה בשדה החשמלי:
+            </p>
+            <div class="theme-subcard rounded-xl p-3 text-xs leading-relaxed space-y-1.5">
+              <div><strong>בחומצות גרעין (<span dir="ltr" class="ltr-iso">DNA / RNA</span>):</strong> כל נוקלאוטיד נושא קבוצת פוספט שלילית, ולכן <strong>יחס המטען-למסה קבוע</strong> וההפרדה תלויה באורך השרשרת.</div>
+              <div><strong>בחלבונים (<span dir="ltr" class="ltr-iso">SDS-PAGE</span> לעומת <span dir="ltr" class="ltr-iso">Native PAGE</span>):</strong> ב-<span dir="ltr" class="ltr-iso">SDS-PAGE</span> מוסיפים דטרגנט <span dir="ltr" class="ltr-iso">SDS</span> שמעניק לחלבון מטען שלילי אחיד ביחס לאורכו, כדי לנטרל הבדלי מטען טבעיים.</div>
+            </div>
+          </div>
+
+          <!-- Factor 2: Size -->
+          <div class="theme-card rounded-2xl p-5 shadow-sm border-t-4 border-t-teal-400 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h4 class="font-extrabold text-base text-teal-400">2. גודל החלקיק (<span dir="ltr" class="ltr-iso">Size</span>)</h4>
+              <span dir="ltr" class="ltr-iso text-xs font-mono px-2.5 py-1 rounded-lg bg-teal-500/15 text-teal-400">bp / Kb</span>
+            </div>
+            <p class="text-xs sm:text-sm leading-relaxed" style="color: var(--text-secondary);">
+              אורך המקטע קובע את מידת החיכוך עם רשת הג׳ל:
+            </p>
+            <div class="theme-subcard rounded-xl p-3 text-xs leading-relaxed space-y-1.5">
+              <div><strong>מקטעים קטנים:</strong> משתחלים בקלות דרך הנקבוביות, נעים מהר ויורדים <strong>נמוך</strong> לכיוון האנודה.</div>
+              <div><strong>מקטעים גדולים:</strong> מתעכבים בהתנגשויות עם סיבי הפולימר ונעצרים <strong>גבוה</strong> קרוב לבארות ההטענה.</div>
+            </div>
+          </div>
+
+          <!-- Factor 3: Conformation -->
+          <div class="theme-card rounded-2xl p-5 shadow-sm border-t-4 border-t-purple-400 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h4 class="font-extrabold text-base text-purple-400">3. צורה מרחבית (<span dir="ltr" class="ltr-iso">Conformation</span>)</h4>
+              <span dir="ltr" class="ltr-iso text-xs font-mono px-2.5 py-1 rounded-lg bg-purple-500/15 text-purple-400">3D Shape</span>
+            </div>
+            <p class="text-xs sm:text-sm leading-relaxed" style="color: var(--text-secondary);">
+              מולקולות בעלות מסה זהה אך צורה תלת-ממדית שונה נתקלות בחיכוך שונה:
+            </p>
+            <div class="theme-subcard rounded-xl p-3 text-xs leading-relaxed space-y-1.5">
+              <div>פלסמיד דחוס (<span dir="ltr" class="ltr-iso">Supercoiled</span>) רץ <strong>מהר יותר</strong> מפלסמיד ישר (<span dir="ltr" class="ltr-iso">Linear</span>), ופלסמיד <span dir="ltr" class="ltr-iso">Linear</span> רץ <strong>מהר יותר</strong> מטבעת פתוחה ורפויה (<span dir="ltr" class="ltr-iso">Open Circular</span>).</div>
+            </div>
+          </div>
+
+          <!-- Factor 4: Gel Density -->
+          <div class="theme-card rounded-2xl p-5 shadow-sm border-t-4 border-t-amber-400 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h4 class="font-extrabold text-base text-amber-400">4. צפיפות הג׳ל (<span dir="ltr" class="ltr-iso">Gel Density</span>)</h4>
+              <span dir="ltr" class="ltr-iso text-xs font-mono px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-400">0.7% vs 2.0%</span>
+            </div>
+            <p class="text-xs sm:text-sm leading-relaxed" style="color: var(--text-secondary);">
+              אחוז האגרוז קובע את קוטר הנקבוביות בג׳ל:
+            </p>
+            <div class="theme-subcard rounded-xl p-3 text-xs leading-relaxed space-y-1.5">
+              <div class="text-emerald-400 font-semibold">
+                • ג׳ל צפוף יותר (<span dir="ltr" class="ltr-iso">2.0%</span>, נקבוביות קטנות): <span class="font-normal" style="color: var(--text-primary);">הפרדה <strong>טובה בגדלים הקטנים</strong> ולא בגדולים (הגדולים תקועים למעלה).</span>
+              </div>
+              <div class="text-sky-400 font-semibold">
+                • ג׳ל דליל יותר (<span dir="ltr" class="ltr-iso">0.7%</span>, נקבוביות גדולות): <span class="font-normal" style="color: var(--text-primary);">הפרדה <strong>טובה בגדלים הגדולים</strong> ולא בקטנים (הקטנים מצטופפים למטה).</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Section C: Clean 3-Column Visual Comparison of Sparse vs. Dense Gel -->
+      <div class="theme-card rounded-2xl p-5 sm:p-6 shadow-md space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <h3 class="font-extrabold text-base sm:text-lg">השוואה חזותית: הרצת אותה תערובת בג׳ל דליל מול ג׳ל צפוף</h3>
+            <p class="text-xs sm:text-sm" style="color: var(--text-secondary);">
+              התערובת מכילה <span dir="ltr" class="ltr-iso">3</span> מקטעים גדולים (<span dir="ltr" class="ltr-iso">12 Kb, 8 Kb, 5 Kb</span>) ו-<span dir="ltr" class="ltr-iso">3</span> מקטעים קטנים (<span dir="ltr" class="ltr-iso">300 bp, 200 bp, 100 bp</span>):
+            </p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" data-focus="all" class="density-focus-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-sky-500 text-slate-950 shadow transition-all">
+              הצג הכול
+            </button>
+            <button type="button" data-focus="large" class="density-focus-btn px-3.5 py-2 rounded-xl text-xs font-bold theme-subcard hover:border-amber-400 transition-all">
+              הדגש גדלים גדולים (<span dir="ltr" class="ltr-iso">5–12 Kb</span>)
+            </button>
+            <button type="button" data-focus="small" class="density-focus-btn px-3.5 py-2 rounded-xl text-xs font-bold theme-subcard hover:border-emerald-400 transition-all">
+              הדגש גדלים קטנים (<span dir="ltr" class="ltr-iso">100–300 bp</span>)
+            </button>
+          </div>
+        </div>
+
+        <!-- Side-by-Side Gels with Strict 3-Column Non-Overlapping Architecture -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+          <!-- GEL 1: SPARSE GEL (0.7% Agarose) -->
+          <div class="theme-subcard rounded-2xl p-4 sm:p-5 border space-y-3">
+            <div class="text-center space-y-0.5">
+              <h4 class="font-extrabold text-sm sm:text-base text-sky-400">
+                ג׳ל דליל (<span dir="ltr" class="ltr-iso">0.7%</span> אגרוז) – נקבוביות גדולות
+              </h4>
+              <p class="text-xs" style="color: var(--text-secondary);">מתאים להפרדת מקטעים גדולים</p>
+            </div>
+
+            <!-- Rigid 3-Column Grid (dir="ltr" locks Left=Size Labels, Center=Gel Lane, Right=Status Badges) -->
+            <div dir="ltr" class="grid grid-cols-[72px_minmax(100px,1fr)_122px] items-stretch gap-2 pt-1">
+
+              <!-- Left Column: Size Labels ONLY -->
+              <div class="relative h-[300px] select-none font-mono text-xs font-bold">
+                <div class="sparse-large-el transition-opacity duration-200">
+                  <div class="absolute right-0 top-[56px] -translate-y-1/2 flex items-center gap-1.5 text-amber-400">
+                    <span dir="ltr" class="inline-block">12 Kb</span>
+                    <span class="w-2.5 h-[1.5px] bg-amber-400/60"></span>
+                  </div>
+                  <div class="absolute right-0 top-[106px] -translate-y-1/2 flex items-center gap-1.5 text-amber-400">
+                    <span dir="ltr" class="inline-block">8 Kb</span>
+                    <span class="w-2.5 h-[1.5px] bg-amber-400/60"></span>
+                  </div>
+                  <div class="absolute right-0 top-[156px] -translate-y-1/2 flex items-center gap-1.5 text-amber-400">
+                    <span dir="ltr" class="inline-block">5 Kb</span>
+                    <span class="w-2.5 h-[1.5px] bg-amber-400/60"></span>
+                  </div>
+                </div>
+
+                <div class="sparse-small-el transition-opacity duration-200">
+                  <div class="absolute right-0 top-[266px] -translate-y-1/2 flex items-center gap-1 text-emerald-400 text-[11px]">
+                    <span dir="ltr" class="inline-block">100–300 bp</span>
+                    <span class="w-2 h-[1.5px] bg-emerald-400/60"></span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Center Column: Pure Gel Lane & Glowing Bands ONLY (Zero Text Inside!) -->
+              <div class="relative h-[300px] rounded-xl border-2 overflow-hidden" style="background-color: var(--gel-surface); border-color: var(--border-color);">
+                <!-- Loading Well -->
+                <div class="mx-auto mt-3 w-3/5 h-3 rounded bg-slate-700/70 border border-slate-500/60"></div>
+
+                <!-- Large Fragments: Well Separated (Amber/Yellow) -->
+                <div class="sparse-large-el transition-opacity duration-200">
+                  <div class="absolute left-1/2 -translate-x-1/2 top-[56px] -translate-y-1/2 w-3/4 h-[7px] rounded-full bg-amber-400 shadow-[0_0_12px_rgba(251,191,36,0.85)]"></div>
+                  <div class="absolute left-1/2 -translate-x-1/2 top-[106px] -translate-y-1/2 w-3/4 h-[7px] rounded-full bg-amber-400 shadow-[0_0_12px_rgba(251,191,36,0.85)]"></div>
+                  <div class="absolute left-1/2 -translate-x-1/2 top-[156px] -translate-y-1/2 w-3/4 h-[7px] rounded-full bg-amber-400 shadow-[0_0_12px_rgba(251,191,36,0.85)]"></div>
+                </div>
+
+                <!-- Small Fragments: Bunched Together at Bottom (Green) -->
+                <div class="sparse-small-el transition-opacity duration-200">
+                  <div class="absolute left-1/2 -translate-x-1/2 top-[256px] -translate-y-1/2 w-3/4 h-[5px] rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.8)]"></div>
+                  <div class="absolute left-1/2 -translate-x-1/2 top-[266px] -translate-y-1/2 w-3/4 h-[5px] rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.8)]"></div>
+                  <div class="absolute left-1/2 -translate-x-1/2 top-[276px] -translate-y-1/2 w-3/4 h-[5px] rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.8)]"></div>
+                </div>
+              </div>
+
+              <!-- Right Column: Status Tags ONLY (dir="rtl" inside each badge) -->
+              <div class="relative h-[300px] select-none text-xs font-bold">
+                <div class="sparse-large-el transition-opacity duration-200">
+                  <div class="absolute left-0 top-[106px] -translate-y-1/2 flex items-center gap-1.5">
+                    <span class="w-2.5 h-[1.5px] bg-emerald-400/70 shrink-0"></span>
+                    <span dir="rtl" class="px-2 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 whitespace-nowrap">
+                      ✓ הפרדה מעולה
+                    </span>
+                  </div>
+                </div>
+
+                <div class="sparse-small-el transition-opacity duration-200">
+                  <div class="absolute left-0 top-[266px] -translate-y-1/2 flex items-center gap-1.5">
+                    <span class="w-2.5 h-[1.5px] bg-rose-400/70 shrink-0"></span>
+                    <span dir="rtl" class="px-2 py-1 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-400 whitespace-nowrap">
+                      ✗ מצטופפים יחד
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- GEL 2: DENSE GEL (2.0% Agarose) -->
+          <div class="theme-subcard rounded-2xl p-4 sm:p-5 border space-y-3">
+            <div class="text-center space-y-0.5">
+              <h4 class="font-extrabold text-sm sm:text-base text-teal-400">
+                ג׳ל צפוף (<span dir="ltr" class="ltr-iso">2.0%</span> אגרוז) – נקבוביות קטנות
+              </h4>
+              <p class="text-xs" style="color: var(--text-secondary);">מתאים להפרדת מקטעים קטנים</p>
+            </div>
+
+            <!-- Rigid 3-Column Grid (dir="ltr" locks Left=Size Labels, Center=Gel Lane, Right=Status Badges) -->
+            <div dir="ltr" class="grid grid-cols-[72px_minmax(100px,1fr)_122px] items-stretch gap-2 pt-1">
+
+              <!-- Left Column: Size Labels ONLY -->
+              <div class="relative h-[300px] select-none font-mono text-xs font-bold">
+                <div class="dense-large-el transition-opacity duration-200">
+                  <div class="absolute right-0 top-[48px] -translate-y-1/2 flex items-center gap-1 text-amber-400 text-[11px]">
+                    <span dir="ltr" class="inline-block">5–12 Kb</span>
+                    <span class="w-2 h-[1.5px] bg-amber-400/60"></span>
+                  </div>
+                </div>
+
+                <div class="dense-small-el transition-opacity duration-200">
+                  <div class="absolute right-0 top-[148px] -translate-y-1/2 flex items-center gap-1.5 text-emerald-400">
+                    <span dir="ltr" class="inline-block">300 bp</span>
+                    <span class="w-2.5 h-[1.5px] bg-emerald-400/60"></span>
+                  </div>
+                  <div class="absolute right-0 top-[206px] -translate-y-1/2 flex items-center gap-1.5 text-emerald-400">
+                    <span dir="ltr" class="inline-block">200 bp</span>
+                    <span class="w-2.5 h-[1.5px] bg-emerald-400/60"></span>
+                  </div>
+                  <div class="absolute right-0 top-[266px] -translate-y-1/2 flex items-center gap-1.5 text-emerald-400">
+                    <span dir="ltr" class="inline-block">100 bp</span>
+                    <span class="w-2.5 h-[1.5px] bg-emerald-400/60"></span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Center Column: Pure Gel Lane & Glowing Bands ONLY (Zero Text Inside!) -->
+              <div class="relative h-[300px] rounded-xl border-2 overflow-hidden" style="background-color: var(--gel-surface); border-color: var(--border-color);">
+                <!-- Loading Well -->
+                <div class="mx-auto mt-3 w-3/5 h-3 rounded bg-slate-700/70 border border-slate-500/60"></div>
+
+                <!-- Large Fragments: Stuck & Bunched Near Top (Amber/Yellow) -->
+                <div class="dense-large-el transition-opacity duration-200">
+                  <div class="absolute left-1/2 -translate-x-1/2 top-[39px] -translate-y-1/2 w-3/4 h-[5px] rounded-full bg-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.8)]"></div>
+                  <div class="absolute left-1/2 -translate-x-1/2 top-[48px] -translate-y-1/2 w-3/4 h-[5px] rounded-full bg-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.8)]"></div>
+                  <div class="absolute left-1/2 -translate-x-1/2 top-[57px] -translate-y-1/2 w-3/4 h-[5px] rounded-full bg-amber-400 shadow-[0_0_10px_rgba(251,191,36,0.8)]"></div>
+                </div>
+
+                <!-- Small Fragments: Well Separated Across Gel (Green) -->
+                <div class="dense-small-el transition-opacity duration-200">
+                  <div class="absolute left-1/2 -translate-x-1/2 top-[148px] -translate-y-1/2 w-3/4 h-[7px] rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.85)]"></div>
+                  <div class="absolute left-1/2 -translate-x-1/2 top-[206px] -translate-y-1/2 w-3/4 h-[7px] rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.85)]"></div>
+                  <div class="absolute left-1/2 -translate-x-1/2 top-[266px] -translate-y-1/2 w-3/4 h-[7px] rounded-full bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.85)]"></div>
+                </div>
+              </div>
+
+              <!-- Right Column: Status Tags ONLY (dir="rtl" inside each badge) -->
+              <div class="relative h-[300px] select-none text-xs font-bold">
+                <div class="dense-large-el transition-opacity duration-200">
+                  <div class="absolute left-0 top-[48px] -translate-y-1/2 flex items-center gap-1.5">
+                    <span class="w-2.5 h-[1.5px] bg-rose-400/70 shrink-0"></span>
+                    <span dir="rtl" class="px-2 py-1 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-400 whitespace-nowrap">
+                      ✗ תקועים למעלה
+                    </span>
+                  </div>
+                </div>
+
+                <div class="dense-small-el transition-opacity duration-200">
+                  <div class="absolute left-0 top-[206px] -translate-y-1/2 flex items-center gap-1.5">
+                    <span class="w-2.5 h-[1.5px] bg-emerald-400/70 shrink-0"></span>
+                    <span dir="rtl" class="px-2 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-400 whitespace-nowrap">
+                      ✓ הפרדה מעולה
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Dynamic Explanation Note Below Gels -->
+        <div id="densityDynamicNote" class="rounded-xl p-3.5 bg-sky-500/10 border border-sky-500/30 text-xs sm:text-sm leading-relaxed font-medium">
+          <strong>סיכום ההשוואה:</strong> בג׳ל דליל (<span dir="ltr" class="ltr-iso">0.7%</span>) הנקבוביות גדולות ולכן מקטעי <span dir="ltr" class="ltr-iso">5–12 Kb</span> נפרדים היטב בעוד שמקטעי <span dir="ltr" class="ltr-iso">100–300 bp</span> מצטופפים בתחתית. בג׳ל צפוף (<span dir="ltr" class="ltr-iso">2.0%</span>) הנקבוביות קטנות ומפרידות היטב בין <span dir="ltr" class="ltr-iso">100–300 bp</span>, אך הגדולים תקועים למעלה.
+        </div>
+      </div>
+
+      <!-- Section D: Comparison Table - Nucleic Acids vs. Proteins (SDS-PAGE) -->
+      <div class="theme-card rounded-2xl p-5 sm:p-6 shadow-md space-y-4">
+        <div class="space-y-1">
+          <div class="inline-flex items-center gap-2 text-xs font-bold text-sky-400">
+            <span>השוואה בין סוגי מולקולות</span>
+            <span>•</span>
+            <span>עקרון פיזיקלי משותף, הכנה שונה</span>
+          </div>
+          <h3 class="font-extrabold text-base sm:text-lg">
+            השוואה במבט אחד: חומצות גרעין (<span dir="ltr" class="ltr-iso">DNA / RNA</span>) מול חלבונים (<span dir="ltr" class="ltr-iso">SDS-PAGE</span>)
+          </h3>
+          <p class="text-xs sm:text-sm leading-relaxed" style="color: var(--text-secondary);">
+            בשתי השיטות השדה החשמלי מושך מולקולות טעונות דרך מסננת פולימרית, אך בחלבונים נדרש טיפול מקדים כדי לנטרל את המטען והקיפול הטבעיים:
+          </p>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border" style="border-color: var(--border-color);">
+          <table class="w-full text-right border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="theme-subcard border-b" style="border-color: var(--border-color);">
+                <th class="py-3 px-4 font-extrabold w-1/4">מאפיין</th>
+                <th class="py-3 px-4 font-extrabold text-sky-400 w-[37.5%]">
+                  חומצות גרעין (<span dir="ltr" class="ltr-iso">DNA / RNA</span>)
+                </th>
+                <th class="py-3 px-4 font-extrabold text-teal-400 w-[37.5%]">
+                  חלבונים (<span dir="ltr" class="ltr-iso">SDS-PAGE</span>)
+                </th>
+              </tr>
+            </thead>
+            <tbody class="divide-y" style="border-color: var(--border-color);">
+              <tr class="hover:bg-slate-500/5 transition-colors">
+                <td class="py-3 px-4 font-bold">הכוח המניע</td>
+                <td class="py-3 px-4" style="color: var(--text-secondary);">
+                  שדה חשמלי (תנועה מקתודה <span dir="ltr" class="ltr-iso">-</span> לאנודה <span dir="ltr" class="ltr-iso">+</span>)
+                </td>
+                <td class="py-3 px-4" style="color: var(--text-secondary);">
+                  שדה חשמלי (תנועה מקתודה <span dir="ltr" class="ltr-iso">-</span> לאנודה <span dir="ltr" class="ltr-iso">+</span>)
+                </td>
+              </tr>
+              <tr class="hover:bg-slate-500/5 transition-colors">
+                <td class="py-3 px-4 font-bold">מקור המטען השלילי</td>
+                <td class="py-3 px-4" style="color: var(--text-secondary);">
+                  <strong>טבעי:</strong> קבוצות הפוספט לאורך השלד מעניקות יחס מטען-למסה קבוע
+                </td>
+                <td class="py-3 px-4" style="color: var(--text-secondary);">
+                  <strong>מלאכותי:</strong> ציפוי בדטרגנט <span dir="ltr" class="ltr-iso font-semibold">SDS</span> מעניק מטען שלילי אחיד ביחס לאורך
+                </td>
+              </tr>
+              <tr class="hover:bg-slate-500/5 transition-colors">
+                <td class="py-3 px-4 font-bold">נטרול צורה מרחבית</td>
+                <td class="py-3 px-4" style="color: var(--text-secondary);">
+                  <span dir="ltr" class="ltr-iso">DNA</span> ליניארי ישר מטבעו; <span dir="ltr" class="ltr-iso">RNA</span> עובר דנטורציה לפתיחת לולאות
+                </td>
+                <td class="py-3 px-4" style="color: var(--text-secondary);">
+                  חימום + <span dir="ltr" class="ltr-iso">SDS</span> הורסים את הקיפול התלת-ממדי ופותחים את החלבון לשרשרת ישרה
+                </td>
+              </tr>
+              <tr class="hover:bg-slate-500/5 transition-colors">
+                <td class="py-3 px-4 font-bold">חומר הג׳ל (המסננת)</td>
+                <td class="py-3 px-4" style="color: var(--text-secondary);">
+                  לרוב <strong>אגרוז</strong> (נקבוביות גדולות יחסית למקטעים ארוכים)
+                </td>
+                <td class="py-3 px-4" style="color: var(--text-secondary);">
+                  <strong>פוליאקרילאמיד</strong> (נקבוביות זעירות וצפופות למולקולות קטנות)
+                </td>
+              </tr>
+              <tr class="hover:bg-slate-500/5 transition-colors">
+                <td class="py-3 px-4 font-bold">יחידות המידה בסולם</td>
+                <td class="py-3 px-4" style="color: var(--text-secondary);">
+                  אורך השרשרת (<span dir="ltr" class="ltr-iso">bp</span> או <span dir="ltr" class="ltr-iso">nt</span>)
+                </td>
+                <td class="py-3 px-4" style="color: var(--text-secondary);">
+                  מסה מולקולרית בקילודלטון (<span dir="ltr" class="ltr-iso">kDa</span>)
+                </td>
+              </tr>
+              <tr class="hover:bg-slate-500/5 transition-colors">
+                <td class="py-3 px-4 font-bold">צביעה ויחסיות לגודל</td>
+                <td class="py-3 px-4" style="color: var(--text-secondary);">
+                  צבעים אינטרקלטיביים (<span dir="ltr" class="ltr-iso">SYBR Safe / EtBr</span>) — קישור אחיד ומדויק לאורך כל השרשרת
+                </td>
+                <td class="py-3 px-4" style="color: var(--text-secondary);">
+                  <span dir="ltr" class="ltr-iso">Coomassie Blue</span> / כסף — יחסי בקירוב למסה (תלוי בהרכב חומצות האמינו; למדידה מדויקת משתמשים ב-<span dir="ltr" class="ltr-iso">Western Blot</span>)
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: SIZE VS. COPY NUMBER                                           -->
+    <!-- ===================================================================== -->
+    <section id="tab2" class="tab-panel hidden space-y-6">
+      <!-- Top Concept Banner -->
+      <div class="theme-card rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-sm">
+        <div class="space-y-1">
+          <div class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-400">
+            <span>פענוח כמותי</span>
+            <span>•</span>
+            <span>הפרדת צירים</span>
+          </div>
+          <h2 class="text-lg sm:text-xl font-bold">איך מפרידים בין אורך המולקולה לבין מספר המולקולות?</h2>
+          <p class="text-sm leading-relaxed" style="color: var(--text-secondary);">
+            <strong>המיקום האנכי (גובה הפס)</strong> נקבע אך ורק לפי אורך החלקיק (<span dir="ltr" class="ltr-iso">bp</span>).
+            <strong>עוצמת ההארה ועובי הפס</strong> משקפים את המסה הכוללת — כלומר מכפלה של אורך החלקיק במספר העותקים (<span dir="ltr" class="ltr-iso">Copy Number</span>).
+          </p>
+        </div>
+        <div class="theme-subcard rounded-xl px-4 py-3 text-center shrink-0 w-full md:w-auto">
+          <div class="text-xs font-semibold mb-1" style="color: var(--text-secondary);">נוסחת עוצמת האות בפס:</div>
+          <div class="text-sm sm:text-base font-bold text-sky-400">
+            בהירות (מסה) <span dir="ltr" class="ltr-iso">∝</span> (מספר מולקולות) <span dir="ltr" class="ltr-iso">×</span> (אורך <span dir="ltr" class="ltr-iso">bp</span>)
+          </div>
+        </div>
+      </div>
+
+      <!-- Highlighted Concise Rule Callout Box ("הכלל המקוצר") -->
+      <div class="rounded-2xl p-4 sm:p-5 bg-gradient-to-l from-sky-500/15 via-teal-500/10 to-sky-500/15 border-2 border-sky-400/50 shadow-md flex items-start gap-3.5">
+        <div class="w-9 h-9 rounded-xl bg-sky-400/20 text-sky-400 flex items-center justify-center shrink-0 mt-0.5 font-extrabold text-lg">
+          ★
+        </div>
+        <div class="space-y-1">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-sky-400">כלל אצבע לפענוח</div>
+          <p class="text-sm sm:text-base leading-relaxed font-semibold">
+            <span class="text-sky-400 font-extrabold">הכלל המקוצר:</span> הגובה אומר לך כמה צבע קושר חלקיק בודד; העובי/הבהירות אומרים לך כמה צבע קשרו כל החלקיקים יחד. חלוקה של הבהירות בגודל נותנת לך את כמות החלקיקים.
+          </p>
+        </div>
+      </div>
+
+      <!-- Main Grid: Gel Tank on Right (RTL first) + Controls & Decoder on Left -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Right Column (5 cols): Interactive Agarose Gel Tank -->
+        <div class="lg:col-span-5 theme-card rounded-2xl p-4 sm:p-5 shadow-md space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-bold text-base sm:text-lg">אמבט אלקטרופורזה (<span dir="ltr" class="ltr-iso">1.2% Agarose</span>)</h3>
+              <p class="text-xs" style="color: var(--text-secondary);">עמודה <span dir="ltr" class="ltr-iso">1</span>: <span dir="ltr" class="ltr-iso">Ladder</span> כמותי (<span dir="ltr" class="ltr-iso">50 ng</span> לפס) | עמודות <span dir="ltr" class="ltr-iso">2–3</span>: דגימות</p>
+            </div>
+            <button id="rerunGelBtn" type="button"
+              class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow transition-all active:scale-95">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 20v-5h-5M5.64 18.36A9 9 0 0020 12M18.36 5.64A9 9 0 004 12" />
+              </svg>
+              <span>הרץ ג׳ל מחדש</span>
+            </button>
+          </div>
+
+          <!-- Status Bar (Voltage & Timer) -->
+          <div class="theme-subcard rounded-xl px-3.5 py-2 flex items-center justify-between text-xs font-mono">
+            <div class="flex items-center gap-2">
+              <span id="runStatusDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+              <span id="runStatusText" class="font-sans font-semibold">ההרצה הושלמה</span>
+            </div>
+            <div class="flex items-center gap-3" style="color: var(--text-secondary);">
+              <span dir="ltr" class="ltr-iso">100V DC</span>
+              <span>|</span>
+              <span id="runTimerText" dir="ltr" class="ltr-iso font-bold text-sky-400">45 / 45 min</span>
+            </div>
+          </div>
+
+          <!-- Gel Canvas -->
+          <div class="canvas-wrap">
+            <canvas id="gelCanvas1" height="470"></canvas>
+          </div>
+
+          <!-- Legend / Hover Tip -->
+          <div class="flex items-center justify-between text-xs px-1" style="color: var(--text-secondary);">
+            <span>קתודה (<span dir="ltr" class="ltr-iso">-</span>) למעלה — בארות הטענה</span>
+            <span>אנודה (<span dir="ltr" class="ltr-iso">+</span>) למטה — כיוון נדידה</span>
+          </div>
+        </div>
+
+        <!-- Left Column (7 cols): Controls, Presets, 2-Step Decoder & Microscopic View -->
+        <div class="lg:col-span-7 space-y-5">
+
+          <!-- Quick Presets -->
+          <div class="theme-card rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-sm sm:text-base">תרחישים מהירים בלחיצה אחת:</h3>
+              <span class="text-xs" style="color: var(--text-secondary);">השווה יחסי אורך ובהירות</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <button type="button" data-preset="len2_bright2"
+                class="preset-btn theme-subcard hover:border-sky-400 text-right p-3 rounded-xl transition-all text-xs sm:text-sm font-semibold flex items-center justify-between gap-2">
+                <span>אורך פי <span dir="ltr" class="ltr-iso">2</span> ובהירות פי <span dir="ltr" class="ltr-iso">2</span> ← כמות זהה (<span dir="ltr" class="ltr-iso">1:1</span>)</span>
+                <span dir="ltr" class="text-sky-400 font-mono text-xs shrink-0 ltr-iso">1:1</span>
+              </button>
+              <button type="button" data-preset="len2_bright1"
+                class="preset-btn theme-subcard hover:border-sky-400 text-right p-3 rounded-xl transition-all text-xs sm:text-sm font-semibold flex items-center justify-between gap-2">
+                <span>אורך פי <span dir="ltr" class="ltr-iso">2</span> ובהירות זהה ← פי <span dir="ltr" class="ltr-iso">2</span> פחות מולקולות בעליון</span>
+                <span dir="ltr" class="text-teal-400 font-mono text-xs shrink-0 ltr-iso">1:2</span>
+              </button>
+              <button type="button" data-preset="len2_bright6"
+                class="preset-btn theme-subcard hover:border-sky-400 text-right p-3 rounded-xl transition-all text-xs sm:text-sm font-semibold flex items-center justify-between gap-2">
+                <span>אורך פי <span dir="ltr" class="ltr-iso">2</span> ובהירות פי <span dir="ltr" class="ltr-iso">6</span> ← פי <span dir="ltr" class="ltr-iso">3</span> יותר מולקולות בעליון</span>
+                <span dir="ltr" class="text-purple-400 font-mono text-xs shrink-0 ltr-iso">3:1</span>
+              </button>
+              <button type="button" data-preset="overloading"
+                class="preset-btn theme-subcard hover:border-amber-400 text-right p-3 rounded-xl transition-all text-xs sm:text-sm font-semibold flex items-center justify-between gap-2">
+                <span>עומס יתר (<span dir="ltr" class="ltr-iso">Overloading</span>) ומריחת פס</span>
+                <span dir="ltr" class="text-amber-400 font-mono text-xs shrink-0 ltr-iso">!</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Sample A & Sample B Sliders (100-2,000 bp & 1-10 Million Copies) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Sample A Card -->
+            <div class="theme-card rounded-2xl p-4 shadow-sm border-t-4 border-t-sky-400 space-y-4">
+              <div class="flex items-center justify-between">
+                <h4 class="font-extrabold text-base text-sky-400">דגימה <span dir="ltr" class="ltr-iso">A</span></h4>
+                <span id="massBadgeA" dir="ltr" class="ltr-iso text-xs font-bold px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-400">50 ng</span>
+              </div>
+
+              <div class="space-y-1.5">
+                <div class="flex justify-between text-xs sm:text-sm font-semibold">
+                  <span>אורך המקטע (קובע גובה):</span>
+                  <span id="valLenA" dir="ltr" class="ltr-iso font-bold text-sky-400">1000 bp</span>
+                </div>
+                <input id="sliderLenA" type="range" min="100" max="2000" step="100" value="1000" class="w-full" />
+                <div class="flex justify-between text-[11px] font-mono" style="color: var(--text-secondary);">
+                  <span dir="ltr" class="ltr-iso">100 bp</span>
+                  <span dir="ltr" class="ltr-iso">2,000 bp</span>
+                </div>
+              </div>
+
+              <div class="space-y-1.5">
+                <div class="flex justify-between text-xs sm:text-sm font-semibold">
+                  <span>מספר מולקולות / עותקים:</span>
+                  <span id="valCopyA" class="font-bold text-sky-400"><span dir="ltr" class="ltr-iso">2.0</span> מיליון</span>
+                </div>
+                <input id="sliderCopyA" type="range" min="1" max="10" step="0.5" value="2" class="w-full" />
+                <div class="flex justify-between text-[11px]" style="color: var(--text-secondary);">
+                  <span><span dir="ltr" class="ltr-iso">1</span> מיליון</span>
+                  <span><span dir="ltr" class="ltr-iso">10</span> מיליון</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Sample B Card -->
+            <div class="theme-card rounded-2xl p-4 shadow-sm border-t-4 border-t-teal-400 space-y-4">
+              <div class="flex items-center justify-between">
+                <h4 class="font-extrabold text-base text-teal-400">דגימה <span dir="ltr" class="ltr-iso">B</span></h4>
+                <span id="massBadgeB" dir="ltr" class="ltr-iso text-xs font-bold px-2.5 py-1 rounded-lg bg-teal-500/15 text-teal-400">25 ng</span>
+              </div>
+
+              <div class="space-y-1.5">
+                <div class="flex justify-between text-xs sm:text-sm font-semibold">
+                  <span>אורך המקטע (קובע גובה):</span>
+                  <span id="valLenB" dir="ltr" class="ltr-iso font-bold text-teal-400">500 bp</span>
+                </div>
+                <input id="sliderLenB" type="range" min="100" max="2000" step="100" value="500" class="w-full" />
+                <div class="flex justify-between text-[11px] font-mono" style="color: var(--text-secondary);">
+                  <span dir="ltr" class="ltr-iso">100 bp</span>
+                  <span dir="ltr" class="ltr-iso">2,000 bp</span>
+                </div>
+              </div>
+
+              <div class="space-y-1.5">
+                <div class="flex justify-between text-xs sm:text-sm font-semibold">
+                  <span>מספר מולקולות / עותקים:</span>
+                  <span id="valCopyB" class="font-bold text-teal-400"><span dir="ltr" class="ltr-iso">2.0</span> מיליון</span>
+                </div>
+                <input id="sliderCopyB" type="range" min="1" max="10" step="0.5" value="2" class="w-full" />
+                <div class="flex justify-between text-[11px]" style="color: var(--text-secondary);">
+                  <span><span dir="ltr" class="ltr-iso">1</span> מיליון</span>
+                  <span><span dir="ltr" class="ltr-iso">10</span> מיליון</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live 2-Step Decoder -->
+          <div class="theme-card rounded-2xl p-4 sm:p-5 shadow-md space-y-4">
+            <h3 class="font-extrabold text-base sm:text-lg flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-xs font-mono">✓</span>
+              <span>מחשבון פענוח דו-שלבי בזמן אמת</span>
+            </h3>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              <!-- Step 1 -->
+              <div class="theme-subcard rounded-xl p-3.5 space-y-2.5 flex flex-col justify-between">
+                <div class="space-y-2">
+                  <div class="text-xs font-extrabold text-sky-400">שלב 1: השוואת גודל החלקיקים (מהגובה בג׳ל)</div>
+                  <div class="text-xs sm:text-sm space-y-1.5">
+                    <div class="flex items-center justify-between">
+                      <span>גודל חלקיק <span dir="ltr" class="ltr-iso font-bold text-sky-400">A</span>:</span>
+                      <span id="decLenA" dir="ltr" class="ltr-iso font-bold">1000 bp</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                      <span>גודל חלקיק <span dir="ltr" class="ltr-iso font-bold text-teal-400">B</span>:</span>
+                      <span id="decLenB" dir="ltr" class="ltr-iso font-bold">500 bp</span>
+                    </div>
+                  </div>
+                </div>
+                <div id="decLenComparison" class="pt-2 border-t border-slate-700/40 text-xs sm:text-sm font-bold text-sky-400">
+                  כל חלקיק ב-<span dir="ltr" class="ltr-iso">A</span> גדול פי <span dir="ltr" class="ltr-iso">2.00</span> מ-<span dir="ltr" class="ltr-iso">B</span>
+                </div>
+              </div>
+
+              <!-- Step 2 -->
+              <div class="theme-subcard rounded-xl p-3.5 space-y-2.5 flex flex-col justify-between">
+                <div class="space-y-2">
+                  <div class="text-xs font-extrabold text-teal-400">שלב 2: חישוב כמות החלקיקים (בהירות ÷ גודל)</div>
+                  <div class="text-xs sm:text-sm space-y-2">
+                    <div id="decBrightText" class="leading-snug">
+                      פס <span dir="ltr" class="ltr-iso font-bold text-sky-400">A</span> מאיר פי <span dir="ltr" class="ltr-iso font-bold">2.00</span> חזק יותר מפס <span dir="ltr" class="ltr-iso font-bold text-teal-400">B</span>
+                    </div>
+                    <div class="rounded-lg px-2.5 py-1.5 bg-slate-800/40 border border-slate-700/40 text-xs flex flex-wrap items-center justify-between gap-1">
+                      <span style="color: var(--text-secondary);">בהירות ÷ גודל (<span dir="ltr" class="ltr-iso">A / B</span>):</span>
+                      <span id="decFormula" dir="ltr" class="ltr-iso font-bold text-amber-400">2.00 ÷ 2.00 = 1.00</span>
+                    </div>
+                  </div>
+                </div>
+                <div id="decCopyComparison" class="pt-2 border-t border-slate-700/40 text-xs sm:text-sm font-extrabold text-emerald-400">
+                  כמות חלקיקים זהה ב-<span dir="ltr" class="ltr-iso">A</span> וב-<span dir="ltr" class="ltr-iso">B</span> (<span dir="ltr" class="ltr-iso">1:1</span>)
+                </div>
+              </div>
+            </div>
+
+            <!-- Dynamic Conclusion Box -->
+            <div id="decConclusionBox" class="rounded-xl p-3.5 bg-sky-500/10 border border-sky-500/30 text-xs sm:text-sm leading-relaxed font-medium">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+
+          <!-- Microscopic Dye-Binding Magnifier -->
+          <div class="theme-card rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="font-bold text-base">זכוכית מגדלת מולקולרית: קישור צבע פלואורסצנטי</h3>
+                <p class="text-xs" style="color: var(--text-secondary);">
+                  מולקולות צבע (<span dir="ltr" class="ltr-iso">SYBR Safe / Ethidium Bromide</span>) משתלבות באופן אחיד לאורך כל סליל <span dir="ltr" class="ltr-iso">DNA</span>
+                </p>
+              </div>
+              <div id="dyeCountBadge" dir="ltr" class="ltr-iso text-xs font-semibold px-3 py-1 rounded-lg theme-subcard">
+                אתרי צבע: A=20 | B=10
+              </div>
+            </div>
+            <div class="canvas-wrap">
+              <canvas id="microscopeCanvas" height="210"></canvas>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: SPATIAL CONFORMATION & GEL PORE SIZE                           -->
+    <!-- ===================================================================== -->
+    <section id="tab3" class="tab-panel hidden space-y-6">
+      <div class="theme-card rounded-2xl p-4 sm:p-5 shadow-sm space-y-2">
+        <div class="inline-flex items-center gap-2 text-xs font-bold text-purple-400">
+          <span>פיזיקת ההפרדה</span>
+          <span>•</span>
+          <span>מסה מול גודל מרחבי</span>
+        </div>
+        <h2 class="text-lg sm:text-xl font-bold">הוכחת המעבדה: אותו פלסמיד (<span class="ltr-iso">4,500 bp</span>), אותה מסה — שלוש מהירויות שונות!</h2>
+        <p class="text-sm leading-relaxed" style="color: var(--text-secondary);">
+          הג׳ל מתפקד כ<strong>מסננת תלת-ממדית</strong>. לכן הוא מפריד לפי <strong>נפח מרחבי וצורה</strong> (ומטען חשמלי), ולא ישירות לפי מסה.
+          ללא נטרול צורה, אותו פלסמיד בעל מסה זהה לחלוטין ייעצר בשלושה גבהים שונים.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Right (5 cols): Plasmid Conformations Gel -->
+        <div class="lg:col-span-5 theme-card rounded-2xl p-4 sm:p-5 shadow-md space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-base sm:text-lg">הרצת פלסמיד (<span class="ltr-iso">4,500 bp</span>)</h3>
+            <span id="agaroseBadge" class="ltr-iso text-xs font-bold px-2.5 py-1 rounded-lg bg-purple-500/20 text-purple-400">1.0% Agarose</span>
+          </div>
+          <p class="text-xs" style="color: var(--text-secondary);">
+            עמודה <span class="ltr-iso">1</span>: סולם ליניארי | <span class="ltr-iso">2</span>: מפותל-על | <span class="ltr-iso">3</span>: ליניארי | <span class="ltr-iso">4</span>: מעגלי פתוח
+          </p>
+          <div class="canvas-wrap">
+            <canvas id="plasmidGelCanvas" height="450"></canvas>
+          </div>
+        </div>
+
+        <!-- Left (7 cols): Agarose % Pore Size Controls & 3 Conformations Breakdown -->
+        <div class="lg:col-span-7 space-y-5">
+          <!-- Agarose Concentration Slider + Pore Visualization -->
+          <div class="theme-card rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="font-bold text-base">ריכוז האגרוז וגודל נקבוביות הרשת (<span class="ltr-iso">% Agarose</span>)</h3>
+                <p class="text-xs" style="color: var(--text-secondary);">
+                  העלאת ריכוז האגרוז מצופפת את סיבי הפולימר ומקטינה את קוטר הנקבוביות
+                </p>
+              </div>
+              <span id="poreSizeEstimate" class="ltr-iso text-xs font-bold px-3 py-1 rounded-lg theme-subcard text-purple-400">
+                קוטר נקבובית ממוצע: ~150 nm
+              </span>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex justify-between text-xs sm:text-sm font-semibold">
+                <span>ריכוז הג׳ל:</span>
+                <span id="agaroseValText" class="ltr-iso font-bold text-purple-400">1.0%</span>
+              </div>
+              <input id="sliderAgarose" type="range" min="0.7" max="2.0" step="0.1" value="1.0" class="w-full" />
+              <div class="flex justify-between text-[11px]" style="color: var(--text-secondary);">
+                <span><span class="ltr-iso">0.7%</span> (נקבוביות רחבות — למקטעים גדולים)</span>
+                <span><span class="ltr-iso">2.0%</span> (נקבוביות צפופות — למקטעים קטנים)</span>
+              </div>
+            </div>
+
+            <!-- Microscopic Polymer Mesh Visualization -->
+            <div class="canvas-wrap">
+              <canvas id="poreMeshCanvas" height="200"></canvas>
+            </div>
+          </div>
+
+          <!-- 3 Plasmid Conformations Cards -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+            <!-- Supercoiled -->
+            <div class="theme-card rounded-2xl p-4 border-t-4 border-t-emerald-400 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400">עמודה 2 — הכי מהיר</span>
+                <span class="ltr-iso text-xs font-mono text-emerald-400">~2,900 bp*</span>
+              </div>
+              <h4 class="font-bold text-sm">מפותל-על (<span class="ltr-iso">Supercoiled</span>)</h4>
+              <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">
+                דחוס למבנה קומפקטי וקטן פיזית. משתחל בקלות דרך הנקבוביות ולכן רץ מהר ונראה כאילו הוא ״קטן״ יותר.
+              </p>
+            </div>
+
+            <!-- Linear -->
+            <div class="theme-card rounded-2xl p-4 border-t-4 border-t-sky-400 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold px-2 py-0.5 rounded bg-sky-500/15 text-sky-400">עמודה 3 — אמת מידה</span>
+                <span class="ltr-iso text-xs font-mono text-sky-400">4,500 bp</span>
+              </div>
+              <h4 class="font-bold text-sm">ליניארי (<span class="ltr-iso">Linear</span>)</h4>
+              <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">
+                נחתך באנזים הגבלה לשרשרת ישרה. היחיד שמשקף נאמנה את האורך והמסה האמיתיים מול סולם הגדלים.
+              </p>
+            </div>
+
+            <!-- Open Circular -->
+            <div class="theme-card rounded-2xl p-4 border-t-4 border-t-amber-400 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold px-2 py-0.5 rounded bg-amber-500/15 text-amber-400">עמודה 4 — הכי איטי</span>
+                <span class="ltr-iso text-xs font-mono text-amber-400">~7,500 bp*</span>
+              </div>
+              <h4 class="font-bold text-sm">מעגלי פתוח (<span class="ltr-iso">Nicked / OC</span>)</h4>
+              <p class="text-xs leading-relaxed" style="color: var(--text-secondary);">
+                טבעת רפויה ותפוחה שתופסת נפח גדול ונתקעת בסיבי האגרוז — רצה הכי לאט למרות שמסתה זהה (<span class="ltr-iso">4,500 bp</span>).
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 4: INTERACTIVE LAB CHALLENGE (QUIZ)                               -->
+    <!-- ===================================================================== -->
+    <section id="tab4" class="tab-panel hidden space-y-6">
+      <!-- Score & Header Bar -->
+      <div class="theme-card rounded-2xl p-4 sm:p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 text-xs font-bold text-amber-400">
+            <span>תרגול מעשי</span>
+            <span>•</span>
+            <span>בסגנון שאלות מעבדה ומבחן</span>
+          </div>
+          <h2 class="text-lg sm:text-xl font-bold">אתגר פענוח ג׳ל: קבע את היחס האמיתי</h2>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div class="theme-subcard px-4 py-2 rounded-xl text-center">
+            <div class="text-[11px]" style="color: var(--text-secondary);">ניקוד</div>
+            <div id="quizScoreText" class="ltr-iso font-extrabold text-base text-emerald-400">0 / 0</div>
+          </div>
+          <button id="nextQuizBtn" type="button"
+            class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm shadow transition-all active:scale-95">
+            שאלה חדשה ←
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Right (5 cols): Visual Gel for Question -->
+        <div class="lg:col-span-5 theme-card rounded-2xl p-4 sm:p-5 shadow-md space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-base">תוצאת הג׳ל לניתוח</h3>
+            <span id="quizQuestionNum" class="ltr-iso text-xs font-bold px-2.5 py-1 rounded-lg theme-subcard text-amber-400">שאלה #1</span>
+          </div>
+          <div class="canvas-wrap">
+            <canvas id="quizGelCanvas" height="420"></canvas>
+          </div>
+        </div>
+
+        <!-- Left (7 cols): Question Prompt, Measured Data, 4 Options & Step-by-Step Feedback -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="theme-card rounded-2xl p-5 shadow-sm space-y-4">
+            <h3 id="quizPromptText" class="text-base sm:text-lg font-bold leading-relaxed">
+              <!-- Populated by JS -->
+            </h3>
+
+            <!-- Lab Measurements Box -->
+            <div id="quizMetricsBox" class="theme-subcard rounded-xl p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm font-medium">
+              <!-- Populated by JS -->
+            </div>
+
+            <!-- 4 Multiple Choice Options -->
+            <div id="quizOptionsContainer" class="space-y-2.5 pt-1">
+              <!-- Populated by JS -->
+            </div>
+
+            <!-- Step-by-Step Feedback Box -->
+            <div id="quizFeedbackBox" class="hidden rounded-xl p-4 border text-xs sm:text-sm leading-relaxed space-y-2">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="theme-card border-t py-4 px-4 sm:px-6 text-center text-xs" style="color: var(--text-secondary);">
+    הדמיה חינוכית אינטראקטיבית בביולוגיה מולקולרית • ג׳ל אלקטרופורזה (<span class="ltr-iso">DNA / RNA Gel Electrophoresis</span>)
+  </footer>
+
+  <!-- ======================================================================= -->
+  <!-- JAVASCRIPT LOGIC                                                        -->
+  <!-- ======================================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      // -----------------------------------------------------------------------
+      // GLOBAL STATE & THEME MANAGEMENT
+      // -----------------------------------------------------------------------
+      const state = {
+        dark: true,
+        activeTab: 'tab1',
+        // Tab 1 State (Density Comparison Focus)
+        densityFocus: 'all',
+        // Tab 2 State (Size vs. Copy Number: 100-2000 bp, 1-10 million copies)
+        lenA: 1000,
+        copyA: 2.0,
+        lenB: 500,
+        copyB: 2.0,
+        runProgress: 1.0, // 0.0 to 1.0
+        animatingRun: false,
+        // Tab 3 State
+        agarosePct: 1.0,
+        // Tab 4 State (Quiz)
+        quizIndex: 0,
+        quizScore: 0,
+        quizAnsweredCount: 0,
+        quizAnsweredCurrent: false,
+        currentQuestion: null,
+      };
+
+      // -----------------------------------------------------------------------
+      // THEME & TAB NAVIGATION HANDLERS
+      // -----------------------------------------------------------------------
+      const themeToggleBtn = document.getElementById('themeToggleBtn');
+      const themeLabel = document.getElementById('themeLabel');
+      const themeDot = document.getElementById('themeDot');
+      const themeIconSun = document.getElementById('themeIconSun');
+      const themeIconMoon = document.getElementById('themeIconMoon');
+
+      function updateThemeUI() {
+        const htmlEl = document.documentElement;
+        if (state.dark) {
+          htmlEl.classList.add('dark');
+          themeLabel.textContent = 'מצב UV חשוך';
+          themeDot.className = 'w-2.5 h-2.5 rounded-full bg-sky-400 uv-dot';
+          themeIconSun.classList.add('hidden');
+          themeIconMoon.classList.remove('hidden');
+        } else {
+          htmlEl.classList.remove('dark');
+          themeLabel.textContent = 'מצב מעבדה מואר';
+          themeDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500';
+          themeIconSun.classList.remove('hidden');
+          themeIconMoon.classList.add('hidden');
+        }
+        if (typeof window.renderAll === 'function') {
+          window.renderAll();
+        }
+      }
+
+      themeToggleBtn.addEventListener('click', () => {
+        state.dark = !state.dark;
+        updateThemeUI();
+      });
+
+      function setActiveTab(tabId) {
+        state.activeTab = tabId;
+        document.querySelectorAll('.tab-panel').forEach((panel) => {
+          panel.classList.toggle('hidden', panel.id !== tabId);
+        });
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          const isCurrent = btn.dataset.tab === tabId;
+          if (isCurrent) {
+            btn.classList.add('bg-sky-500/15', 'text-sky-400', 'ring-1', 'ring-sky-400/50');
+          } else {
+            btn.classList.remove('bg-sky-500/15', 'text-sky-400', 'ring-1', 'ring-sky-400/50');
+          }
+        });
+        if (typeof window.renderAll === 'function') {
+          window.renderAll();
+        }
+      }
+
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => setActiveTab(btn.dataset.tab));
+      });
+
+      // -----------------------------------------------------------------------
+      // CANVAS & GEL RENDERING HELPERS
+      // -----------------------------------------------------------------------
+      function setupCanvas(canvas) {
+        if (!canvas) return null;
+        const parent = canvas.parentElement;
+        const width = parent ? parent.clientWidth : canvas.clientWidth;
+        const height = parseInt(canvas.getAttribute('height'), 10) || 400;
+        if (!width || width <= 0) return null;
+
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        canvas.style.height = `${height}px`;
+
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, width, height };
+      }
+
+      function getPalette() {
+        if (state.dark) {
+          return {
+            gelBg: '#060a12',
+            gelBorder: '#1e293b',
+            laneGuide: 'rgba(30, 41, 59, 0.32)',
+            wellBg: '#162238',
+            wellStroke: '#334155',
+            ladderCore: '#34d399',
+            ladderGlow: 'rgba(52, 211, 153, 0.72)',
+            sampleACore: '#38bdf8',
+            sampleAGlow: 'rgba(56, 189, 248, 0.82)',
+            sampleBCore: '#2dd4bf',
+            sampleBGlow: 'rgba(45, 212, 191, 0.82)',
+            warnCore: '#fbbf24',
+            warnGlow: 'rgba(251, 191, 36, 0.78)',
+            textMain: '#f1f5f9',
+            textMuted: '#94a3b8',
+          };
+        }
+        return {
+          gelBg: '#e2e8f0',
+          gelBorder: '#cbd5e1',
+          laneGuide: 'rgba(148, 163, 184, 0.18)',
+          wellBg: '#cbd5e1',
+          wellStroke: '#94a3b8',
+          ladderCore: '#0f766e',
+          ladderGlow: 'rgba(13, 148, 136, 0.35)',
+          sampleACore: '#1d4ed8',
+          sampleAGlow: 'rgba(37, 99, 235, 0.42)',
+          sampleBCore: '#0d9488',
+          sampleBGlow: 'rgba(13, 148, 136, 0.42)',
+          warnCore: '#d97706',
+          warnGlow: 'rgba(217, 119, 6, 0.42)',
+          textMain: '#0f172a',
+          textMuted: '#475569',
+        };
+      }
+
+      function roundRect(ctx, x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+      }
+
+      function bpToMigration(bp, minBp, maxBp, agaroseFactor = 1.0) {
+        const logMin = Math.log10(minBp);
+        const logMax = Math.log10(maxBp);
+        const clampedBp = Math.max(minBp * 0.85, Math.min(maxBp * 1.15, bp));
+        const logVal = Math.log10(clampedBp);
+        let norm = (logMax - logVal) / (logMax - logMin);
+        const exp = 0.85 + (agaroseFactor - 0.7) * 0.25;
+        norm = Math.pow(Math.max(0, Math.min(1, norm)), exp);
+        return 0.06 + norm * 0.88;
+      }
+
+      function drawGelBand(ctx, cx, y, bandWidth, massNg, coreColor, glowColor, opts = {}) {
+        const refMass = opts.referenceMass || 50;
+        const ratio = Math.max(0.15, massNg / refMass);
+        const thickness = opts.forceThickness || Math.min(18, Math.max(3.2, 4.5 * Math.pow(ratio, 0.48)));
+        const alpha = Math.min(1, Math.max(0.35, 0.55 + 0.35 * Math.log10(ratio + 0.5)));
+
+        ctx.save();
+        // Overloading vertical smear effect if mass > 180 ng
+        if (!opts.forceThickness && massNg > 180) {
+          const smearH = Math.min(34, (massNg - 180) * 0.14);
+          const grad = ctx.createLinearGradient(0, y - smearH, 0, y + thickness);
+          grad.addColorStop(0, 'rgba(56, 189, 248, 0)');
+          grad.addColorStop(1, glowColor);
+          ctx.fillStyle = grad;
+          ctx.fillRect(cx - bandWidth * 0.46, y - smearH, bandWidth * 0.92, smearH + thickness * 0.5);
+        }
+
+        ctx.globalAlpha = alpha;
+        ctx.shadowColor = glowColor;
+        ctx.shadowBlur = state.dark ? Math.min(22, 8 + ratio * 4) : 4;
+        ctx.fillStyle = coreColor;
+        roundRect(ctx, cx - bandWidth / 2, y - thickness / 2, bandWidth, thickness, thickness / 2);
+        ctx.fill();
+
+        // Bright inner core
+        ctx.shadowBlur = 0;
+        ctx.globalAlpha = Math.min(1, alpha * 0.95);
+        ctx.fillStyle = state.dark ? '#ffffff' : coreColor;
+        roundRect(ctx, cx - bandWidth * 0.42, y - thickness * 0.24, bandWidth * 0.84, thickness * 0.48, thickness * 0.24);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // -----------------------------------------------------------------------
+      // TAB 1: DENSITY COMPARISON HIGHLIGHT CONTROLS
+      // -----------------------------------------------------------------------
+      function updateDensityComparison() {
+        const focus = state.densityFocus;
+        const largeEls = document.querySelectorAll('.sparse-large-el, .dense-large-el');
+        const smallEls = document.querySelectorAll('.sparse-small-el, .dense-small-el');
+
+        largeEls.forEach((el) => {
+          el.style.opacity = focus === 'small' ? '0.2' : '1';
+        });
+        smallEls.forEach((el) => {
+          el.style.opacity = focus === 'large' ? '0.2' : '1';
+        });
+
+        document.querySelectorAll('.density-focus-btn').forEach((btn) => {
+          const isSelected = btn.dataset.focus === focus;
+          if (isSelected) {
+            btn.className = 'density-focus-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-sky-500 text-slate-950 shadow transition-all';
+          } else {
+            btn.className = 'density-focus-btn px-3.5 py-2 rounded-xl text-xs font-bold theme-subcard hover:border-sky-400 transition-all';
+          }
+        });
+
+        const noteEl = document.getElementById('densityDynamicNote');
+        if (noteEl) {
+          if (focus === 'large') {
+            noteEl.innerHTML = '<strong>התמקדות בגדלים גדולים (<span dir="ltr" class="ltr-iso">5–12 Kb</span>):</strong> בג׳ל דליל (<span dir="ltr" class="ltr-iso">0.7%</span>) הנקבוביות הרחבות מאפשרות הפרדה חדה בין <span dir="ltr" class="ltr-iso">12 Kb</span>, <span dir="ltr" class="ltr-iso">8 Kb</span> ו-<span dir="ltr" class="ltr-iso">5 Kb</span>. לעומת זאת, בג׳ל צפוף (<span dir="ltr" class="ltr-iso">2.0%</span>) הנקבוביות צרות מדי וכל המקטעים הגדולים נתקעים צמוד למעלה.';
+          } else if (focus === 'small') {
+            noteEl.innerHTML = '<strong>התמקדות בגדלים קטנים (<span dir="ltr" class="ltr-iso">100–300 bp</span>):</strong> בג׳ל צפוף (<span dir="ltr" class="ltr-iso">2.0%</span>) הנקבוביות הקטנות מייצרות חיכוך מובחן שמפריד היטב בין <span dir="ltr" class="ltr-iso">300 bp</span>, <span dir="ltr" class="ltr-iso">200 bp</span> ו-<span dir="ltr" class="ltr-iso">100 bp</span>. בג׳ל דליל (<span dir="ltr" class="ltr-iso">0.7%</span>) הם עוברים כמעט ללא חיכוך ומצטופפים בתחתית.';
+          } else {
+            noteEl.innerHTML = '<strong>סיכום ההשוואה:</strong> בג׳ל דליל (<span dir="ltr" class="ltr-iso">0.7%</span>) הנקבוביות גדולות ולכן מקטעי <span dir="ltr" class="ltr-iso">5–12 Kb</span> נפרדים היטב בעוד שמקטעי <span dir="ltr" class="ltr-iso">100–300 bp</span> מצטופפים בתחתית. בג׳ל צפוף (<span dir="ltr" class="ltr-iso">2.0%</span>) הנקבוביות קטנות ומפרידות היטב בין <span dir="ltr" class="ltr-iso">100–300 bp</span>, אך הגדולים תקועים למעלה.';
+          }
+        }
+      }
+
+      document.querySelectorAll('.density-focus-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.densityFocus = btn.dataset.focus;
+          updateDensityComparison();
+        });
+      });
+
+      // -----------------------------------------------------------------------
+      // TAB 2: SIZE VS. COPY NUMBER CONTROLS & 2-STEP DECODER
+      // -----------------------------------------------------------------------
+      const sliderLenA = document.getElementById('sliderLenA');
+      const sliderCopyA = document.getElementById('sliderCopyA');
+      const sliderLenB = document.getElementById('sliderLenB');
+      const sliderCopyB = document.getElementById('sliderCopyB');
+
+      // Calculate total DNA mass in ng (1000 bp at 2.0M copies = 50 ng)
+      function calcMassNg(lenBp, copyMillions) {
+        return (lenBp / 1000) * copyMillions * 25;
+      }
+
+      function updateTab2UI() {
+        const massA = calcMassNg(state.lenA, state.copyA);
+        const massB = calcMassNg(state.lenB, state.copyB);
+
+        document.getElementById('valLenA').textContent = `${state.lenA} bp`;
+        document.getElementById('valCopyA').innerHTML = `<span dir="ltr" class="ltr-iso">${state.copyA.toFixed(1)}</span> מיליון`;
+        document.getElementById('massBadgeA').textContent = `${massA.toFixed(0)} ng`;
+
+        document.getElementById('valLenB').textContent = `${state.lenB} bp`;
+        document.getElementById('valCopyB').innerHTML = `<span dir="ltr" class="ltr-iso">${state.copyB.toFixed(1)}</span> מיליון`;
+        document.getElementById('massBadgeB').textContent = `${massB.toFixed(0)} ng`;
+
+        // 2-Step Decoder Calculations (A relative to B)
+        const lenRatio = state.lenA / state.lenB;
+        const brightRatio = massA / massB;
+        const copyRatio = brightRatio / lenRatio; // Equals state.copyA / state.copyB
+
+        document.getElementById('decLenA').textContent = `${state.lenA} bp`;
+        document.getElementById('decLenB').textContent = `${state.lenB} bp`;
+
+        // Step 1 clear Hebrew comparison
+        const lenCompEl = document.getElementById('decLenComparison');
+        if (Math.abs(lenRatio - 1) < 0.03) {
+          lenCompEl.innerHTML = `חלקיקי <span dir="ltr" class="ltr-iso">A</span> ו-<span dir="ltr" class="ltr-iso">B</span> שווים בגודלם (פי <span dir="ltr" class="ltr-iso">1.0</span>)`;
+        } else if (lenRatio > 1) {
+          lenCompEl.innerHTML = `כל חלקיק ב-<span dir="ltr" class="ltr-iso">A</span> גדול פי <span dir="ltr" class="ltr-iso">${lenRatio.toFixed(2)}</span> מ-<span dir="ltr" class="ltr-iso">B</span>`;
+        } else {
+          lenCompEl.innerHTML = `כל חלקיק ב-<span dir="ltr" class="ltr-iso">B</span> גדול פי <span dir="ltr" class="ltr-iso">${(1 / lenRatio).toFixed(2)}</span> מ-<span dir="ltr" class="ltr-iso">A</span>`;
+        }
+
+        // Step 2 clear Hebrew brightness & formula
+        const brightTextEl = document.getElementById('decBrightText');
+        if (Math.abs(brightRatio - 1) < 0.03) {
+          brightTextEl.innerHTML = `שני הפסים מאירים <strong>באותה עוצמה</strong> (פי <span dir="ltr" class="ltr-iso font-bold">1.0</span>)`;
+        } else if (brightRatio > 1) {
+          brightTextEl.innerHTML = `פס <span dir="ltr" class="ltr-iso font-bold text-sky-400">A</span> מאיר פי <span dir="ltr" class="ltr-iso font-bold">${brightRatio.toFixed(2)}</span> חזק יותר מפס <span dir="ltr" class="ltr-iso font-bold text-teal-400">B</span>`;
+        } else {
+          brightTextEl.innerHTML = `פס <span dir="ltr" class="ltr-iso font-bold text-teal-400">B</span> מאיר פי <span dir="ltr" class="ltr-iso font-bold">${(1 / brightRatio).toFixed(2)}</span> חזק יותר מפס <span dir="ltr" class="ltr-iso font-bold text-sky-400">A</span>`;
+        }
+
+        document.getElementById('decFormula').textContent = `${brightRatio.toFixed(2)} ÷ ${lenRatio.toFixed(2)} = ${copyRatio.toFixed(2)}`;
+
+        const copyCompEl = document.getElementById('decCopyComparison');
+        if (Math.abs(copyRatio - 1) < 0.03) {
+          copyCompEl.innerHTML = `כמות חלקיקים זהה ב-<span dir="ltr" class="ltr-iso">A</span> וב-<span dir="ltr" class="ltr-iso">B</span> (<span dir="ltr" class="ltr-iso">1:1</span>)`;
+        } else if (copyRatio > 1) {
+          copyCompEl.innerHTML = `ב-<span dir="ltr" class="ltr-iso">A</span> יש פי <span dir="ltr" class="ltr-iso">${copyRatio.toFixed(2)}</span> יותר חלקיקים מאשר ב-<span dir="ltr" class="ltr-iso">B</span>`;
+        } else {
+          copyCompEl.innerHTML = `ב-<span dir="ltr" class="ltr-iso">B</span> יש פי <span dir="ltr" class="ltr-iso">${(1 / copyRatio).toFixed(2)}</span> יותר חלקיקים מאשר ב-<span dir="ltr" class="ltr-iso">A</span>`;
+        }
+
+        // Build clear Hebrew conclusion
+        const box = document.getElementById('decConclusionBox');
+        let msg = '';
+        if (Math.abs(copyRatio - 1) < 0.06 && Math.abs(lenRatio - 1) < 0.06) {
+          msg = `<strong>מסקנה:</strong> שתי הדגימות זהות בגודל המולקולה (<span dir="ltr" class="ltr-iso">${state.lenA} bp</span>) וגם במספר החלקיקים (<span dir="ltr" class="ltr-iso">1:1</span>), ולכן הפסים נעצרו באותו גובה ומאירים באותה עוצמה.`;
+        } else if (Math.abs(copyRatio - 1) < 0.06) {
+          const bigger = lenRatio > 1 ? 'A' : 'B';
+          const factor = lenRatio > 1 ? lenRatio.toFixed(1) : (1 / lenRatio).toFixed(1);
+          msg = `<strong>מסקנה:</strong> מספר החלקיקים בשתי הדגימות <strong>זהה (<span dir="ltr" class="ltr-iso">1:1</span>)</strong>! הפס של דגימה <span dir="ltr" class="ltr-iso font-bold">${bigger}</span> עבה ובהיר יותר פי <span dir="ltr" class="ltr-iso font-bold">${factor}</span> אך ורק משום שכל מולקולה בו ארוכה פי <span dir="ltr" class="ltr-iso">${factor}</span> וקושרת יותר צבע.`;
+        } else if (Math.abs(brightRatio - 1) < 0.06) {
+          const higher = lenRatio > 1 ? 'A' : 'B';
+          const lower = lenRatio > 1 ? 'B' : 'A';
+          const factor = lenRatio > 1 ? lenRatio.toFixed(1) : (1 / lenRatio).toFixed(1);
+          msg = `<strong>מסקנה מפתיעה:</strong> שני הפסים מאירים <strong>באותה עוצמה בדיוק</strong>, אך מכיוון שדגימה <span dir="ltr" class="ltr-iso font-bold">${higher}</span> ארוכה פי <span dir="ltr" class="ltr-iso">${factor}</span>, יש בה דווקא <strong>פי <span dir="ltr" class="ltr-iso">${factor}</span> פחות חלקיקים</strong> מאשר בדגימה <span dir="ltr" class="ltr-iso font-bold">${lower}</span>!`;
+        } else if (Math.abs(lenRatio - 1) < 0.06) {
+          const more = copyRatio > 1 ? 'A' : 'B';
+          const factor = copyRatio > 1 ? copyRatio.toFixed(1) : (1 / copyRatio).toFixed(1);
+          msg = `<strong>מסקנה:</strong> שני הפסים נעצרו <strong>באותו גובה בדיוק</strong> (<span dir="ltr" class="ltr-iso">${state.lenA} bp</span>), ולכן גודל המולקולה זהה. הפס הבהיר יותר (<span dir="ltr" class="ltr-iso font-bold">${more}</span>) מכיל <strong>פי <span dir="ltr" class="ltr-iso font-bold">${factor}</span> יותר חלקיקים</strong>.`;
+        } else {
+          const more = copyRatio > 1 ? 'A' : 'B';
+          const factor = copyRatio > 1 ? copyRatio.toFixed(2) : (1 / copyRatio).toFixed(2);
+          msg = `<strong>מסקנה משולבת:</strong> לאחר ניטרול הבדל האורכים (<span dir="ltr" class="ltr-iso">${lenRatio.toFixed(2)}:1</span>), חלוקת הבהירות בגודל מגלה שבדגימה <span dir="ltr" class="ltr-iso font-bold">${more}</span> יש <strong>פי <span dir="ltr" class="ltr-iso font-bold">${factor}</span> יותר מולקולות</strong>.`;
+        }
+
+        if (massA > 180 || massB > 180) {
+          msg += `<br/><span class="text-amber-400 font-bold">⚠ שים לב לעומס היתר (<span dir="ltr" class="ltr-iso">Overloading</span>):</span> מסה גבוהה מ-<span dir="ltr" class="ltr-iso">180 ng</span> גורמת לפקק בנקבוביות הג׳ל ולהתרחבות אנכית של הפס.`;
+        }
+
+        box.innerHTML = msg;
+        renderGel1();
+        renderMicroscopeCanvas();
+      }
+
+      function renderGel1() {
+        const canvas = document.getElementById('gelCanvas1');
+        const setup = setupCanvas(canvas);
+        if (!setup) return;
+        const { ctx, width, height } = setup;
+        const pal = getPalette();
+
+        // Gel background
+        ctx.fillStyle = pal.gelBg;
+        ctx.fillRect(0, 0, width, height);
+
+        // Gel frame
+        ctx.strokeStyle = pal.gelBorder;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(1, 1, width - 2, height - 2);
+
+        const padTop = 52;
+        const padBottom = 26;
+        const trackHeight = height - padTop - padBottom;
+
+        // 3 Columns: Ladder, Sample A, Sample B
+        const colCenters = [width * 0.24, width * 0.54, width * 0.82];
+        const colLabels = ['Ladder (50ng)', 'דגימה A', 'דגימה B'];
+        const wellW = Math.min(64, width * 0.2);
+
+        // Draw lane guides & loading wells
+        colCenters.forEach((cx, idx) => {
+          ctx.fillStyle = pal.laneGuide;
+          ctx.fillRect(cx - wellW * 0.62, padTop - 6, wellW * 1.24, trackHeight + 12);
+
+          // Column header
+          ctx.fillStyle = idx === 0 ? pal.ladderCore : idx === 1 ? pal.sampleACore : pal.sampleBCore;
+          ctx.font = 'bold 12px Heebo, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(colLabels[idx], cx, 22);
+
+          // Loading well box
+          ctx.fillStyle = pal.wellBg;
+          ctx.strokeStyle = pal.wellStroke;
+          ctx.lineWidth = 1.5;
+          roundRect(ctx, cx - wellW / 2, 30, wellW, 13, 3);
+          ctx.fill();
+          ctx.stroke();
+        });
+
+        // Quantitative Ladder Bands (50 ng each, 100 to 2000 bp)
+        const ladderSizes = [2000, 1500, 1000, 750, 500, 250, 100];
+        ladderSizes.forEach((bp) => {
+          const mig = bpToMigration(bp, 100, 2000, 1.0) * state.runProgress;
+          const y = padTop + mig * trackHeight;
+          drawGelBand(ctx, colCenters[0], y, wellW * 0.88, 50, pal.ladderCore, pal.ladderGlow, {
+            referenceMass: 50,
+            forceThickness: 5.5,
+          });
+
+          // Size label next to ladder
+          ctx.fillStyle = pal.textMuted;
+          ctx.font = '600 11px "JetBrains Mono", monospace';
+          ctx.textAlign = 'right';
+          ctx.fillText(`${bp}`, colCenters[0] - wellW * 0.54, y + 4);
+        });
+
+        // Unit header on far left
+        ctx.fillStyle = pal.textMuted;
+        ctx.font = '600 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText('bp', colCenters[0] - wellW * 0.54, 22);
+
+        // Sample A Band
+        const massA = calcMassNg(state.lenA, state.copyA);
+        const migA = bpToMigration(state.lenA, 100, 2000, 1.0) * state.runProgress;
+        const yA = padTop + migA * trackHeight;
+        drawGelBand(ctx, colCenters[1], yA, wellW * 0.9, massA, pal.sampleACore, pal.sampleAGlow);
+
+        // Sample B Band
+        const massB = calcMassNg(state.lenB, state.copyB);
+        const migB = bpToMigration(state.lenB, 100, 2000, 1.0) * state.runProgress;
+        const yB = padTop + migB * trackHeight;
+        drawGelBand(ctx, colCenters[2], yB, wellW * 0.9, massB, pal.sampleBCore, pal.sampleBGlow);
+
+        // Subtle dashed horizontal alignment guide when run completes
+        if (state.runProgress >= 0.99) {
+          ctx.save();
+          ctx.setLineDash([4, 4]);
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+          ctx.beginPath();
+          ctx.moveTo(colCenters[0] + wellW * 0.45, yA);
+          ctx.lineTo(colCenters[1] - wellW * 0.48, yA);
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(45, 212, 191, 0.35)';
+          ctx.beginPath();
+          ctx.moveTo(colCenters[0] + wellW * 0.45, yB);
+          ctx.lineTo(colCenters[2] - wellW * 0.48, yB);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Microscopic Dye-Binding Canvas (proving Mass = CopyNum * Length)
+      function renderMicroscopeCanvas() {
+        const canvas = document.getElementById('microscopeCanvas');
+        const setup = setupCanvas(canvas);
+        if (!setup) return;
+        const { ctx, width, height } = setup;
+        const pal = getPalette();
+
+        ctx.fillStyle = pal.gelBg;
+        ctx.fillRect(0, 0, width, height);
+
+        const halfW = width / 2;
+        // Divider
+        ctx.strokeStyle = pal.gelBorder;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(halfW, 10);
+        ctx.lineTo(halfW, height - 10);
+        ctx.stroke();
+
+        // Helper to draw DNA molecules & glowing dye dots for one sample
+        function drawSampleMolecules(xStart, boxW, label, lenBp, copyMillions, strandColor, dotColor) {
+          const count = Math.round(copyMillions); // 1 to 10 representative strands (each = 1M copies)
+          const maxStrandW = boxW - 36;
+          const strandW = Math.max(24, (lenBp / 2000) * maxStrandW);
+          // 1 dye dot per 100 bp (min 1 dot)
+          const dotsPerStrand = Math.max(1, Math.round(lenBp / 100));
+          const totalDots = Math.round((lenBp / 100) * copyMillions);
+
+          ctx.fillStyle = strandColor;
+          ctx.font = 'bold 12px Heebo, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`${label} (${copyMillions.toFixed(1)}M עותקים × ${lenBp} bp)`, xStart + boxW / 2, 22);
+
+          const topY = 38;
+          const availH = height - 56;
+          const rowStep = availH / Math.max(count, 1);
+
+          for (let i = 0; i < count; i++) {
+            const y = topY + rowStep * (i + 0.5);
+            const x0 = xStart + (boxW - strandW) / 2;
+
+            // Double helix backbone line
+            ctx.strokeStyle = strandColor;
+            ctx.globalAlpha = 0.55;
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(x0, y);
+            ctx.lineTo(x0 + strandW, y);
+            ctx.stroke();
+
+            // Uniformly spaced intercalating dye dots
+            ctx.globalAlpha = 1.0;
+            for (let d = 0; d < dotsPerStrand; d++) {
+              const dx = dotsPerStrand === 1
+                ? x0 + strandW / 2
+                : x0 + (d / (dotsPerStrand - 1)) * strandW;
+              ctx.fillStyle = dotColor;
+              ctx.shadowColor = dotColor;
+              ctx.shadowBlur = state.dark ? 7 : 0;
+              ctx.beginPath();
+              ctx.arc(dx, y, 3.0, 0, Math.PI * 2);
+              ctx.fill();
+            }
+            ctx.shadowBlur = 0;
+          }
+
+          ctx.fillStyle = pal.textMuted;
+          ctx.font = '600 11px "JetBrains Mono", monospace';
+          ctx.fillText(`סה״כ פוטונים / צבע: ${totalDots} יח׳`, xStart + boxW / 2, height - 8);
+          return totalDots;
+        }
+
+        const dotsA = drawSampleMolecules(0, halfW, 'פס A', state.lenA, state.copyA, pal.sampleACore, '#fbbf24');
+        const dotsB = drawSampleMolecules(halfW, halfW, 'פס B', state.lenB, state.copyB, pal.sampleBCore, '#fbbf24');
+
+        document.getElementById('dyeCountBadge').textContent = `אתרי צבע: A=${dotsA} | B=${dotsB}`;
+      }
+
+      // Bind Tab 2 sliders
+      [sliderLenA, sliderCopyA, sliderLenB, sliderCopyB].forEach((el) => {
+        el.addEventListener('input', () => {
+          state.lenA = parseInt(sliderLenA.value, 10);
+          state.copyA = parseFloat(sliderCopyA.value);
+          state.lenB = parseInt(sliderLenB.value, 10);
+          state.copyB = parseFloat(sliderCopyB.value);
+          state.runProgress = 1.0;
+          updateTab2UI();
+        });
+      });
+
+      // Bind Tab 2 Presets
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const p = btn.dataset.preset;
+          if (p === 'len2_bright2') {
+            state.lenA = 1000; state.copyA = 2.0;
+            state.lenB = 500; state.copyB = 2.0;
+          } else if (p === 'len2_bright1') {
+            state.lenA = 1000; state.copyA = 2.0;
+            state.lenB = 500; state.copyB = 4.0;
+          } else if (p === 'len2_bright6') {
+            state.lenA = 1000; state.copyA = 6.0;
+            state.lenB = 500; state.copyB = 2.0;
+          } else if (p === 'overloading') {
+            state.lenA = 1500; state.copyA = 10.0;
+            state.lenB = 500; state.copyB = 2.0;
+          }
+          sliderLenA.value = state.lenA;
+          sliderCopyA.value = state.copyA;
+          sliderLenB.value = state.lenB;
+          sliderCopyB.value = state.copyB;
+          triggerGelRunAnimation();
+        });
+      });
+
+      // Re-run gel animation
+      function triggerGelRunAnimation() {
+        if (state.animatingRun) return;
+        state.animatingRun = true;
+        state.runProgress = 0.02;
+        const statusText = document.getElementById('runStatusText');
+        const statusDot = document.getElementById('runStatusDot');
+        const timerText = document.getElementById('runTimerText');
+
+        statusText.textContent = 'מריץ דגימות בג׳ל...';
+        statusDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping';
+
+        const duration = 1800; // ms
+        const start = performance.now();
+
+        function step(now) {
+          const elapsed = now - start;
+          const t = Math.min(1, elapsed / duration);
+          // Smooth ease-out curve
+          state.runProgress = 1 - Math.pow(1 - t, 2.2);
+          const mins = Math.round(state.runProgress * 45);
+          timerText.textContent = `${mins} / 45 min`;
+          renderGel1();
+
+          if (t < 1) {
+            requestAnimationFrame(step);
+          } else {
+            state.runProgress = 1.0;
+            state.animatingRun = false;
+            statusText.textContent = 'ההרצה הושלמה';
+            statusDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+            timerText.textContent = '45 / 45 min';
+            updateTab2UI();
+          }
+        }
+        requestAnimationFrame(step);
+      }
+
+      document.getElementById('rerunGelBtn').addEventListener('click', triggerGelRunAnimation);
+
+      // -----------------------------------------------------------------------
+      // TAB 3: PLASMID CONFORMATIONS & AGAROSE PORE SIZE
+      // -----------------------------------------------------------------------
+      const sliderAgarose = document.getElementById('sliderAgarose');
+
+      function updateTab3UI() {
+        const pct = state.agarosePct;
+        document.getElementById('agaroseBadge').textContent = `${pct.toFixed(1)}% Agarose`;
+        document.getElementById('agaroseValText').textContent = `${pct.toFixed(1)}%`;
+
+        // Approximate pore diameter in agarose gels (~300 nm at 0.7% down to ~75 nm at 2.0%)
+        const poreNm = Math.round(360 - (pct - 0.7) * 215);
+        document.getElementById('poreSizeEstimate').textContent = `קוטר נקבובית ממוצע: ~${poreNm} nm`;
+
+        renderPlasmidGel();
+        renderPoreMeshCanvas();
+      }
+
+      function renderPlasmidGel() {
+        const canvas = document.getElementById('plasmidGelCanvas');
+        const setup = setupCanvas(canvas);
+        if (!setup) return;
+        const { ctx, width, height } = setup;
+        const pal = getPalette();
+
+        ctx.fillStyle = pal.gelBg;
+        ctx.fillRect(0, 0, width, height);
+        ctx.strokeStyle = pal.gelBorder;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(1, 1, width - 2, height - 2);
+
+        const padTop = 52;
+        const padBottom = 26;
+        const trackHeight = height - padTop - padBottom;
+
+        const colCenters = [width * 0.21, width * 0.43, width * 0.64, width * 0.85];
+        const colLabels = ['Ladder', 'Supercoiled', 'Linear', 'Open Circ.'];
+        const wellW = Math.min(48, width * 0.16);
+
+        colCenters.forEach((cx, idx) => {
+          ctx.fillStyle = pal.laneGuide;
+          ctx.fillRect(cx - wellW * 0.6, padTop - 6, wellW * 1.2, trackHeight + 12);
+
+          ctx.fillStyle = idx === 0 ? pal.ladderCore : idx === 1 ? '#34d399' : idx === 2 ? pal.sampleACore : pal.warnCore;
+          ctx.font = 'bold 10.5px "JetBrains Mono", Heebo, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(colLabels[idx], cx, 22);
+
+          ctx.fillStyle = pal.wellBg;
+          ctx.strokeStyle = pal.wellStroke;
+          ctx.lineWidth = 1.5;
+          roundRect(ctx, cx - wellW / 2, 30, wellW, 13, 3);
+          ctx.fill();
+          ctx.stroke();
+        });
+
+        const agaroseFactor = state.agarosePct; // 0.7 to 2.0
+
+        // Linear Ladder
+        const ladderBp = [10000, 6000, 4500, 3000, 2000, 1000];
+        ladderBp.forEach((bp) => {
+          const y = padTop + bpToMigration(bp, 800, 11000, agaroseFactor) * trackHeight;
+          drawGelBand(ctx, colCenters[0], y, wellW * 0.88, 50, pal.ladderCore, pal.ladderGlow, {
+            referenceMass: 50,
+            forceThickness: 5,
+          });
+          ctx.fillStyle = pal.textMuted;
+          ctx.font = '600 10.5px "JetBrains Mono", monospace';
+          ctx.textAlign = 'right';
+          ctx.fillText(`${bp}`, colCenters[0] - wellW * 0.54, y + 4);
+        });
+
+        // All 3 plasmid lanes have IDENTICAL MASS (4,500 bp, 70 ng), but different apparent sizes:
+        // Supercoiled (~2,900 bp apparent), Linear (4,500 bp true), Open Circular (~7,800 bp apparent)
+        const ySuper = padTop + bpToMigration(2900, 800, 11000, agaroseFactor) * trackHeight;
+        const yLin = padTop + bpToMigration(4500, 800, 11000, agaroseFactor) * trackHeight;
+        const yOpen = padTop + bpToMigration(7800, 800, 11000, agaroseFactor) * trackHeight;
+
+        drawGelBand(ctx, colCenters[1], ySuper, wellW * 0.9, 70, '#34d399', 'rgba(52, 211, 153, 0.7)');
+        drawGelBand(ctx, colCenters[2], yLin, wellW * 0.9, 70, pal.sampleACore, pal.sampleAGlow);
+        drawGelBand(ctx, colCenters[3], yOpen, wellW * 0.9, 70, pal.warnCore, pal.warnGlow);
+
+        // Dashed line from 4500 bp ladder to Linear lane
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.strokeStyle = pal.sampleACore;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(colCenters[0] + wellW * 0.45, yLin);
+        ctx.lineTo(colCenters[2] - wellW * 0.45, yLin);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function renderPoreMeshCanvas() {
+        const canvas = document.getElementById('poreMeshCanvas');
+        const setup = setupCanvas(canvas);
+        if (!setup) return;
+        const { ctx, width, height } = setup;
+        const pal = getPalette();
+
+        ctx.fillStyle = pal.gelBg;
+        ctx.fillRect(0, 0, width, height);
+
+        // Draw polymer mesh grid whose spacing shrinks as agarosePct increases
+        const pct = state.agarosePct;
+        const spacing = Math.max(14, Math.round(44 - (pct - 0.7) * 21));
+
+        ctx.strokeStyle = state.dark ? 'rgba(192, 132, 252, 0.25)' : 'rgba(126, 34, 206, 0.2)';
+        ctx.lineWidth = 1.5;
+
+        for (let x = spacing; x < width; x += spacing) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, height);
+          ctx.stroke();
+        }
+        for (let y = spacing; y < height; y += spacing) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(width, y);
+          ctx.stroke();
+        }
+
+        // Draw the 3 shapes passing through the mesh (Right to Left in RTL visual flow)
+        const cy = height * 0.54;
+        const xSuper = width * 0.78;
+        const xLin = width * 0.50;
+        const xOpen = width * 0.22;
+
+        // 1. Supercoiled (tight compact figure-8)
+        ctx.save();
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.ellipse(xSuper - 7, cy, 9, 6, 0.4, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.ellipse(xSuper + 7, cy, 9, 6, -0.4, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = pal.textMain;
+        ctx.font = 'bold 11px Heebo, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Supercoiled (דחוס)', xSuper, 22);
+        ctx.restore();
+
+        // 2. Linear (sleek rod)
+        ctx.save();
+        ctx.strokeStyle = pal.sampleACore;
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(xLin - 28, cy + 4);
+        ctx.quadraticCurveTo(xLin, cy - 6, xLin + 28, cy + 4);
+        ctx.stroke();
+        ctx.fillStyle = pal.textMain;
+        ctx.font = 'bold 11px Heebo, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Linear (ישר)', xLin, 22);
+        ctx.restore();
+
+        // 3. Open Circular (large floppy ring)
+        ctx.save();
+        ctx.strokeStyle = pal.warnCore;
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.arc(xOpen, cy, 26, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = pal.textMain;
+        ctx.font = 'bold 11px Heebo, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('Open Circular (רחב)', xOpen, 22);
+        ctx.restore();
+
+        ctx.fillStyle = pal.textMuted;
+        ctx.font = '600 11px Heebo, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`רשת סיבי אגרוז (${pct.toFixed(1)}%) — ככל שהנקבוביות קטנות, המבנה הרחב נתקע יותר`, width / 2, height - 10);
+      }
+
+      sliderAgarose.addEventListener('input', () => {
+        state.agarosePct = parseFloat(sliderAgarose.value);
+        updateTab3UI();
+      });
+
+      // -----------------------------------------------------------------------
+      // TAB 4: INTERACTIVE LAB QUIZ
+      // -----------------------------------------------------------------------
+      const quizBank = [
+        {
+          prompt: 'בג׳ל שלפניך פס A נעצר בגובה 2,000 bp ופס B נעצר בגובה 1,000 bp (כלומר כל חלקיק ב-A ארוך פי 2). מדידת הפלואורסצנציה מראה שפס A מאיר פי 6 חזק יותר מפס B. מהו יחס מספר החלקיקים (A : B)?',
+          lenA: 2000, massA: 150,
+          lenB: 1000, massB: 25,
+          metrics: [
+            'גובה פס A: 2,000 bp | בהירות: פי 6 מ-B',
+            'גובה פס B: 1,000 bp | בהירות: יח׳ בסיס',
+          ],
+          options: [
+            'פי 3 יותר חלקיקים ב-A מאשר ב-B (יחס 3:1)',
+            'פי 6 יותר חלקיקים ב-A מאשר ב-B (יחס 6:1)',
+            'מספר חלקיקים זהה בשני הפסים (יחס 1:1)',
+            'פי 2 פחות חלקיקים ב-A מאשר ב-B (יחס 1:2)',
+          ],
+          correctIdx: 0,
+          explanation: 'לפי הכלל המקוצר: מהגובה אנו יודעים שכל חלקיק ב-A גדול פי 2 וקושר פי 2 צבע. מחלקים את יחס הבהירות (6) ביחס הגודל (2) ומקבלים 3 — כלומר בדגימה A יש פי 3 יותר חלקיקים.',
+        },
+        {
+          prompt: 'בניסוי מעבדה עליך להפריד בבירור בין שני מקטעי DNA קטנים וקרובים בגודלם: 150 bp ו-220 bp. איזה ג׳ל אגרוז כדאי להכין ומדוע?',
+          lenA: 220, massA: 55,
+          lenB: 150, massB: 55,
+          metrics: [
+            'מקטע ראשון: 220 bp | מקטע שני: 150 bp',
+            'מטרה: הפרדה חדה בין מקטעים קטנים',
+          ],
+          options: [
+            'ג׳ל צפוף (ריכוז גבוה, כ-2.0% אגרוז) — הנקבוביות הקטנות מעכבות ומפרידות היטב בין מקטעים קטנים',
+            'ג׳ל דליל (ריכוז נמוך, כ-0.7% אגרוז) — הנקבוביות הגדולות מפרידות הכי טוב בין מקטעים קטנים',
+            'אין השפעה לצפיפות הג׳ל על מקטעים הקטנים מ-500 bp',
+            'ג׳ל דליל (0.7%) כי מולקולות קטנות נתקעות בג׳ל צפוף ולא זזות כלל',
+          ],
+          correctIdx: 0,
+          explanation: 'ככל שהג׳ל צפוף יותר (ריכוז אגרוז גבוה יותר), הנקבוביות קטנות יותר. נקבוביות קטנות יוצרות חיכוך מובחן שמפריד היטב בין גדלים קטנים (כמו 150 ו-220 bp), בעוד שבג׳ל דליל מקטעים קטנים עוברים כמעט ללא חיכוך ומתאחדים בתחתית.',
+        },
+        {
+          prompt: 'הרצת באותו ג׳ל אגרוז שני מקטעי DNA שנעצרו באותו גובה בדיוק (1,500 bp). פס B מאיר פי 4 חזק יותר מפס A. מהי הסיבה לכך?',
+          lenA: 1500, massA: 25,
+          lenB: 1500, massB: 100,
+          metrics: [
+            'גובה פס A: 1,500 bp | בהירות: 25 יח׳',
+            'גובה פס B: 1,500 bp | בהירות: 100 יח׳',
+          ],
+          options: [
+            'בדגימה B יש פי 4 יותר מולקולות מאשר בדגימה A',
+            'כל מולקולה בדגימה B ארוכה פי 4 ממולקולה בדגימה A',
+            'דגימה B היא בצורת Open Circular ולכן מאירה חזק יותר',
+            'לדגימה B יש מטען שלילי גדול פי 4 לכל נוקלאוטיד',
+          ],
+          correctIdx: 0,
+          explanation: 'ברגע ששני פסים נעצרים באותו גובה בדיוק (1,500 bp), אורך המולקולה הבודדת זהה לחלוטין. לכן כל הבדל בעוצמת ההארה נובע אך ורק מכמות המולקולות: פי 4 אור = פי 4 מולקולות.',
+        },
+        {
+          prompt: 'הרצת פלסמיד בעל מסה זהה של 4,500 bp ללא חיתוך (עמודה A) ולאחר חיתוך מלא באנזים הגבלה בודד (עמודה B). פס A נעצר בגובה שנראה כמו ~2,900 bp, בעוד פס B נעצר בדיוק מול 4,500 bp. מדוע פס A רץ מהר יותר?',
+          lenA: 2900, massA: 65,
+          lenB: 4500, massB: 65,
+          metrics: [
+            'עמודה A (ללא חיתוך): נעצר נמוך יותר (~2,900 bp)',
+            'עמודה B (חתוך לשרשרת): נעצר בדיוק ב-4,500 bp',
+          ],
+          options: [
+            'פלסמיד שלם מצוי במבנה מפותל-על (Supercoiled) דחוס בעל נפח מרחבי קטן המשתחל בקלות בנקבוביות',
+            'אנזים ההגבלה הוסיף 1,600 זוגות בסיסים לפלסמיד B',
+            'הג׳ל מפריד אך ורק לפי מסה ולכן לפלסמיד A יש מסה קטנה יותר',
+            'פלסמיד A איבד את קבוצות הפוספט שלו ולכן רץ מהר יותר',
+          ],
+          correctIdx: 0,
+          explanation: 'הג׳ל מפריד לפי גודל מרחבי וצורה. פלסמיד מפותל-על (Supercoiled) הוא קומפקטי ודחוס ולכן עובר דרך נקבוביות האגרוז מהר יותר מפלסמיד ליניארי בעל אותה מסה בדיוק.',
+        },
+      ];
+
+      function loadQuizQuestion(idx) {
+        const q = quizBank[idx % quizBank.length];
+        state.currentQuestion = q;
+        state.quizAnsweredCurrent = false;
+
+        document.getElementById('quizQuestionNum').textContent = `שאלה #${(idx % quizBank.length) + 1} מתוך ${quizBank.length}`;
+        document.getElementById('quizPromptText').textContent = q.prompt;
+
+        const metricsBox = document.getElementById('quizMetricsBox');
+        metricsBox.innerHTML = q.metrics
+          .map((m) => `<div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-amber-400"></span><span>${m}</span></div>`)
+          .join('');
+
+        const optsContainer = document.getElementById('quizOptionsContainer');
+        optsContainer.innerHTML = '';
+
+        q.options.forEach((optText, optIdx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'quiz-opt-btn theme-subcard w-full text-right p-3.5 rounded-xl border font-semibold text-xs sm:text-sm transition-all hover:border-amber-400 flex items-center gap-3';
+          btn.innerHTML = `
+            <span class="w-6 h-6 rounded-lg bg-slate-700/40 text-xs font-mono flex items-center justify-center shrink-0">${optIdx + 1}</span>
+            <span>${optText}</span>
+          `;
+          btn.addEventListener('click', () => handleQuizAnswer(optIdx, btn));
+          optsContainer.appendChild(btn);
+        });
+
+        const fb = document.getElementById('quizFeedbackBox');
+        fb.classList.add('hidden');
+        renderQuizGel();
+      }
+
+      function handleQuizAnswer(selectedIdx, clickedBtn) {
+        if (state.quizAnsweredCurrent) return;
+        state.quizAnsweredCurrent = true;
+        state.quizAnsweredCount++;
+
+        const q = state.currentQuestion;
+        const isCorrect = selectedIdx === q.correctIdx;
+        if (isCorrect) state.quizScore++;
+
+        document.getElementById('quizScoreText').textContent = `${state.quizScore} / ${state.quizAnsweredCount}`;
+
+        const allBtns = document.querySelectorAll('.quiz-opt-btn');
+        allBtns.forEach((b, i) => {
+          b.disabled = true;
+          if (i === q.correctIdx) {
+            b.style.borderColor = '#10b981';
+            b.style.backgroundColor = 'rgba(16, 185, 129, 0.16)';
+          } else if (i === selectedIdx && !isCorrect) {
+            b.style.borderColor = '#f43f5e';
+            b.style.backgroundColor = 'rgba(244, 63, 94, 0.16)';
+          }
+        });
+
+        const fb = document.getElementById('quizFeedbackBox');
+        fb.classList.remove('hidden');
+        if (isCorrect) {
+          fb.className = 'rounded-xl p-4 border border-emerald-500/40 bg-emerald-500/10 text-xs sm:text-sm leading-relaxed space-y-1.5';
+          fb.innerHTML = `<div class="font-extrabold text-emerald-400">✓ תשובה נכונה!</div><div>${q.explanation}</div>`;
+        } else {
+          fb.className = 'rounded-xl p-4 border border-rose-500/40 bg-rose-500/10 text-xs sm:text-sm leading-relaxed space-y-1.5';
+          fb.innerHTML = `<div class="font-extrabold text-rose-400">✗ לא מדויק — הנה דרך הפתרון:</div><div>${q.explanation}</div>`;
+        }
+      }
+
+      function renderQuizGel() {
+        const canvas = document.getElementById('quizGelCanvas');
+        const setup = setupCanvas(canvas);
+        if (!setup || !state.currentQuestion) return;
+        const { ctx, width, height } = setup;
+        const pal = getPalette();
+        const q = state.currentQuestion;
+
+        ctx.fillStyle = pal.gelBg;
+        ctx.fillRect(0, 0, width, height);
+        ctx.strokeStyle = pal.gelBorder;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(1, 1, width - 2, height - 2);
+
+        const padTop = 50;
+        const padBottom = 24;
+        const trackHeight = height - padTop - padBottom;
+
+        const colCenters = [width * 0.24, width * 0.54, width * 0.82];
+        const colLabels = ['Ladder', 'עמודה A', 'עמודה B'];
+        const wellW = Math.min(58, width * 0.2);
+
+        colCenters.forEach((cx, idx) => {
+          ctx.fillStyle = pal.laneGuide;
+          ctx.fillRect(cx - wellW * 0.6, padTop - 6, wellW * 1.2, trackHeight + 12);
+
+          ctx.fillStyle = idx === 0 ? pal.ladderCore : idx === 1 ? pal.sampleACore : pal.sampleBCore;
+          ctx.font = 'bold 11.5px Heebo, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(colLabels[idx], cx, 22);
+
+          ctx.fillStyle = pal.wellBg;
+          ctx.strokeStyle = pal.wellStroke;
+          ctx.lineWidth = 1.5;
+          roundRect(ctx, cx - wellW / 2, 30, wellW, 12, 3);
+          ctx.fill();
+          ctx.stroke();
+        });
+
+        const ladderSizes = [5000, 3000, 2000, 1500, 1000, 500];
+        ladderSizes.forEach((bp) => {
+          const y = padTop + bpToMigration(bp, 400, 5500, 1.0) * trackHeight;
+          drawGelBand(ctx, colCenters[0], y, wellW * 0.88, 50, pal.ladderCore, pal.ladderGlow, {
+            referenceMass: 50,
+            forceThickness: 5,
+          });
+          ctx.fillStyle = pal.textMuted;
+          ctx.font = '600 10.5px "JetBrains Mono", monospace';
+          ctx.textAlign = 'right';
+          ctx.fillText(`${bp}`, colCenters[0] - wellW * 0.54, y + 4);
+        });
+
+        const yA = padTop + bpToMigration(q.lenA, 400, 5500, 1.0) * trackHeight;
+        const yB = padTop + bpToMigration(q.lenB, 400, 5500, 1.0) * trackHeight;
+
+        drawGelBand(ctx, colCenters[1], yA, wellW * 0.9, q.massA, pal.sampleACore, pal.sampleAGlow);
+        drawGelBand(ctx, colCenters[2], yB, wellW * 0.9, q.massB, pal.sampleBCore, pal.sampleBGlow);
+      }
+
+      document.getElementById('nextQuizBtn').addEventListener('click', () => {
+        state.quizIndex++;
+        loadQuizQuestion(state.quizIndex);
+      });
+
+      // -----------------------------------------------------------------------
+      // GLOBAL RENDER, RESIZE HANDLER & INITIALIZATION
+      // -----------------------------------------------------------------------
+      function renderAll() {
+        renderGel1();
+        renderMicroscopeCanvas();
+        renderPlasmidGel();
+        renderPoreMeshCanvas();
+        renderQuizGel();
+      }
+      window.renderAll = renderAll;
+
+      let resizeTimer = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(renderAll, 80);
+      });
+
+      function initSimulation() {
+        updateThemeUI();
+        setActiveTab('tab1');
+        updateDensityComparison();
+        updateTab2UI();
+        updateTab3UI();
+        loadQuizQuestion(0);
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initSimulation);
+      } else {
+        initSimulation();
+      }
+    })();
+  </script>
+</body>
+</html>
