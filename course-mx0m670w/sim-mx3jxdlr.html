@@ -1,0 +1,2676 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>הדמיה אינטראקטיבית: Flow Cytometry ו-FACS</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Heebo (Hebrew) & Fira Code (Scientific/Code labels) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600;700&family=Heebo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Heebo', 'sans-serif'],
+                        mono: ['Fira Code', 'monospace'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#172033',
+                            950: '#0b1120'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Heebo', sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+        }
+        .ltr-term {
+            direction: ltr;
+            display: inline-block;
+            font-family: 'Fira Code', monospace;
+        }
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            touch-action: none;
+        }
+        /* Custom subtle scrollbars */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #e2e8f0;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94a3b8;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-100 text-slate-900 selection:bg-blue-200 selection:text-blue-900">
+
+    <!-- Top Scientific Header -->
+    <header class="bg-gradient-to-l from-slate-900 via-slate-800 to-indigo-950 text-white shadow-lg border-b border-slate-700">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                    <div class="flex items-center gap-2.5">
+                        <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-blue-500/20 border border-blue-400/40 text-blue-300">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path>
+                            </svg>
+                        </span>
+                        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+                            הדמיה אינטראקטיבית: <span class="ltr-term text-cyan-300">Flow Cytometry</span> ו-<span class="ltr-term text-emerald-300">FACS</span>
+                        </h1>
+                    </div>
+                    <p class="mt-1.5 text-sm sm:text-base text-slate-300 font-normal">
+                        מבוסס על מצגת ביוכימיה: מחזור התא (<span class="ltr-term text-xs bg-slate-800 px-1.5 py-0.5 rounded border border-slate-600">Cell Cycle</span>), אפיון ומיון תאים
+                    </p>
+                </div>
+
+                <!-- Method Switcher (Separate Tabs/Windows for Each Method) -->
+                <div class="flex bg-slate-950/70 p-1.5 rounded-2xl border border-slate-700/80 shadow-inner self-start md:self-auto" role="tablist">
+                    <button id="tab-btn-fc" onclick="switchMethod('fc')" role="tab" aria-selected="true"
+                        class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold transition-all duration-200 bg-blue-600 text-white shadow-md">
+                        <span class="w-2.5 h-2.5 rounded-full bg-cyan-300 animate-pulse"></span>
+                        <span>1. <span class="ltr-term">Flow Cytometry</span> (אפיון)</span>
+                    </button>
+                    <button id="tab-btn-facs" onclick="switchMethod('facs')" role="tab" aria-selected="false"
+                        class="flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold transition-all duration-200 text-slate-300 hover:text-white hover:bg-slate-800/70">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                        <span>2. <span class="ltr-term">FACS</span> (מיון והפרדה)</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- ===================================================================== -->
+        <!-- PANEL 1: FLOW CYTOMETRY                                               -->
+        <!-- ===================================================================== -->
+        <section id="panel-fc" class="space-y-6 transition-opacity duration-300">
+            
+            <!-- Concise Explanation Card -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                <div class="flex flex-col lg:flex-row gap-6">
+                    <!-- Goal -->
+                    <div class="lg:w-5/12 bg-blue-50/70 rounded-xl p-4 border border-blue-100">
+                        <div class="flex items-center gap-2 text-blue-900 font-bold text-lg mb-2">
+                            <svg class="w-5 h-5 text-blue-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <h2>מטרת השיטה (<span class="ltr-term text-base">Flow Cytometry</span>)</h2>
+                        </div>
+                        <p class="text-slate-700 text-sm sm:text-base leading-relaxed">
+                            מדידה, אפיון וכימות מהיר של תכונות פיזיקליות וביולוגיות (גודל, מורכבות פנימית, סמנים פלואורסצנטיים וכמות <span class="ltr-term">DNA</span>) של אלפי תאים בודדים בשנייה בתוך תרחיף נוזלי — 
+                            <strong class="text-blue-950 underline decoration-blue-400 decoration-2">ללא הפרדה פיזית ביניהם</strong> (בסיום המדידה התאים זורמים לפסולת - <span class="ltr-term text-xs font-semibold bg-white px-1.5 py-0.5 rounded border border-blue-200">To Waste</span>).
+                        </p>
+                    </div>
+
+                    <!-- How it works -->
+                    <div class="lg:w-7/12 bg-slate-50 rounded-xl p-4 border border-slate-200/80">
+                        <div class="flex items-center gap-2 text-slate-900 font-bold text-lg mb-2">
+                            <svg class="w-5 h-5 text-indigo-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                            </svg>
+                            <h2>איך השיטה עובדת?</h2>
+                        </div>
+                        <p class="text-slate-700 text-sm mb-2.5">
+                            התאים מוזרמים בשורה עורפית (<span class="ltr-term text-xs font-semibold">Single-file</span>) דרך קרן לייזר. גלאים אופטיים מודדים בו-זמנית 3 פרמטרים עיקריים לכל תא:
+                        </p>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs sm:text-sm">
+                            <div class="bg-white p-2.5 rounded-lg border border-slate-200 shadow-2xs">
+                                <span class="ltr-term font-bold text-blue-700">FSC</span> <span class="text-slate-500">(Forward Scatter)</span>
+                                <p class="text-slate-700 mt-0.5">פיזור אור קדמי המעיד על <strong>גודל התא (<span class="ltr-term">Size</span>)</strong>.</p>
+                            </div>
+                            <div class="bg-white p-2.5 rounded-lg border border-slate-200 shadow-2xs">
+                                <span class="ltr-term font-bold text-amber-700">SSC</span> <span class="text-slate-500">(Side Scatter)</span>
+                                <p class="text-slate-700 mt-0.5">פיזור אור צידי המעיד על <strong>מורכבות פנימית וגרנולריות (<span class="ltr-term">Complexity</span>)</strong>.</p>
+                            </div>
+                            <div class="bg-white p-2.5 rounded-lg border border-slate-200 shadow-2xs">
+                                <span class="font-bold text-emerald-700">גלאי פלואורסצנציה</span>
+                                <p class="text-slate-700 mt-0.5">קליטת פליטת אור מפלואורופורים (<span class="ltr-term">eGFP, mCherry, RB705</span>) או צבעני <span class="ltr-term">DNA</span> (<span class="ltr-term">PI</span>).</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Concise Explanation of Gate -->
+                <div class="mt-4 bg-indigo-50/70 rounded-xl p-3.5 border border-indigo-200/80 flex flex-col sm:flex-row items-start sm:items-center gap-3">
+                    <div class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-indigo-600 text-white font-mono font-bold text-xs shrink-0">
+                        Gate
+                    </div>
+                    <div class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                        <strong class="text-indigo-950">מהו <span class="ltr-term">Gate</span> ("שער")?</strong>
+                        תיחום שהחוקר מסמן על גבי הגרף כדי <strong>לבודד ולהתמקד באוכלוסיית תאים מסוימת</strong> מתוך כלל הדגימה: (1) סינון שברי תאים ולכלוך (<span class="ltr-term">Debris</span>) בגרף <span class="ltr-term">FSC/SSC</span>; (2) חישוב אחוז התאים בתת-האוכלוסייה הנבחרת; ו-(3) הגדרת התאים שייאספו במכשיר <span class="ltr-term">FACS</span>.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactive Flow Cytometry Workspace -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                
+                <!-- Right Column (in RTL): Fluidics, Laser & Detectors Canvas + Legend -->
+                <div class="lg:col-span-5 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+                    <div class="px-5 py-3.5 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-cyan-400"></span>
+                            <h3 class="font-bold text-base">מערכת הזרימה והגלאים (<span class="ltr-term text-sm text-cyan-300">Flow Cell & Optics</span>)</h3>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button id="fc-play-btn" onclick="toggleFcPlay()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold flex items-center gap-1.5 transition">
+                                <span id="fc-play-icon">⏸</span>
+                                <span id="fc-play-text">השהה</span>
+                            </button>
+                            <button onclick="resetFcSimulation()" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs font-semibold transition shadow-xs">
+                                איפוס / דגימה חדשה
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Flow Speed Bar -->
+                    <div class="px-5 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-4 text-xs sm:text-sm">
+                        <label for="fc-speed" class="font-semibold text-slate-700 whitespace-nowrap">קצב זרימת תאים:</label>
+                        <input id="fc-speed" type="range" min="0.5" max="3.0" step="0.1" value="1.2" oninput="updateFcSpeed(this.value)"
+                            class="w-full accent-blue-600 cursor-pointer">
+                        <span id="fc-speed-val" class="ltr-term font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">1.2x</span>
+                    </div>
+
+                    <!-- Flow Cytometer Canvas -->
+                    <div class="relative w-full h-[340px] sm:h-[380px] bg-slate-950">
+                        <div class="absolute top-3 right-3 z-10 bg-slate-900/85 backdrop-blur-xs border border-slate-700 text-slate-200 px-3 py-1.5 rounded-xl text-xs font-semibold">
+                            תאים שנסרקו: <span id="fc-cell-counter" class="ltr-term text-cyan-300 font-bold">0</span>
+                        </div>
+                        <canvas id="fc-canvas"></canvas>
+                    </div>
+
+                    <!-- Detector Principle Explorer -->
+                    <div class="p-4 bg-slate-50 border-t border-slate-200 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-1.5">
+                            <span class="text-xs font-bold text-slate-700">הדגשת עיקרון מדידה (לחצו לחקירה):</span>
+                            <div class="flex flex-wrap gap-1.5">
+                                <button onclick="highlightFcDetector('all')" data-hl="all" class="fc-hl-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-600 text-white shadow-2xs transition">הכל</button>
+                                <button onclick="highlightFcDetector('fsc')" data-hl="fsc" class="fc-hl-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition"><span class="ltr-term">FSC</span> (גודל)</button>
+                                <button onclick="highlightFcDetector('ssc')" data-hl="ssc" class="fc-hl-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition"><span class="ltr-term">SSC</span> (מורכבות)</button>
+                                <button onclick="highlightFcDetector('fluor')" data-hl="fluor" class="fc-hl-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition">פלואורסצנציה</button>
+                            </div>
+                        </div>
+                        <div id="fc-micro-diagram" class="bg-white rounded-xl p-3 border border-slate-200 shadow-2xs"></div>
+                    </div>
+
+                    <!-- Visual Cell Legend Card -->
+                    <div class="p-4 bg-white border-t border-slate-200">
+                        <div class="flex flex-wrap items-center justify-between gap-1 mb-2.5">
+                            <span id="fc-legend-title" class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-blue-600"></span>
+                                מקרא סוגי תאים בדגימה (כל 4 האוכלוסיות):
+                            </span>
+                            <span id="fc-legend-subtitle" class="text-[11px] text-slate-500">תואם לצבעים בגרף ובצינור</span>
+                        </div>
+                        <div id="fc-legend-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+                    </div>
+                </div>
+
+                <!-- Left Column (in RTL): Real-Time Statistical Analysis & Parameter Selector -->
+                <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+                    <div class="px-5 py-3.5 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-indigo-400"></span>
+                            <h3 class="font-bold text-base">ניתוח נתונים בזמן אמת (<span class="ltr-term text-sm text-indigo-300">Statistical Analysis</span>)</h3>
+                        </div>
+                        <span class="text-xs text-slate-300">מבוסס על שקפים 21 ו-23</span>
+                    </div>
+
+                    <!-- Chart Type & Parameter Selectors -->
+                    <div class="p-4 bg-slate-50 border-b border-slate-200 space-y-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                            <!-- Chart Type Switcher -->
+                            <div class="sm:col-span-5">
+                                <label class="block text-xs font-bold text-slate-700 mb-1">סוג תצוגת גרף:</label>
+                                <div class="grid grid-cols-2 bg-slate-200/80 p-1 rounded-xl border border-slate-300/70">
+                                    <button id="chart-type-dot" onclick="setChartType('dot')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-center transition bg-blue-600 text-white shadow-xs">
+                                        <span class="ltr-term">Dot Plot</span> (דו-ממדי)
+                                    </button>
+                                    <button id="chart-type-histogram" onclick="setChartType('histogram')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-center transition text-slate-700 hover:bg-white/70">
+                                        <span class="ltr-term">Histogram</span> (חד-ממדי)
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- 2D Dot Plot Axis Selectors -->
+                            <div id="dot-axis-selectors" class="sm:col-span-7 grid grid-cols-11 gap-2 items-end">
+                                <div class="col-span-5">
+                                    <label for="param-x-select" class="block text-xs font-bold text-slate-700 mb-1">ציר אופקי (<span class="ltr-term">X</span>):</label>
+                                    <select id="param-x-select" onchange="onDotParamChange()" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none">
+                                        <option value="fsc">FSC (גודל תא)</option>
+                                        <option value="ssc">SSC (מורכבות)</option>
+                                        <option value="egfp">eGFP (ירוק)</option>
+                                        <option value="mcherry">mCherry (אדום)</option>
+                                        <option value="dna">PI / DNA (מחזור התא)</option>
+                                    </select>
+                                </div>
+                                <div class="col-span-1 flex justify-center pb-1">
+                                    <button onclick="swapDotAxes()" title="החלף צירים X ו-Y" class="w-8 h-8 rounded-lg bg-white hover:bg-blue-50 border border-slate-300 text-slate-700 hover:text-blue-700 font-bold text-sm flex items-center justify-center transition shadow-2xs">
+                                        ⇄
+                                    </button>
+                                </div>
+                                <div class="col-span-5">
+                                    <label for="param-y-select" class="block text-xs font-bold text-slate-700 mb-1">ציר אנכי (<span class="ltr-term">Y</span>):</label>
+                                    <select id="param-y-select" onchange="onDotParamChange()" class="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-800 focus:ring-2 focus:ring-blue-500 outline-none">
+                                        <option value="fsc">FSC (גודל תא)</option>
+                                        <option value="ssc" selected>SSC (מורכבות)</option>
+                                        <option value="egfp">eGFP (ירוק)</option>
+                                        <option value="mcherry">mCherry (אדום)</option>
+                                        <option value="dna">PI / DNA (מחזור התא)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- 1D Histogram Parameter Selector -->
+                            <div id="hist-axis-selector" class="hidden sm:col-span-7 grid-cols-1">
+                                <label for="param-hist-select" class="block text-xs font-bold text-slate-700 mb-1">פרמטר נמדד בהיסטוגרמה (ציר <span class="ltr-term">X</span> מול <span class="ltr-term">Count</span>):</label>
+                                <select id="param-hist-select" onchange="onHistParamChange()" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none">
+                                    <option value="egfp">eGFP (עוצמת פלואורסצנציה ירוקה)</option>
+                                    <option value="mcherry">mCherry (עוצמת פלואורסצנציה אדומה)</option>
+                                    <option value="dna">PI / DNA (ניתוח מחזור התא - G1 / S / G2-M)</option>
+                                    <option value="fsc">FSC (התפלגות גודל תאים)</option>
+                                    <option value="ssc">SSC (התפלגות מורכבות וגרנולריות)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Quick Presets from Presentation -->
+                        <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-200/80">
+                            <span class="text-[11px] font-bold text-slate-500 ml-1">תבניות מהמצגת:</span>
+                            <button onclick="applyPlotPreset('fsc_ssc')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 border border-slate-200 text-xs font-semibold text-slate-700 hover:text-blue-700 transition">
+                                <span class="ltr-term">Dot: FSC / SSC</span>
+                            </button>
+                            <button onclick="applyPlotPreset('two_color')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 border border-slate-200 text-xs font-semibold text-slate-700 hover:text-blue-700 transition">
+                                <span class="ltr-term">Dot: eGFP / mCherry</span>
+                            </button>
+                            <button onclick="applyPlotPreset('hist_egfp')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-emerald-50 border border-slate-200 text-xs font-semibold text-slate-700 hover:text-emerald-700 transition">
+                                <span class="ltr-term">Hist: eGFP</span>
+                            </button>
+                            <button onclick="applyPlotPreset('hist_mcherry')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-purple-50 border border-slate-200 text-xs font-semibold text-slate-700 hover:text-purple-700 transition">
+                                <span class="ltr-term">Hist: mCherry</span>
+                            </button>
+                            <button onclick="applyPlotPreset('cell_cycle')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-amber-50 border border-slate-200 text-xs font-semibold text-slate-700 hover:text-amber-700 transition">
+                                <span class="ltr-term">Hist: DNA (PI)</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Plot Canvas -->
+                    <div class="relative w-full h-[330px] sm:h-[370px] bg-white">
+                        <canvas id="plot-canvas"></canvas>
+                    </div>
+
+                    <!-- Dynamic Plot Controls & Statistics Area -->
+                    <div id="plot-controls-area" class="p-4 bg-slate-50 border-t border-slate-200"></div>
+                </div>
+            </div>
+        </section>
+
+
+        <!-- ===================================================================== -->
+        <!-- PANEL 2: FACS (FLUORESCENCE-ACTIVATED CELL SORTING)                   -->
+        <!-- ===================================================================== -->
+        <section id="panel-facs" class="hidden space-y-6 transition-opacity duration-300">
+            
+            <!-- Concise Explanation Card -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                <div class="flex flex-col lg:flex-row gap-6">
+                    <!-- Goal -->
+                    <div class="lg:w-5/12 bg-emerald-50/80 rounded-xl p-4 border border-emerald-200/80">
+                        <div class="flex items-center gap-2 text-emerald-950 font-bold text-lg mb-2">
+                            <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+                            </svg>
+                            <h2>מטרת השיטה (<span class="ltr-term text-base">FACS</span>)</h2>
+                        </div>
+                        <p class="text-slate-700 text-sm sm:text-base leading-relaxed">
+                            <strong class="text-emerald-950 underline decoration-emerald-400 decoration-2">הפרדה ובידוד פיזי</strong> של תת-אוכלוסיות תאים חיות וממוקדות מתוך תערובת הטרוגנית, על בסיס פיזור האור (<span class="ltr-term">FSC/SSC</span>) והסימון הפלואורסצנטי שלהן — לצורך המשך גידול בתרבית או אנליזות המשך.
+                        </p>
+                    </div>
+
+                    <!-- How it works -->
+                    <div class="lg:w-7/12 bg-slate-50 rounded-xl p-4 border border-slate-200/80">
+                        <div class="flex items-center gap-2 text-slate-900 font-bold text-lg mb-2">
+                            <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path>
+                            </svg>
+                            <h2>איך השיטה עובדת? (מבוסס על שקף 22)</h2>
+                        </div>
+                        <ol class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs sm:text-sm text-slate-700">
+                            <li class="bg-white p-2.5 rounded-lg border border-slate-200">
+                                <span class="font-bold text-emerald-700">1. זיהוי בלייזר (<span class="ltr-term">FSC/SSC</span> וצבע):</span> התאים עוברים בזרם דק, נסרקים ומזוהים לפי ה-<span class="ltr-term">Gate</span> שהוגדר מראש.
+                            </li>
+                            <li class="bg-white p-2.5 rounded-lg border border-slate-200">
+                                <span class="font-bold text-emerald-700">2. שבירה לטיפות (<span class="ltr-term">Droplets</span>):</span> רטט אולטרסוני מפרק את הזרם לטיפות זעירות שכל אחת מכילה תא בודד.
+                            </li>
+                            <li class="bg-white p-2.5 rounded-lg border border-slate-200">
+                                <span class="font-bold text-blue-700">3. טעינה חשמלית (<span class="ltr-term">+ / -</span>):</span> המכשיר מעניק לטיפה מטען חשמלי חיובי (<span class="ltr-term">+</span>) או שלילי (<span class="ltr-term">-</span>) בהתאם לסוג התא שבתוכה.
+                            </li>
+                            <li class="bg-white p-2.5 rounded-lg border border-slate-200">
+                                <span class="font-bold text-rose-700">4. הטיה בשדה חשמלי:</span> הטיפות עוברות בין לוחות טעונים (<span class="ltr-term">+</span> ו-<span class="ltr-term">-</span>), נמשכות ללוח הנגדי ונאספות למבחנות נפרדות.
+                            </li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Interactive FACS Simulation Workspace -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+                
+                <!-- Right Column: Animated FACS Canvas + Visual Legend -->
+                <div class="lg:col-span-7 bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
+                    <div class="px-5 py-3.5 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                            <h3 class="font-bold text-base">סימולציית מיון אלקטרוסטטי (<span class="ltr-term text-sm text-emerald-300">FACS Sorter</span>)</h3>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button id="facs-play-btn" onclick="toggleFacsPlay()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-semibold flex items-center gap-1.5 transition">
+                                <span id="facs-play-icon">⏸</span>
+                                <span id="facs-play-text">השהה</span>
+                            </button>
+                            <button onclick="resetFacsSimulation()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold transition shadow-xs">
+                                רוקן מבחנות
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- FACS Flow Speed Bar -->
+                    <div class="px-5 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-4 text-xs sm:text-sm">
+                        <label for="facs-speed" class="font-semibold text-slate-700 whitespace-nowrap">קצב זרימת תאים:</label>
+                        <input id="facs-speed" type="range" min="0.5" max="3.0" step="0.1" value="1.2" oninput="updateFacsSpeed(this.value)"
+                            class="w-full accent-emerald-600 cursor-pointer">
+                        <span id="facs-speed-val" class="ltr-term font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">1.2x</span>
+                    </div>
+
+                    <!-- FACS Canvas -->
+                    <div class="relative w-full h-[460px] sm:h-[500px] bg-slate-950">
+                        <canvas id="facs-canvas"></canvas>
+                    </div>
+
+                    <!-- Synchronized Visual Legend Card in FACS Tab -->
+                    <div class="p-4 bg-white border-t border-slate-200">
+                        <div class="flex items-center justify-between mb-2.5">
+                            <span class="text-xs font-extrabold text-slate-800 flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                                מקרא סוגי תאים בדגימה (כל 4 האוכלוסיות):
+                            </span>
+                            <span class="text-[11px] text-slate-500">זהה למקרא ב-<span class="ltr-term">Flow Cytometry</span></span>
+                        </div>
+                        <div id="facs-legend-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+                    </div>
+                </div>
+
+                <!-- Left Column: Sorting Target Selection, Voltage & Collection Tubes -->
+                <div class="lg:col-span-5 space-y-5">
+                    
+                    <!-- Target Population Selection & Deflection Voltage Controls -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 space-y-4">
+                        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                            <h3 class="font-bold text-slate-900 text-base">בחירת אוכלוסיות יעד למיון (<span class="ltr-term text-xs text-slate-500">Sort Gates</span>)</h3>
+                            <span class="text-xs bg-indigo-50 text-indigo-700 px-2 py-1 rounded-lg font-semibold border border-indigo-100">אינטראקטיבי</span>
+                        </div>
+
+                        <p class="text-xs text-slate-600 leading-relaxed">
+                            בחרו איזו אוכלוסיית תאים לאסוף בכל מבחנה. המחשב מטעין אוטומטית את הטיפה במטען המנוגד ללוח שליד המבחנה (<strong>מבחנה שמאלית</strong> מקבלת טיפות <span class="ltr-term font-bold text-blue-600">+</span> הנמשכות ללוח <span class="ltr-term font-bold">-</span>; <strong>מבחנה ימנית</strong> מקבלת טיפות <span class="ltr-term font-bold text-rose-600">-</span> הנמשכות ללוח <span class="ltr-term font-bold">+</span>).
+                        </p>
+
+                        <!-- Left & Right Tube Target Selectors -->
+                        <div class="space-y-3">
+                            <!-- Left Tube Target (+) -->
+                            <div class="p-3 rounded-xl bg-sky-50/70 border border-sky-200 flex flex-col gap-1.5">
+                                <div class="flex items-center justify-between">
+                                    <span class="font-bold text-sm text-slate-900">יעד למבחנה שמאלית (טיפות טעונות <span class="ltr-term text-blue-700">+</span>)</span>
+                                    <span class="text-[11px] font-mono text-sky-700 bg-white px-2 py-0.5 rounded border border-sky-200">נמשך ללוח (-)</span>
+                                </div>
+                                <select id="facs-target-left" onchange="updateFacsTargets()" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-bold text-slate-800 focus:ring-2 focus:ring-sky-500 outline-none">
+                                    <option value="green" selected>תאים חיוביים ל-eGFP בלבד (eGFP+ / mCherry-)</option>
+                                    <option value="purple">תאים חיוביים ל-mCherry בלבד (eGFP- / mCherry+)</option>
+                                    <option value="double">תאים חיוביים כפולים (eGFP+ / mCherry+)</option>
+                                    <option value="gray">תאים שליליים לשני הסמנים (eGFP- / mCherry-)</option>
+                                    <option value="none">ללא איסוף (העבר הכל לפסולת)</option>
+                                </select>
+                            </div>
+
+                            <!-- Right Tube Target (-) -->
+                            <div class="p-3 rounded-xl bg-rose-50/70 border border-rose-200 flex flex-col gap-1.5">
+                                <div class="flex items-center justify-between">
+                                    <span class="font-bold text-sm text-slate-900">יעד למבחנה ימנית (טיפות טעונות <span class="ltr-term text-rose-700">-</span>)</span>
+                                    <span class="text-[11px] font-mono text-rose-700 bg-white px-2 py-0.5 rounded border border-rose-200">נמשך ללוח (+)</span>
+                                </div>
+                                <select id="facs-target-right" onchange="updateFacsTargets()" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-xs font-bold text-slate-800 focus:ring-2 focus:ring-rose-500 outline-none">
+                                    <option value="purple" selected>תאים חיוביים ל-mCherry בלבד (eGFP- / mCherry+)</option>
+                                    <option value="green">תאים חיוביים ל-eGFP בלבד (eGFP+ / mCherry-)</option>
+                                    <option value="double">תאים חיוביים כפולים (eGFP+ / mCherry+)</option>
+                                    <option value="gray">תאים שליליים לשני הסמנים (eGFP- / mCherry-)</option>
+                                    <option value="none">ללא איסוף (העבר הכל לפסולת)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Electrostatic Deflection Plate Voltage Slider -->
+                        <div class="pt-2 border-t border-slate-100">
+                            <div class="flex items-center justify-between text-xs sm:text-sm mb-1.5">
+                                <label for="facs-voltage" class="font-bold text-slate-800">מתח לוחות הטיה (<span class="ltr-term">Deflection Voltage</span>):</label>
+                                <span id="facs-voltage-val" class="ltr-term font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-200">3.5 kV</span>
+                            </div>
+                            <input id="facs-voltage" type="range" min="0" max="5" step="0.5" value="3.5" oninput="updateFacsVoltage(this.value)"
+                                class="w-full accent-indigo-600 cursor-pointer">
+                            <p id="facs-voltage-hint" class="text-xs text-slate-500 mt-1">
+                                מתח תקין (<span class="ltr-term">3.5 kV</span>): טיפות טעונות מוסטות במדויק למבחנות היעד ומתקבל טוהר גבוה (<span class="ltr-term">~100% Purity</span>).
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Live Collection Tubes Dashboard -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5">
+                        <h3 class="font-bold text-slate-900 text-base mb-3 flex items-center justify-between">
+                            <span>מבחנות איסוף וטוהר המיון (<span class="ltr-term text-xs text-slate-500">Purity & Yield</span>)</span>
+                        </h3>
+
+                        <!-- 3 Visual Test Tubes (In RTL grid: col 1 = RIGHT tube, col 2 = CENTER waste, col 3 = LEFT tube) -->
+                        <div class="grid grid-cols-3 gap-3 text-center">
+                            
+                            <!-- Right Tube (collects '-' droplets, pulled by right '+' plate) -->
+                            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 flex flex-col items-center">
+                                <div class="text-xs font-bold text-slate-800 mb-0.5">מבחנה ימנית</div>
+                                <div class="text-[11px] text-slate-500 mb-2">טיפות <span class="ltr-term font-bold text-rose-600">(-)</span></div>
+                                
+                                <!-- Visual Tube -->
+                                <div class="relative w-12 h-24 rounded-b-2xl border-2 border-slate-400 bg-white overflow-hidden shadow-inner flex flex-col justify-end">
+                                    <div id="tube-right-fill" class="w-full bg-purple-500/80 transition-all duration-300" style="height: 0%"></div>
+                                </div>
+                                
+                                <div class="mt-2 font-extrabold text-sm text-slate-900">
+                                    <span id="tube-right-count" class="ltr-term">0</span> תאים
+                                </div>
+                                <div class="text-[11px] font-semibold text-slate-600 mt-0.5">
+                                    טוהר: <span id="tube-right-purity" class="ltr-term text-emerald-700 font-bold">-</span>
+                                </div>
+                                <div id="tube-right-dominant" class="text-[10px] text-slate-500 mt-0.5 truncate max-w-full">ריק</div>
+                            </div>
+
+                            <!-- Center Tube (Waste / Uncharged) -->
+                            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 flex flex-col items-center">
+                                <div class="text-xs font-bold text-slate-800 mb-0.5">מיכל פסולת</div>
+                                <div class="text-[11px] text-slate-500 mb-2">לא טעון / <span class="ltr-term font-bold">Waste</span></div>
+                                
+                                <!-- Visual Tube -->
+                                <div class="relative w-12 h-24 rounded-b-2xl border-2 border-slate-400 bg-white overflow-hidden shadow-inner flex flex-col justify-end">
+                                    <div id="tube-center-fill" class="w-full bg-slate-400/80 transition-all duration-300" style="height: 0%"></div>
+                                </div>
+                                
+                                <div class="mt-2 font-extrabold text-sm text-slate-900">
+                                    <span id="tube-center-count" class="ltr-term">0</span> תאים
+                                </div>
+                                <div class="text-[11px] font-semibold text-slate-600 mt-0.5">
+                                    לא ממוין
+                                </div>
+                                <div id="tube-center-dominant" class="text-[10px] text-slate-500 mt-0.5 truncate max-w-full">ריק</div>
+                            </div>
+
+                            <!-- Left Tube (collects '+' droplets, pulled by left '-' plate) -->
+                            <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 flex flex-col items-center">
+                                <div class="text-xs font-bold text-slate-800 mb-0.5">מבחנה שמאלית</div>
+                                <div class="text-[11px] text-slate-500 mb-2">טיפות <span class="ltr-term font-bold text-blue-600">(+)</span></div>
+                                
+                                <!-- Visual Tube -->
+                                <div class="relative w-12 h-24 rounded-b-2xl border-2 border-slate-400 bg-white overflow-hidden shadow-inner flex flex-col justify-end">
+                                    <div id="tube-left-fill" class="w-full bg-emerald-500/80 transition-all duration-300" style="height: 0%"></div>
+                                </div>
+                                
+                                <div class="mt-2 font-extrabold text-sm text-slate-900">
+                                    <span id="tube-left-count" class="ltr-term">0</span> תאים
+                                </div>
+                                <div class="text-[11px] font-semibold text-slate-600 mt-0.5">
+                                    טוהר: <span id="tube-left-purity" class="ltr-term text-emerald-700 font-bold">-</span>
+                                </div>
+                                <div id="tube-left-dominant" class="text-[10px] text-slate-500 mt-0.5 truncate max-w-full">ריק</div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500 mt-8">
+        הדמיה לימודית אינטראקטיבית בביוכימיה • <span class="ltr-term">Flow Cytometry</span> (אפיון תאים ומחזור התא) ו-<span class="ltr-term">FACS</span> (מיון תאים מופעל-פלואורסצנציה)
+    </footer>
+
+    <!-- ========================================================================= -->
+    <!-- JAVASCRIPT SIMULATION ENGINE                                              -->
+    <!-- ========================================================================= -->
+    <script>
+        // =========================================================================
+        // 1. TAB NAVIGATION & MATH HELPERS
+        // =========================================================================
+        let activeTab = 'fc';
+
+        function switchMethod(method) {
+            activeTab = method;
+            const panelFc = document.getElementById('panel-fc');
+            const panelFacs = document.getElementById('panel-facs');
+            const btnFc = document.getElementById('tab-btn-fc');
+            const btnFacs = document.getElementById('tab-btn-facs');
+
+            if (method === 'fc') {
+                panelFc.classList.remove('hidden');
+                panelFacs.classList.add('hidden');
+                btnFc.className = "flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold transition-all duration-200 bg-blue-600 text-white shadow-md";
+                btnFc.setAttribute('aria-selected', 'true');
+                btnFacs.className = "flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold transition-all duration-200 text-slate-300 hover:text-white hover:bg-slate-800/70";
+                btnFacs.setAttribute('aria-selected', 'false');
+            } else {
+                panelFc.classList.add('hidden');
+                panelFacs.classList.remove('hidden');
+                btnFacs.className = "flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold transition-all duration-200 bg-emerald-600 text-white shadow-md";
+                btnFacs.setAttribute('aria-selected', 'true');
+                btnFc.className = "flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm sm:text-base font-bold transition-all duration-200 text-slate-300 hover:text-white hover:bg-slate-800/70";
+                btnFc.setAttribute('aria-selected', 'false');
+            }
+            resizeAllCanvases();
+        }
+
+        function clamp(val, min, max) {
+            return Math.max(min, Math.min(max, val));
+        }
+
+        function randn(mean, std) {
+            const u1 = Math.random() || 1e-7;
+            const u2 = Math.random();
+            const z0 = Math.sqrt(-2.0 * Math.log(u1)) * Math.cos(2.0 * Math.PI * u2);
+            return mean + z0 * std;
+        }
+
+        // =========================================================================
+        // 2. SHARED CELL DEFINITIONS, VISUAL LEGEND & FLOW CYTOMETRY STATE
+        // =========================================================================
+        const CELL_POPULATIONS = [
+            {
+                type: 'gray',
+                title: 'שלילי לשני הסמנים',
+                marker: 'eGFP- / mCherry-',
+                quadrant: 'רביע שמאלי-תחתון',
+                appearance: 'עיגול אפור-כחלחל ללא הילה פלואורסצנטית',
+                coreColor: '#64748b',
+                glowColor: null,
+                ringColor: null,
+                badgeBg: 'bg-slate-50 border-slate-200'
+            },
+            {
+                type: 'green',
+                title: 'חיובי ל-eGFP בלבד',
+                marker: 'eGFP+ / mCherry-',
+                quadrant: 'רביע ימני-תחתון',
+                appearance: 'עיגול ירוק עם הילה ירוקה זוהרת',
+                coreColor: '#10b981',
+                glowColor: '#10b981',
+                ringColor: null,
+                badgeBg: 'bg-emerald-50/70 border-emerald-200'
+            },
+            {
+                type: 'purple',
+                title: 'חיובי ל-mCherry בלבד',
+                marker: 'eGFP- / mCherry+',
+                quadrant: 'רביע שמאלי-עליון',
+                appearance: 'עיגול סגול-מג\'נטה עם הילה סגולה זוהרת',
+                coreColor: '#a855f7',
+                glowColor: '#a855f7',
+                ringColor: null,
+                badgeBg: 'bg-purple-50/70 border-purple-200'
+            },
+            {
+                type: 'double',
+                title: 'חיובי כפול (שני הסמנים)',
+                marker: 'eGFP+ / mCherry+',
+                quadrant: 'רביע ימני-עליון',
+                appearance: 'ליבה ורודה-אדומה עם הילה כפולה (ורודה + ירוקה)',
+                coreColor: '#f43f5e',
+                glowColor: '#f43f5e',
+                ringColor: '#10b981',
+                badgeBg: 'bg-rose-50/70 border-rose-200'
+            }
+        ];
+
+        const PI_PHASE_POPULATIONS = [
+            {
+                phase: 'g1',
+                title: 'שלב G1 (לפני הכפלת DNA)',
+                marker: '1x DNA (2n) • עוצמת PI בסיסית',
+                appearance: 'גרעין צבוע ב-PI בעוצמת זוהר חלשה-בינונית',
+                badgeBg: 'bg-amber-50/60 border-amber-200'
+            },
+            {
+                phase: 's',
+                title: 'שלב S (סינתזה והכפלת DNA)',
+                marker: '1x–2x DNA • עוצמת PI בינונית',
+                appearance: 'גרעין בתהליך הכפלה עם זוהר כתום-אדום מתחזק',
+                badgeBg: 'bg-orange-50/70 border-orange-200'
+            },
+            {
+                phase: 'g2m',
+                title: 'שלב G2/M (לאחר הכפלת DNA)',
+                marker: '2x DNA (4n) • עוצמת PI כפולה',
+                appearance: 'תא גדול יותר עם גרעין בוהק פי 2 ב-PI',
+                badgeBg: 'bg-rose-50/80 border-rose-200'
+            }
+        ];
+
+        function isPiModeActive() {
+            if (fcState.chartType === 'histogram') {
+                return fcState.histParam === 'dna';
+            }
+            return fcState.paramX === 'dna' || fcState.paramY === 'dna';
+        }
+
+        // Unified cell renderer used in BOTH Flow Cytometry and FACS canvases (1:1 match with Legend)
+        function drawStyledCell(ctx, x, y, r, type, piPhase = null) {
+            ctx.save();
+            if (piPhase) {
+                // Fixed/permeabilized cell stained with Propidium Iodide (PI) in the nucleus
+                ctx.fillStyle = 'rgba(148, 163, 184, 0.22)';
+                ctx.strokeStyle = '#94a3b8';
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                ctx.arc(x, y, r + 1.2, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                if (piPhase === 'g1') {
+                    // 1x DNA: compact dim orange-red nuclear glow
+                    ctx.fillStyle = 'rgba(249, 115, 22, 0.25)';
+                    ctx.beginPath();
+                    ctx.arc(x, y, r * 0.75, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#ea580c';
+                    ctx.beginPath();
+                    ctx.arc(x, y, r * 0.46, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (piPhase === 's') {
+                    // Intermediate replicating DNA: medium orange-red nuclear glow
+                    ctx.fillStyle = 'rgba(249, 115, 22, 0.38)';
+                    ctx.beginPath();
+                    ctx.arc(x, y, r * 0.9, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#f97316';
+                    ctx.strokeStyle = '#fdba74';
+                    ctx.lineWidth = 0.9;
+                    ctx.beginPath();
+                    ctx.arc(x, y, r * 0.58, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                } else {
+                    // G2/M (2x DNA): intense bright orange-red double-DNA nuclear glow
+                    ctx.fillStyle = 'rgba(239, 68, 68, 0.42)';
+                    ctx.beginPath();
+                    ctx.arc(x, y, r + 3.2, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = '#ef4444';
+                    ctx.strokeStyle = '#fef08a';
+                    ctx.lineWidth = 1.3;
+                    ctx.beginPath();
+                    ctx.arc(x, y, r * 0.72, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                }
+                ctx.restore();
+                return;
+            }
+
+            if (type === 'green') {
+                // Glowing green halo + green core
+                ctx.fillStyle = 'rgba(16, 185, 129, 0.28)';
+                ctx.beginPath();
+                ctx.arc(x, y, r + 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#10b981';
+                ctx.strokeStyle = '#a7f3d0';
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                ctx.arc(x, y, r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            } else if (type === 'purple') {
+                // Glowing purple-magenta halo + purple core
+                ctx.fillStyle = 'rgba(168, 85, 247, 0.30)';
+                ctx.beginPath();
+                ctx.arc(x, y, r + 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = '#a855f7';
+                ctx.strokeStyle = '#e9d5ff';
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                ctx.arc(x, y, r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            } else if (type === 'double') {
+                // Dual halo: outer green ring + inner pink-magenta glow + rose-red core
+                ctx.fillStyle = 'rgba(244, 63, 94, 0.26)';
+                ctx.beginPath();
+                ctx.arc(x, y, r + 4.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = '#10b981';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(x, y, r + 3.5, 0, Math.PI * 2);
+                ctx.stroke();
+
+                ctx.fillStyle = '#f43f5e';
+                ctx.strokeStyle = '#fecdd3';
+                ctx.lineWidth = 1.2;
+                ctx.beginPath();
+                ctx.arc(x, y, r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            } else {
+                // Unstained / Double negative: slate-blue circle with NO fluorescent halo
+                ctx.fillStyle = '#64748b';
+                ctx.strokeStyle = '#cbd5e1';
+                ctx.lineWidth = 1.1;
+                ctx.beginPath();
+                ctx.arc(x, y, r, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        // Render synchronized HTML visual legends for both Flow Cytometry and FACS tabs
+        function renderVisualLegends() {
+            const standardCardsHtml = CELL_POPULATIONS.map(pop => {
+                let svgIcon = '';
+                if (pop.type === 'green') {
+                    svgIcon = `
+                        <svg class="w-8 h-8 shrink-0" viewBox="0 0 32 32">
+                            <circle cx="16" cy="16" r="12" fill="rgba(16, 185, 129, 0.28)"/>
+                            <circle cx="16" cy="16" r="7.5" fill="#10b981" stroke="#a7f3d0" stroke-width="1.3"/>
+                        </svg>`;
+                } else if (pop.type === 'purple') {
+                    svgIcon = `
+                        <svg class="w-8 h-8 shrink-0" viewBox="0 0 32 32">
+                            <circle cx="16" cy="16" r="12" fill="rgba(168, 85, 247, 0.30)"/>
+                            <circle cx="16" cy="16" r="7.5" fill="#a855f7" stroke="#e9d5ff" stroke-width="1.3"/>
+                        </svg>`;
+                } else if (pop.type === 'double') {
+                    svgIcon = `
+                        <svg class="w-8 h-8 shrink-0" viewBox="0 0 32 32">
+                            <circle cx="16" cy="16" r="13" fill="rgba(244, 63, 94, 0.25)"/>
+                            <circle cx="16" cy="16" r="11.5" fill="none" stroke="#10b981" stroke-width="2"/>
+                            <circle cx="16" cy="16" r="7.5" fill="#f43f5e" stroke="#fecdd3" stroke-width="1.3"/>
+                        </svg>`;
+                } else {
+                    svgIcon = `
+                        <svg class="w-8 h-8 shrink-0" viewBox="0 0 32 32">
+                            <circle cx="16" cy="16" r="7.5" fill="#64748b" stroke="#cbd5e1" stroke-width="1.3"/>
+                        </svg>`;
+                }
+
+                return `
+                    <div class="flex items-center gap-2.5 p-2 rounded-xl border ${pop.badgeBg}">
+                        ${svgIcon}
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-slate-900 truncate">${pop.title}</div>
+                            <div class="ltr-term text-[10px] font-semibold text-slate-600">${pop.marker}</div>
+                            <div class="text-[10px] text-slate-500 truncate">${pop.appearance}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Always keep FACS tab legend showing the 4 live sorting populations
+            const facsLegendEl = document.getElementById('facs-legend-grid');
+            if (facsLegendEl) facsLegendEl.innerHTML = standardCardsHtml;
+
+            // Update Flow Cytometry legend dynamically based on whether PI / DNA is selected
+            const fcLegendEl = document.getElementById('fc-legend-grid');
+            const fcTitleEl = document.getElementById('fc-legend-title');
+            const fcSubEl = document.getElementById('fc-legend-subtitle');
+            if (!fcLegendEl) return;
+
+            if (isPiModeActive()) {
+                if (fcTitleEl) {
+                    fcTitleEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-orange-500"></span> מקרא צביעת גרעין ב-<span class="ltr-term">PI</span> (תאים מקובעים):`;
+                }
+                if (fcSubEl) {
+                    fcSubEl.textContent = 'עוצמת הזוהר בגרעין פרופורציונלית לכמות ה-DNA';
+                }
+                const piCardsHtml = PI_PHASE_POPULATIONS.map(item => {
+                    let svgIcon = '';
+                    if (item.phase === 'g1') {
+                        svgIcon = `
+                            <svg class="w-8 h-8 shrink-0" viewBox="0 0 32 32">
+                                <circle cx="16" cy="16" r="9.5" fill="rgba(148, 163, 184, 0.25)" stroke="#94a3b8" stroke-width="1.3"/>
+                                <circle cx="16" cy="16" r="4.2" fill="#ea580c"/>
+                            </svg>`;
+                    } else if (item.phase === 's') {
+                        svgIcon = `
+                            <svg class="w-8 h-8 shrink-0" viewBox="0 0 32 32">
+                                <circle cx="16" cy="16" r="10.2" fill="rgba(148, 163, 184, 0.25)" stroke="#94a3b8" stroke-width="1.3"/>
+                                <circle cx="16" cy="16" r="8" fill="rgba(249, 115, 22, 0.35)"/>
+                                <circle cx="16" cy="16" r="5.5" fill="#f97316" stroke="#fdba74" stroke-width="1"/>
+                            </svg>`;
+                    } else {
+                        svgIcon = `
+                            <svg class="w-8 h-8 shrink-0" viewBox="0 0 32 32">
+                                <circle cx="16" cy="16" r="13.5" fill="rgba(239, 68, 68, 0.35)"/>
+                                <circle cx="16" cy="16" r="11" fill="rgba(148, 163, 184, 0.25)" stroke="#94a3b8" stroke-width="1.3"/>
+                                <circle cx="16" cy="16" r="7.5" fill="#ef4444" stroke="#fef08a" stroke-width="1.4"/>
+                            </svg>`;
+                    }
+                    return `
+                        <div class="flex items-center gap-2.5 p-2 rounded-xl border ${item.badgeBg}">
+                            ${svgIcon}
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold text-slate-900 truncate">${item.title}</div>
+                                <div class="ltr-term text-[10px] font-semibold text-orange-800">${item.marker}</div>
+                                <div class="text-[10px] text-slate-600 truncate">${item.appearance}</div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                fcLegendEl.innerHTML = piCardsHtml + `
+                    <div class="flex items-center p-2 rounded-xl border border-slate-200 bg-slate-50 text-[11px] text-slate-600 leading-snug">
+                        <span><strong>הערה מעבדתית:</strong> לצביעת <span class="ltr-term font-semibold">PI</span> מקבעים ומחוררים את התאים כדי שהצבען ייכנס לגרעין וייקשר ל-<span class="ltr-term">DNA</span> (ללא צבעי <span class="ltr-term">eGFP/mCherry</span>).</span>
+                    </div>
+                `;
+            } else {
+                if (fcTitleEl) {
+                    fcTitleEl.innerHTML = `<span class="w-2 h-2 rounded-full bg-blue-600"></span> מקרא סוגי תאים בדגימה (כל 4 האוכלוסיות):`;
+                }
+                if (fcSubEl) {
+                    fcSubEl.textContent = 'תואם לצבעים בגרף ובצינור';
+                }
+                fcLegendEl.innerHTML = standardCardsHtml;
+            }
+        }
+
+        // Parameter metadata for dynamic Dot Plot & Histogram selection
+        const PARAMETERS = {
+            fsc: {
+                key: 'fsc',
+                short: 'FSC',
+                axisLabel: 'Forward Light Scatter (FSC - גודל התא)',
+                min: 0,
+                max: 1000,
+                ticks: [0, 200, 400, 600, 800, 1000],
+                threshold: 500,
+                color: '#0284c7'
+            },
+            ssc: {
+                key: 'ssc',
+                short: 'SSC',
+                axisLabel: 'Side Light Scatter (SSC - מורכבות פנימית)',
+                min: 0,
+                max: 1000,
+                ticks: [0, 200, 400, 600, 800, 1000],
+                threshold: 450,
+                color: '#d97706'
+            },
+            egfp: {
+                key: 'egfp',
+                short: 'eGFP',
+                axisLabel: 'eGFP Fluorescence Intensity',
+                min: 0,
+                max: 1000,
+                ticks: [0, 200, 400, 600, 800, 1000],
+                threshold: 500,
+                color: '#10b981'
+            },
+            mcherry: {
+                key: 'mcherry',
+                short: 'mCherry',
+                axisLabel: 'mCherry Fluorescence Intensity',
+                min: 0,
+                max: 1000,
+                ticks: [0, 200, 400, 600, 800, 1000],
+                threshold: 480,
+                color: '#a855f7'
+            },
+            dna: {
+                key: 'dna',
+                short: 'PI / DNA',
+                axisLabel: 'Relative DNA Content (PI Fluorescence)',
+                min: 0,
+                max: 2.5,
+                ticks: [0, 0.5, 1.0, 1.5, 2.0, 2.5],
+                threshold: 1.5,
+                color: '#ea580c'
+            }
+        };
+
+        // Flow Cytometry Simulation State
+        const fcState = {
+            playing: true,
+            speed: 1.2,
+            highlight: 'all',
+            chartType: 'dot', // 'dot' | 'histogram'
+            paramX: 'fsc',
+            paramY: 'ssc',
+            histParam: 'egfp',
+            showGate: true,
+            showQuadrants: false,
+            histMarkerMin: 0.45,
+            histMarkerMax: 0.90,
+            cellCycleCondition: 'normal', // 'normal' | 'g1_arrest' | 'g2m_block'
+            cells: [],
+            scannedData: [],
+            totalScanned: 0,
+            spawnTimer: 0,
+            laserFlash: 0,
+            lastColor: '#10b981',
+            gate: {
+                cx: 0.68,
+                cy: 0.56,
+                rx: 0.20,
+                ry: 0.18,
+                dragging: false
+            }
+        };
+
+        function createVirtualCell(yStart) {
+            const types = ['gray', 'green', 'purple', 'double'];
+            const cellType = types[Math.floor(Math.random() * types.length)];
+
+            let fsc, ssc, egfp, mcherry, color, radius, granular;
+
+            if (cellType === 'gray') {
+                // Smaller, smoother lymphocytes / double-negative cells
+                fsc = clamp(randn(265, 65), 70, 520);
+                ssc = clamp(randn(255, 60), 60, 460);
+                egfp = clamp(randn(220, 45), 40, 420);
+                mcherry = clamp(randn(200, 45), 40, 420);
+                color = '#64748b';
+                radius = 7.2;
+                granular = false;
+            } else if (cellType === 'green') {
+                // eGFP+ / mCherry-
+                fsc = clamp(randn(620, 85), 350, 920);
+                ssc = clamp(randn(480, 75), 250, 780);
+                egfp = clamp(randn(760, 65), 550, 960);
+                mcherry = clamp(randn(210, 45), 40, 420);
+                color = '#10b981';
+                radius = 8.8;
+                granular = true;
+            } else if (cellType === 'purple') {
+                // eGFP- / mCherry+
+                fsc = clamp(randn(580, 85), 320, 900);
+                ssc = clamp(randn(520, 80), 280, 820);
+                egfp = clamp(randn(230, 45), 40, 420);
+                mcherry = clamp(randn(740, 65), 540, 960);
+                color = '#a855f7';
+                radius = 8.6;
+                granular = true;
+            } else {
+                // Double positive: eGFP+ / mCherry+ (largest, highest complexity)
+                fsc = clamp(randn(740, 80), 480, 960);
+                ssc = clamp(randn(610, 80), 360, 880);
+                egfp = clamp(randn(790, 65), 560, 970);
+                mcherry = clamp(randn(770, 65), 550, 970);
+                color = '#f43f5e';
+                radius = 9.8;
+                granular = true;
+            }
+
+            // DNA content (PI staining) based on selected cell cycle condition
+            const ccR = Math.random();
+            let dna;
+            if (fcState.cellCycleCondition === 'normal') {
+                if (ccR < 0.56) dna = randn(1.0, 0.055);
+                else if (ccR < 0.78) dna = 1.12 + Math.random() * 0.76;
+                else dna = randn(2.0, 0.065);
+            } else if (fcState.cellCycleCondition === 'g1_arrest') {
+                if (ccR < 0.85) dna = randn(1.0, 0.055);
+                else if (ccR < 0.93) dna = 1.12 + Math.random() * 0.76;
+                else dna = randn(2.0, 0.065);
+            } else {
+                if (ccR < 0.22) dna = randn(1.0, 0.055);
+                else if (ccR < 0.36) dna = 1.12 + Math.random() * 0.76;
+                else dna = randn(2.0, 0.065);
+            }
+
+            dna = clamp(dna, 0.7, 2.35);
+            const ccPhase = dna < 1.22 ? 'g1' : (dna < 1.78 ? 's' : 'g2m');
+
+            // Slight biological coupling: cells with replicated DNA (G2/M) are slightly larger
+            if (dna > 1.55) {
+                fsc = clamp(fsc + 55, 60, 980);
+            }
+
+            return {
+                xOffset: (Math.random() - 0.5) * 36,
+                y: yStart,
+                cellType,
+                ccPhase,
+                fsc,
+                ssc,
+                egfp,
+                mcherry,
+                dna,
+                color,
+                radius,
+                granular,
+                scanned: false
+            };
+        }
+
+        function seedInitialFcData() {
+            fcState.scannedData = [];
+            for (let i = 0; i < 160; i++) {
+                const c = createVirtualCell(200);
+                c.scanned = true;
+                fcState.scannedData.push(c);
+            }
+            fcState.totalScanned = fcState.scannedData.length;
+            const counterEl = document.getElementById('fc-cell-counter');
+            if (counterEl) counterEl.textContent = fcState.totalScanned.toLocaleString();
+        }
+
+        function toggleFcPlay() {
+            fcState.playing = !fcState.playing;
+            document.getElementById('fc-play-icon').textContent = fcState.playing ? '⏸' : '▶';
+            document.getElementById('fc-play-text').textContent = fcState.playing ? 'השהה' : 'המשך';
+        }
+
+        function resetFcSimulation() {
+            fcState.cells = [];
+            fcState.scannedData = [];
+            fcState.totalScanned = 0;
+            const counterEl = document.getElementById('fc-cell-counter');
+            if (counterEl) counterEl.textContent = '0';
+        }
+
+        function updateFcSpeed(val) {
+            fcState.speed = parseFloat(val);
+            document.getElementById('fc-speed-val').textContent = fcState.speed.toFixed(1) + 'x';
+        }
+
+        function highlightFcDetector(mode) {
+            fcState.highlight = mode;
+            document.querySelectorAll('.fc-hl-btn').forEach(btn => {
+                if (btn.getAttribute('data-hl') === mode) {
+                    btn.className = 'fc-hl-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-blue-600 text-white shadow-2xs transition';
+                } else {
+                    btn.className = 'fc-hl-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 transition';
+                }
+            });
+            renderMicroDiagram();
+        }
+
+        // Micro-diagrams modeled directly on Slides 18 & 19
+        function renderMicroDiagram() {
+            const box = document.getElementById('fc-micro-diagram');
+            if (fcState.highlight === 'fsc') {
+                box.innerHTML = `
+                    <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+                        <div class="text-xs text-slate-700 space-y-1">
+                            <div class="font-bold text-blue-800 text-sm"><span class="ltr-term">FSC</span> — Forward Scatter (גודל התא)</div>
+                            <p>אור המתפזר בזווית קטנה קדימה (בציר הלייזר). ככל שהתא גדול יותר, כך עוצמת ה-<span class="ltr-term font-semibold">FSC</span> גבוהה יותר.</p>
+                        </div>
+                        <div class="flex items-center gap-3 bg-slate-50 px-4 py-2 rounded-lg border border-slate-200 shrink-0" dir="ltr">
+                            <div class="flex flex-col items-center">
+                                <div class="w-7 h-7 rounded-full bg-indigo-200 border-2 border-indigo-400 flex items-center justify-center">
+                                    <div class="w-3.5 h-3.5 rounded-full bg-indigo-400"></div>
+                                </div>
+                                <span class="text-[10px] text-slate-500 mt-1">Small</span>
+                            </div>
+                            <span class="text-slate-400 font-bold">→</span>
+                            <div class="flex flex-col items-center">
+                                <div class="w-12 h-12 rounded-full bg-cyan-200 border-2 border-cyan-500 flex items-center justify-center">
+                                    <div class="w-7 h-7 rounded-full bg-cyan-500/60"></div>
+                                </div>
+                                <span class="text-[10px] text-slate-500 mt-1">Large (High FSC)</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else if (fcState.highlight === 'ssc') {
+                box.innerHTML = `
+                    <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+                        <div class="text-xs text-slate-700 space-y-1">
+                            <div class="font-bold text-amber-800 text-sm"><span class="ltr-term">SSC</span> — Side Scatter (מורכבות פנימית)</div>
+                            <p>אור הנשבר בזווית של 90° עקב גרנולות, גרעין או אברונים. תא חלק ייתן <span class="ltr-term">SSC</span> נמוך, ותא גרנולרי ייתן <span class="ltr-term">SSC</span> גבוה.</p>
+                        </div>
+                        <div class="flex items-center gap-3 bg-slate-50 px-4 py-2 rounded-lg border border-slate-200 shrink-0" dir="ltr">
+                            <div class="flex flex-col items-center">
+                                <div class="w-9 h-9 rounded-full bg-rose-500 border-2 border-rose-700 flex items-center justify-center">
+                                    <div class="w-4 h-4 rounded-full bg-rose-700/50"></div>
+                                </div>
+                                <span class="text-[10px] text-slate-500 mt-1">Smooth</span>
+                            </div>
+                            <span class="text-slate-400 font-bold">→</span>
+                            <div class="flex flex-col items-center">
+                                <div class="w-10 h-10 rounded-full bg-pink-200 border-2 border-pink-500 relative flex items-center justify-center">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-purple-700 absolute top-1.5 left-2"></span>
+                                    <span class="w-2 h-2 rounded-full bg-purple-700 absolute bottom-2 right-2"></span>
+                                    <span class="w-1.5 h-1.5 rounded-full bg-purple-700 absolute top-2 right-2.5"></span>
+                                    <span class="w-3 h-2 rounded-full bg-purple-600/70"></span>
+                                </div>
+                                <span class="text-[10px] text-slate-500 mt-1">Granular (High SSC)</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else if (fcState.highlight === 'fluor') {
+                box.innerHTML = `
+                    <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+                        <div class="text-xs text-slate-700 space-y-1">
+                            <div class="font-bold text-emerald-800 text-sm">זיהוי צבע פלואורסצנטי (<span class="ltr-term">Color Detection</span>)</div>
+                            <p>לייזר כחול (<span class="ltr-term">~488nm</span>) מעורר פלואורופורים שונים הפולטים באורכי גל נפרדים: <span class="ltr-term font-bold text-emerald-600">eGFP (~509nm)</span> לעומת <span class="ltr-term font-bold text-rose-600">RB705 (~705nm)</span>.</p>
+                        </div>
+                        <svg class="w-44 h-16 bg-slate-900 rounded-lg p-1.5 shrink-0" viewBox="0 0 180 60">
+                            <!-- Spectrum bar -->
+                            <defs>
+                                <linearGradient id="specGrad" x1="0" x2="1" y1="0" y2="0">
+                                    <stop offset="0%" stop-color="#3b82f6"/>
+                                    <stop offset="35%" stop-color="#10b981"/>
+                                    <stop offset="65%" stop-color="#eab308"/>
+                                    <stop offset="100%" stop-color="#ef4444"/>
+                                </linearGradient>
+                            </defs>
+                            <rect x="10" y="50" width="160" height="4" fill="url(#specGrad)" rx="2"/>
+                            <!-- Excitation dashed -->
+                            <path d="M 15 48 Q 42 5 65 48" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="3,2"/>
+                            <!-- eGFP emission peak -->
+                            <path d="M 45 48 Q 68 4 95 48 Z" fill="rgba(16, 185, 129, 0.55)" stroke="#10b981" stroke-width="1.5"/>
+                            <text x="68" y="25" fill="#a7f3d0" font-size="8" font-family="Fira Code" text-anchor="middle">eGFP</text>
+                            <!-- RB705 emission peak -->
+                            <path d="M 110 48 Q 138 4 165 48 Z" fill="rgba(244, 63, 94, 0.55)" stroke="#f43f5e" stroke-width="1.5"/>
+                            <text x="138" y="25" fill="#fecdd3" font-size="8" font-family="Fira Code" text-anchor="middle">RB705</text>
+                        </svg>
+                    </div>
+                `;
+            } else {
+                box.innerHTML = `
+                    <div class="flex items-center justify-between gap-3 text-xs text-slate-600">
+                        <div>
+                            <span class="font-bold text-slate-800">מצב תצוגה מלא:</span> קרן הלייזר פוגעת בכל תא העובר בשורה עורפית. האור המפוזר והנפלט מתפצל בו-זמנית לגלאי <span class="ltr-term font-bold text-blue-700">FSC</span>, <span class="ltr-term font-bold text-amber-700">SSC</span> וגלאי הצבעים, והנתונים נשלחים לניתוח סטטיסטי משמאל.
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // =========================================================================
+        // 3. PLOT MODES, PARAMETER SELECTION & INTERACTIVE GATING
+        // =========================================================================
+        function syncPlotSelectorUI() {
+            const btnDot = document.getElementById('chart-type-dot');
+            const btnHist = document.getElementById('chart-type-histogram');
+            const dotBox = document.getElementById('dot-axis-selectors');
+            const histBox = document.getElementById('hist-axis-selector');
+
+            if (fcState.chartType === 'dot') {
+                btnDot.className = "px-3 py-1.5 rounded-lg text-xs font-bold text-center transition bg-blue-600 text-white shadow-xs";
+                btnHist.className = "px-3 py-1.5 rounded-lg text-xs font-bold text-center transition text-slate-700 hover:bg-white/70";
+                dotBox.classList.remove('hidden');
+                dotBox.classList.add('grid');
+                histBox.classList.add('hidden');
+                histBox.classList.remove('grid');
+                document.getElementById('param-x-select').value = fcState.paramX;
+                document.getElementById('param-y-select').value = fcState.paramY;
+            } else {
+                btnHist.className = "px-3 py-1.5 rounded-lg text-xs font-bold text-center transition bg-blue-600 text-white shadow-xs";
+                btnDot.className = "px-3 py-1.5 rounded-lg text-xs font-bold text-center transition text-slate-700 hover:bg-white/70";
+                histBox.classList.remove('hidden');
+                histBox.classList.add('grid');
+                dotBox.classList.add('hidden');
+                dotBox.classList.remove('grid');
+                document.getElementById('param-hist-select').value = fcState.histParam;
+            }
+        }
+
+        function setChartType(type) {
+            fcState.chartType = type;
+            if (type === 'histogram') {
+                fcState.histParam = fcState.paramX;
+            } else {
+                fcState.paramX = fcState.histParam;
+                if (fcState.paramY === fcState.paramX) {
+                    const fallback = { fsc: 'ssc', ssc: 'fsc', egfp: 'mcherry', mcherry: 'egfp', dna: 'fsc' };
+                    fcState.paramY = fallback[fcState.paramX] || 'ssc';
+                }
+                const hasFluor = (fcState.paramX === 'egfp' || fcState.paramX === 'mcherry' || fcState.paramY === 'egfp' || fcState.paramY === 'mcherry');
+                fcState.showQuadrants = hasFluor;
+            }
+            syncPlotSelectorUI();
+            renderVisualLegends();
+            renderPlotControls();
+        }
+
+        function onDotParamChange() {
+            fcState.paramX = document.getElementById('param-x-select').value;
+            fcState.paramY = document.getElementById('param-y-select').value;
+            const hasFluor = (fcState.paramX === 'egfp' || fcState.paramX === 'mcherry' || fcState.paramY === 'egfp' || fcState.paramY === 'mcherry');
+            fcState.showQuadrants = hasFluor;
+            renderVisualLegends();
+            renderPlotControls();
+        }
+
+        function swapDotAxes() {
+            const tmp = fcState.paramX;
+            fcState.paramX = fcState.paramY;
+            fcState.paramY = tmp;
+            const tmpC = fcState.gate.cx;
+            fcState.gate.cx = fcState.gate.cy;
+            fcState.gate.cy = tmpC;
+            syncPlotSelectorUI();
+            renderVisualLegends();
+            renderPlotControls();
+        }
+
+        function onHistParamChange() {
+            fcState.histParam = document.getElementById('param-hist-select').value;
+            renderVisualLegends();
+            renderPlotControls();
+        }
+
+        function applyPlotPreset(preset) {
+            if (preset === 'fsc_ssc') {
+                fcState.chartType = 'dot';
+                fcState.paramX = 'fsc';
+                fcState.paramY = 'ssc';
+                fcState.showGate = true;
+                fcState.showQuadrants = false;
+                fcState.gate.cx = 0.68;
+                fcState.gate.cy = 0.56;
+            } else if (preset === 'two_color') {
+                fcState.chartType = 'dot';
+                fcState.paramX = 'egfp';
+                fcState.paramY = 'mcherry';
+                fcState.showGate = false;
+                fcState.showQuadrants = true;
+            } else if (preset === 'hist_egfp') {
+                fcState.chartType = 'histogram';
+                fcState.histParam = 'egfp';
+            } else if (preset === 'hist_mcherry') {
+                fcState.chartType = 'histogram';
+                fcState.histParam = 'mcherry';
+            } else if (preset === 'cell_cycle') {
+                fcState.chartType = 'histogram';
+                fcState.histParam = 'dna';
+            }
+            syncPlotSelectorUI();
+            renderVisualLegends();
+            renderPlotControls();
+        }
+
+        function togglePlotOverlay(key, checked) {
+            fcState[key] = checked;
+            renderPlotControls();
+        }
+
+        function updateHistMarker(bound, val) {
+            const v = parseFloat(val);
+            if (bound === 'min') {
+                fcState.histMarkerMin = Math.min(v, fcState.histMarkerMax - 0.05);
+            } else {
+                fcState.histMarkerMax = Math.max(v, fcState.histMarkerMin + 0.05);
+            }
+        }
+
+        function setCellCycleCondition(cond) {
+            fcState.cellCycleCondition = cond;
+            // Regenerate scannedData DNA distribution so student sees immediate shift
+            fcState.scannedData.forEach(c => {
+                const ccR = Math.random();
+                if (cond === 'normal') {
+                    if (ccR < 0.56) c.dna = randn(1.0, 0.055);
+                    else if (ccR < 0.78) c.dna = 1.12 + Math.random() * 0.76;
+                    else c.dna = randn(2.0, 0.065);
+                } else if (cond === 'g1_arrest') {
+                    if (ccR < 0.85) c.dna = randn(1.0, 0.055);
+                    else if (ccR < 0.93) c.dna = 1.12 + Math.random() * 0.76;
+                    else c.dna = randn(2.0, 0.065);
+                } else {
+                    if (ccR < 0.22) c.dna = randn(1.0, 0.055);
+                    else if (ccR < 0.36) c.dna = 1.12 + Math.random() * 0.76;
+                    else c.dna = randn(2.0, 0.065);
+                }
+                c.dna = clamp(c.dna, 0.7, 2.35);
+                c.ccPhase = c.dna < 1.22 ? 'g1' : (c.dna < 1.78 ? 's' : 'g2m');
+            });
+            renderPlotControls();
+        }
+
+        function updateGateRadius(val) {
+            const r = parseFloat(val);
+            fcState.gate.rx = r;
+            fcState.gate.ry = r * 0.9;
+        }
+
+        function renderPlotControls() {
+            const container = document.getElementById('plot-controls-area');
+            const c = fcState.cellCycleCondition;
+            const cellCycleBar = `
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/80">
+                    <span class="text-xs font-bold text-slate-700">מצב מחזור התא (<span class="ltr-term">PI</span>):</span>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button onclick="setCellCycleCondition('normal')" class="px-2 py-0.5 rounded-lg text-[11px] font-bold transition ${c==='normal' ? 'bg-emerald-600 text-white' : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'}">
+                            חלוקה תקינה
+                        </button>
+                        <button onclick="setCellCycleCondition('g1_arrest')" class="px-2 py-0.5 rounded-lg text-[11px] font-bold transition ${c==='g1_arrest' ? 'bg-amber-600 text-white' : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'}">
+                            עצירה ב-<span class="ltr-term">G1</span> (<span class="ltr-term">p53/p21</span>)
+                        </button>
+                        <button onclick="setCellCycleCondition('g2m_block')" class="px-2 py-0.5 rounded-lg text-[11px] font-bold transition ${c==='g2m_block' ? 'bg-purple-600 text-white' : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'}">
+                            חסימה ב-<span class="ltr-term">G2/M</span>
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            if (fcState.chartType === 'dot') {
+                const px = PARAMETERS[fcState.paramX];
+                const py = PARAMETERS[fcState.paramY];
+                const hasDna = (fcState.paramX === 'dna' || fcState.paramY === 'dna');
+
+                container.innerHTML = `
+                    <div class="space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="text-xs sm:text-sm font-bold text-slate-800">
+                                <span class="ltr-term text-blue-700">Dot Plot</span>: <span class="ltr-term">${px.short}</span> מול <span class="ltr-term">${py.short}</span>
+                            </div>
+                            <div class="flex items-center gap-3 text-xs">
+                                <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
+                                    <input type="checkbox" ${fcState.showGate ? 'checked' : ''} onchange="togglePlotOverlay('showGate', this.checked)" class="accent-blue-600 rounded">
+                                    <span>תיחום <span class="ltr-term">Gate</span></span>
+                                </label>
+                                <label class="inline-flex items-center gap-1.5 font-semibold text-slate-700 cursor-pointer">
+                                    <input type="checkbox" ${fcState.showQuadrants ? 'checked' : ''} onchange="togglePlotOverlay('showQuadrants', this.checked)" class="accent-indigo-600 rounded">
+                                    <span>רביעים (<span class="ltr-term">Quadrants</span>)</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        ${fcState.showGate ? `
+                            <div class="space-y-1.5 bg-blue-50/80 border border-blue-200 rounded-xl px-3 py-2">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2 flex-1 min-w-[170px] text-xs">
+                                        <span class="text-blue-900 font-semibold whitespace-nowrap">רדיוס <span class="ltr-term">Gate</span> (גררו על הגרף):</span>
+                                        <input type="range" min="0.08" max="0.35" step="0.01" value="${fcState.gate.rx}" oninput="updateGateRadius(this.value)" class="w-full accent-blue-600 cursor-pointer">
+                                    </div>
+                                    <div id="gate-stats-badge" class="bg-white text-blue-900 border border-blue-300 px-2.5 py-0.5 rounded-lg text-xs font-bold whitespace-nowrap">
+                                        בתוך ה-Gate: 0%
+                                    </div>
+                                </div>
+                                <p class="text-[11px] text-blue-900/85 leading-snug">
+                                    <strong>למה משמש ה-<span class="ltr-term">Gate</span>?</strong> גרירת האליפסה מאפשרת לתחום רק את אוכלוסיית התאים הרצויה (למשל הפרדת תאים שלמים משברי תאים ב-<span class="ltr-term">FSC/SSC</span>) ולמדוד את חלקה היחסי בדגימה.
+                                </p>
+                            </div>
+                        ` : ''}
+
+                        ${fcState.showQuadrants ? `
+                            <div id="quadrant-stats-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs">
+                                <!-- Dynamically updated on each frame -->
+                            </div>
+                        ` : ''}
+
+                        ${!fcState.showGate && !fcState.showQuadrants ? `
+                            <p class="text-xs text-slate-600">
+                                כל נקודה בגרף הפיזור מייצגת תא בודד שנמדד בזמן אמת. סמנו למעלה <strong>תיחום <span class="ltr-term">Gate</span></strong> או <strong>רביעים</strong> כדי לכמת אוכלוסיות נבחרות.
+                            </p>
+                        ` : ''}
+
+                        ${hasDna ? cellCycleBar : ''}
+                    </div>
+                `;
+            } else {
+                const hp = PARAMETERS[fcState.histParam];
+                const isFluor = (hp.key === 'egfp' || hp.key === 'mcherry');
+                const isDna = (hp.key === 'dna');
+
+                container.innerHTML = `
+                    <div class="space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="text-xs sm:text-sm font-bold text-slate-800">
+                                <span class="ltr-term text-indigo-700">Histogram</span>: התפלגות <span class="ltr-term">${hp.short}</span> (<span class="ltr-term">Count</span> מול עוצמה)
+                            </div>
+                            <div id="hist-stats-badge" class="bg-indigo-100 text-indigo-950 border border-indigo-300 px-2.5 py-1 rounded-lg text-xs font-bold">
+                                טוען נתונים...
+                            </div>
+                        </div>
+
+                        ${isFluor ? `
+                            <p class="text-xs text-slate-600 leading-relaxed">
+                                בדומה לשקף 21, ההיסטוגרמה מציגה שתי עקומות: <strong>אוכלוסייה שלילית (<span class="ltr-term">${hp.short}-</span>, באדום)</strong> בעוצמת פלואורסצנציה נמוכה משמאל, ו<strong>אוכלוסייה חיובית (<span class="ltr-term">${hp.short}+</span>)</strong> המוסטת ימינה לעוצמות גבוהות מעבר לקו הסף.
+                            </p>
+                        ` : isDna ? `
+                            <p class="text-xs text-slate-600 leading-relaxed">
+                                הצבען <span class="ltr-term font-semibold">PI</span> נקשר ל-<span class="ltr-term">DNA</span> ביחס ישר לכמותו: שיא <span class="ltr-term font-bold">G1</span> בערך <span class="ltr-term font-bold">1</span> (2n), שלב <span class="ltr-term font-bold">S</span> בין 1 ל-2, ושיא <span class="ltr-term font-bold">G2/M</span> בערך <span class="ltr-term font-bold">2</span> (4n).
+                            </p>
+                            ${cellCycleBar}
+                        ` : `
+                            <div class="flex flex-wrap items-center gap-3 bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs">
+                                <span class="font-bold text-slate-700 whitespace-nowrap">טווח סימון (<span class="ltr-term">M1 Gate</span>):</span>
+                                <div class="flex items-center gap-2 flex-1 min-w-[160px]">
+                                    <span class="text-slate-500">מינ׳:</span>
+                                    <input type="range" min="0" max="0.95" step="0.05" value="${fcState.histMarkerMin}" oninput="updateHistMarker('min', this.value)" class="w-full accent-indigo-600 cursor-pointer">
+                                    <span class="text-slate-500">מקס׳:</span>
+                                    <input type="range" min="0.05" max="1" step="0.05" value="${fcState.histMarkerMax}" oninput="updateHistMarker('max', this.value)" class="w-full accent-indigo-600 cursor-pointer">
+                                </div>
+                            </div>
+                        `}
+                    </div>
+                `;
+            }
+        }
+
+        // Interactive dragging of the Gate circle on Plot Canvas (normalized 0..1 coordinates)
+        const plotCanvas = document.getElementById('plot-canvas');
+        function getPlotCoordsFromEvent(e) {
+            const rect = plotCanvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            const px = clientX - rect.left;
+            const py = clientY - rect.top;
+            
+            const padL = 54, padR = 24, padT = 24, padB = 46;
+            const plotW = rect.width - padL - padR;
+            const plotH = rect.height - padT - padB;
+            
+            const normX = (px - padL) / plotW;
+            const normY = (rect.height - padB - py) / plotH;
+            return { normX, normY };
+        }
+
+        plotCanvas.addEventListener('mousedown', (e) => {
+            if (fcState.chartType !== 'dot' || !fcState.showGate) return;
+            const { normX, normY } = getPlotCoordsFromEvent(e);
+            const dx = (normX - fcState.gate.cx) / fcState.gate.rx;
+            const dy = (normY - fcState.gate.cy) / fcState.gate.ry;
+            if (dx * dx + dy * dy <= 1.35) {
+                fcState.gate.dragging = true;
+            }
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!fcState.gate.dragging) return;
+            const { normX, normY } = getPlotCoordsFromEvent(e);
+            fcState.gate.cx = clamp(normX, 0.1, 0.9);
+            fcState.gate.cy = clamp(normY, 0.1, 0.9);
+        });
+
+        window.addEventListener('mouseup', () => {
+            fcState.gate.dragging = false;
+        });
+
+        plotCanvas.addEventListener('touchstart', (e) => {
+            if (fcState.chartType !== 'dot' || !fcState.showGate) return;
+            const { normX, normY } = getPlotCoordsFromEvent(e);
+            const dx = (normX - fcState.gate.cx) / fcState.gate.rx;
+            const dy = (normY - fcState.gate.cy) / fcState.gate.ry;
+            if (dx * dx + dy * dy <= 1.55) {
+                fcState.gate.dragging = true;
+            }
+        }, { passive: true });
+
+        window.addEventListener('touchmove', (e) => {
+            if (!fcState.gate.dragging) return;
+            const { normX, normY } = getPlotCoordsFromEvent(e);
+            fcState.gate.cx = clamp(normX, 0.1, 0.9);
+            fcState.gate.cy = clamp(normY, 0.1, 0.9);
+        }, { passive: true });
+
+        window.addEventListener('touchend', () => {
+            fcState.gate.dragging = false;
+        });
+
+        // =========================================================================
+        // 4. PANEL 2: FACS (CELL SORTING) STATE & LOGIC
+        // =========================================================================
+        const facsState = {
+            playing: true,
+            speed: 1.2,
+            voltage: 3.5, // 0 to 5 kV
+            targetLeft: 'green',   // Gets '+' charge, pulled to left '-' plate
+            targetRight: 'purple', // Gets '-' charge, pulled to right '+' plate
+            reservoirCells: [],
+            streamCells: [],
+            droplets: [],
+            spawnTimer: 0,
+            laserFlash: 0,
+            laserFlashColor: '#10b981',
+            tubes: {
+                left: { green: 0, purple: 0, double: 0, gray: 0 },   // Collects '+' droplets
+                center: { green: 0, purple: 0, double: 0, gray: 0 }, // Waste
+                right: { green: 0, purple: 0, double: 0, gray: 0 }   // Collects '-' droplets
+            }
+        };
+
+        function initFacsReservoir() {
+            facsState.reservoirCells = [];
+            const types = ['green', 'purple', 'double', 'gray'];
+            for (let i = 0; i < 24; i++) {
+                const type = types[i % 4];
+                facsState.reservoirCells.push({
+                    type,
+                    rx: (Math.random() - 0.5) * 66,
+                    ry: Math.random() * 85,
+                    phase: Math.random() * Math.PI * 2
+                });
+            }
+        }
+
+        function toggleFacsPlay() {
+            facsState.playing = !facsState.playing;
+            document.getElementById('facs-play-icon').textContent = facsState.playing ? '⏸' : '▶';
+            document.getElementById('facs-play-text').textContent = facsState.playing ? 'השהה' : 'המשך';
+        }
+
+        function updateFacsSpeed(val) {
+            facsState.speed = parseFloat(val);
+            document.getElementById('facs-speed-val').textContent = facsState.speed.toFixed(1) + 'x';
+        }
+
+        function updateFacsTargets() {
+            facsState.targetLeft = document.getElementById('facs-target-left').value;
+            facsState.targetRight = document.getElementById('facs-target-right').value;
+        }
+
+        function getDropletChargeForType(type) {
+            if (type === facsState.targetLeft && type === facsState.targetRight) {
+                return '+'; // Left takes priority if user picks same population for both
+            }
+            if (type === facsState.targetLeft) return '+';
+            if (type === facsState.targetRight) return '-';
+            return '0';
+        }
+
+        function updateFacsVoltage(val) {
+            facsState.voltage = parseFloat(val);
+            document.getElementById('facs-voltage-val').textContent = facsState.voltage.toFixed(1) + ' kV';
+            const hint = document.getElementById('facs-voltage-hint');
+            if (facsState.voltage === 0) {
+                hint.innerHTML = `<span class="text-rose-600 font-bold">שים לב:</span> במתח <span class="ltr-term">0 kV</span> אין שדה חשמלי, ולכן כל הטיפות (גם הטעונות!) נופלות ישר למיכל הפסולת.`;
+            } else if (facsState.voltage < 2.8) {
+                hint.innerHTML = `<span class="text-amber-600 font-bold">מתח נמוך מדי:</span> זווית ההטיה חלשה ונוצרת זליגה בין המבחנות המורידה את אחוז הטוהר (<span class="ltr-term">Purity</span>).`;
+            } else {
+                hint.innerHTML = `מתח תקין (<span class="ltr-term">${facsState.voltage.toFixed(1)} kV</span>): טיפות טעונות מוסטות במדויק למבחנות היעד ומתקבל טוהר גבוה (<span class="ltr-term">~100% Purity</span>).`;
+            }
+        }
+
+        function resetFacsSimulation() {
+            facsState.streamCells = [];
+            facsState.droplets = [];
+            facsState.tubes = {
+                left: { green: 0, purple: 0, double: 0, gray: 0 },
+                center: { green: 0, purple: 0, double: 0, gray: 0 },
+                right: { green: 0, purple: 0, double: 0, gray: 0 }
+            };
+            updateTubesDashboard();
+        }
+
+        function updateTubesDashboard() {
+            const sides = ['right', 'center', 'left'];
+            const typeNames = {
+                green: 'eGFP+ בלבד',
+                purple: 'mCherry+ בלבד',
+                double: 'eGFP+/mCherry+',
+                gray: 'שלילי (-/-)'
+            };
+            const typeColors = {
+                green: 'bg-emerald-500/85',
+                purple: 'bg-purple-500/85',
+                double: 'bg-rose-500/85',
+                gray: 'bg-slate-400/85'
+            };
+
+            sides.forEach(side => {
+                const counts = facsState.tubes[side];
+                const total = counts.green + counts.purple + counts.double + counts.gray;
+                document.getElementById(`tube-${side}-count`).textContent = total;
+                
+                const fillPct = Math.min(100, (total / 45) * 100);
+                const fillEl = document.getElementById(`tube-${side}-fill`);
+                fillEl.style.height = fillPct + '%';
+
+                if (total === 0) {
+                    if (side !== 'center') {
+                        document.getElementById(`tube-${side}-purity`).textContent = '-';
+                    }
+                    document.getElementById(`tube-${side}-dominant`).textContent = 'ריק';
+                    return;
+                }
+
+                // Determine dominant cell population in tube
+                let maxType = 'green';
+                ['purple', 'double', 'gray'].forEach(t => {
+                    if (counts[t] > counts[maxType]) maxType = t;
+                });
+
+                fillEl.className = `w-full transition-all duration-300 ${typeColors[maxType]}`;
+                document.getElementById(`tube-${side}-dominant`).textContent = `רוב: ${typeNames[maxType]}`;
+
+                if (side !== 'center') {
+                    const targetType = side === 'left' ? facsState.targetLeft : facsState.targetRight;
+                    const targetCount = targetType !== 'none' ? counts[targetType] : counts[maxType];
+                    const purity = Math.round((targetCount / total) * 100);
+                    const purityEl = document.getElementById(`tube-${side}-purity`);
+                    purityEl.textContent = purity + '%';
+                    purityEl.className = purity >= 90 ? 'ltr-term text-emerald-700 font-bold' : 'ltr-term text-amber-600 font-bold';
+                }
+            });
+        }
+
+        // =========================================================================
+        // 5. CANVAS RENDERING LOOPS (60 FPS, RESPONSIVE DPI)
+        // =========================================================================
+        const fcCanvas = document.getElementById('fc-canvas');
+        const fcCtx = fcCanvas.getContext('2d');
+        const plotCtx = plotCanvas.getContext('2d');
+        const facsCanvas = document.getElementById('facs-canvas');
+        const facsCtx = facsCanvas.getContext('2d');
+
+        function resizeCanvas(canvas) {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) return;
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            const ctx = canvas.getContext('2d');
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function resizeAllCanvases() {
+            resizeCanvas(fcCanvas);
+            resizeCanvas(plotCanvas);
+            resizeCanvas(facsCanvas);
+        }
+
+        window.addEventListener('resize', resizeAllCanvases);
+
+        // --- Render Panel 1: Flow Cytometer Apparatus Canvas ---
+        function drawFlowCytometer(dt) {
+            const rect = fcCanvas.parentElement.getBoundingClientRect();
+            const W = rect.width;
+            const H = rect.height;
+            if (W === 0 || H === 0) return;
+
+            fcCtx.clearRect(0, 0, W, H);
+
+            // Background subtle grid
+            fcCtx.strokeStyle = 'rgba(30, 41, 59, 0.5)';
+            fcCtx.lineWidth = 1;
+            for (let x = 0; x < W; x += 28) {
+                fcCtx.beginPath(); fcCtx.moveTo(x, 0); fcCtx.lineTo(x, H); fcCtx.stroke();
+            }
+            for (let y = 0; y < H; y += 28) {
+                fcCtx.beginPath(); fcCtx.moveTo(0, y); fcCtx.lineTo(W, y); fcCtx.stroke();
+            }
+
+            // Geometry layout (modeled on Slide 20)
+            const streamX = W * 0.28;
+            const funnelTopY = 38;
+            const funnelNeckY = 95;
+            const laserY = H * 0.52;
+            const wasteY = H - 26;
+
+            // Update simulation physics
+            if (fcState.playing) {
+                fcState.spawnTimer += dt * fcState.speed;
+                if (fcState.spawnTimer > 0.55) {
+                    fcState.spawnTimer = 0;
+                    fcState.cells.push(createVirtualCell(funnelTopY - 10));
+                }
+
+                for (let i = fcState.cells.length - 1; i >= 0; i--) {
+                    const c = fcState.cells[i];
+                    c.y += 115 * dt * fcState.speed;
+
+                    // Hydrodynamic focusing inside the funnel
+                    if (c.y > funnelTopY && c.y < funnelNeckY) {
+                        const progress = (c.y - funnelTopY) / (funnelNeckY - funnelTopY);
+                        c.xOffset *= (1 - progress * 0.12);
+                    } else if (c.y >= funnelNeckY) {
+                        c.xOffset *= 0.85;
+                    }
+
+                    // Laser interrogation trigger
+                    if (!c.scanned && c.y >= laserY) {
+                        c.scanned = true;
+                        fcState.laserFlash = 1.0;
+                        fcState.lastColor = isPiModeActive() ? '#f97316' : c.color;
+                        fcState.scannedData.push(c);
+                        if (fcState.scannedData.length > 700) {
+                            fcState.scannedData.shift();
+                        }
+                        fcState.totalScanned++;
+                        const counterEl = document.getElementById('fc-cell-counter');
+                        if (counterEl) counterEl.textContent = fcState.totalScanned.toLocaleString();
+                    }
+
+                    // Remove cell after passing waste exit
+                    if (c.y > wasteY + 15) {
+                        fcState.cells.splice(i, 1);
+                    }
+                }
+            }
+
+            if (fcState.laserFlash > 0) {
+                fcState.laserFlash = Math.max(0, fcState.laserFlash - dt * 3.5);
+            }
+
+            // Draw Sample Funnel & Flow Channel (Modeled on Slide 20)
+            fcCtx.save();
+            fcCtx.strokeStyle = '#64748b';
+            fcCtx.fillStyle = 'rgba(56, 189, 248, 0.10)';
+            fcCtx.lineWidth = 2;
+
+            fcCtx.beginPath();
+            fcCtx.moveTo(streamX - 42, funnelTopY);
+            fcCtx.lineTo(streamX - 14, funnelNeckY);
+            fcCtx.lineTo(streamX - 14, wasteY);
+            fcCtx.lineTo(streamX + 14, wasteY);
+            fcCtx.lineTo(streamX + 14, funnelNeckY);
+            fcCtx.lineTo(streamX + 42, funnelTopY);
+            fcCtx.fill();
+
+            fcCtx.beginPath();
+            fcCtx.moveTo(streamX - 42, funnelTopY);
+            fcCtx.lineTo(streamX - 14, funnelNeckY);
+            fcCtx.lineTo(streamX - 14, wasteY);
+            fcCtx.moveTo(streamX + 42, funnelTopY);
+            fcCtx.lineTo(streamX + 14, funnelNeckY);
+            fcCtx.lineTo(streamX + 14, wasteY);
+            fcCtx.stroke();
+
+            // Central hydrodynamic core line
+            fcCtx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+            fcCtx.setLineDash([4, 4]);
+            fcCtx.beginPath();
+            fcCtx.moveTo(streamX, funnelNeckY);
+            fcCtx.lineTo(streamX, wasteY);
+            fcCtx.stroke();
+            fcCtx.setLineDash([]);
+
+            // Labels: Sample & To Waste
+            fcCtx.fillStyle = '#e2e8f0';
+            fcCtx.font = 'bold 12px "Fira Code", monospace';
+            fcCtx.textAlign = 'center';
+            fcCtx.fillText('Sample', streamX, funnelTopY - 12);
+            fcCtx.fillStyle = '#94a3b8';
+            fcCtx.font = '11px "Fira Code", monospace';
+            fcCtx.fillText('To Waste ↓', streamX, wasteY + 16);
+            fcCtx.restore();
+
+            // Draw Laser Source & Interrogation Beam
+            const laserStartX = 18;
+            fcCtx.fillStyle = '#475569';
+            fcCtx.strokeStyle = '#94a3b8';
+            fcCtx.lineWidth = 1.5;
+            fcCtx.beginPath();
+            fcCtx.roundRect(laserStartX, laserY - 10, 54, 20, 5);
+            fcCtx.fill();
+            fcCtx.stroke();
+
+            fcCtx.fillStyle = '#f8fafc';
+            fcCtx.font = 'bold 10px "Fira Code", monospace';
+            fcCtx.textAlign = 'center';
+            fcCtx.fillText('Laser', laserStartX + 27, laserY + 3);
+
+            // Cyan laser beam hitting stream
+            fcCtx.save();
+            fcCtx.strokeStyle = '#22d3ee';
+            fcCtx.lineWidth = 3 + fcState.laserFlash * 2.5;
+            fcCtx.shadowColor = '#22d3ee';
+            fcCtx.shadowBlur = 10 + fcState.laserFlash * 12;
+            fcCtx.beginPath();
+            fcCtx.moveTo(laserStartX + 54, laserY);
+            fcCtx.lineTo(streamX, laserY);
+            fcCtx.stroke();
+            fcCtx.restore();
+
+            // Draw Detectors on Right Side (FSC, SSC, Color Detectors)
+            const detX = W - 138;
+            const fscY = laserY - 68;
+            const sscY = laserY;
+            const fluorY = laserY + 68;
+
+            const hl = fcState.highlight;
+            const fscActive = (hl === 'all' || hl === 'fsc');
+            const sscActive = (hl === 'all' || hl === 'ssc');
+            const fluorActive = (hl === 'all' || hl === 'fluor');
+
+            // Scattered & Emitted Light Rays
+            fcCtx.save();
+            // FSC ray
+            fcCtx.strokeStyle = '#38bdf8';
+            fcCtx.globalAlpha = fscActive ? (0.45 + fcState.laserFlash * 0.55) : 0.15;
+            fcCtx.lineWidth = fscActive ? 2.5 : 1.2;
+            fcCtx.beginPath(); fcCtx.moveTo(streamX + 6, laserY); fcCtx.lineTo(detX, fscY); fcCtx.stroke();
+
+            // SSC ray (90 deg scatter)
+            fcCtx.strokeStyle = '#f59e0b';
+            fcCtx.globalAlpha = sscActive ? (0.45 + fcState.laserFlash * 0.55) : 0.15;
+            fcCtx.lineWidth = sscActive ? 2.5 : 1.2;
+            fcCtx.beginPath(); fcCtx.moveTo(streamX + 6, laserY); fcCtx.lineTo(detX, sscY); fcCtx.stroke();
+
+            // Fluorescence ray
+            fcCtx.strokeStyle = fcState.lastColor;
+            fcCtx.globalAlpha = fluorActive ? (0.50 + fcState.laserFlash * 0.50) : 0.15;
+            fcCtx.lineWidth = fluorActive ? 2.8 : 1.2;
+            fcCtx.beginPath(); fcCtx.moveTo(streamX + 6, laserY); fcCtx.lineTo(detX, fluorY); fcCtx.stroke();
+            fcCtx.restore();
+
+            // Detector Boxes
+            drawFcDetectorBox(fcCtx, detX, fscY, 'FSC Detector', 'גודל (Size)', '#0284c7', fscActive);
+            drawFcDetectorBox(fcCtx, detX, sscY, 'SSC Detector', 'מורכבות (90°)', '#d97706', sscActive);
+            const colorDetSub = isPiModeActive() ? 'PI (DNA ~617nm)' : 'eGFP / mCherry';
+            drawFcDetectorBox(fcCtx, detX, fluorY, 'Color Detectors', colorDetSub, isPiModeActive() ? '#ea580c' : '#10b981', fluorActive);
+
+            // Draw Flowing Cells
+            const piActive = isPiModeActive();
+            fcState.cells.forEach(c => {
+                drawStyledCell(fcCtx, streamX + c.xOffset, c.y, c.radius, c.cellType, piActive ? c.ccPhase : null);
+            });
+        }
+
+        function drawFcDetectorBox(ctx, x, y, title, sub, accentColor, active) {
+            ctx.save();
+            ctx.globalAlpha = active ? 1.0 : 0.35;
+            ctx.fillStyle = '#0f172a';
+            ctx.strokeStyle = accentColor;
+            ctx.lineWidth = active ? 2 : 1.2;
+            ctx.beginPath();
+            ctx.roundRect(x, y - 20, 122, 40, 8);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#f8fafc';
+            ctx.font = 'bold 10.5px "Fira Code", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(title, x + 61, y - 3);
+
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '10px "Heebo", sans-serif';
+            ctx.fillText(sub, x + 61, y + 12);
+            ctx.restore();
+        }
+
+        // --- Render Panel 1: Real-Time Data Plots (Dynamic Dot Plot & Histogram) ---
+        function drawDataPlot() {
+            const rect = plotCanvas.parentElement.getBoundingClientRect();
+            const W = rect.width;
+            const H = rect.height;
+            if (W === 0 || H === 0) return;
+
+            plotCtx.clearRect(0, 0, W, H);
+
+            const padL = 54, padR = 24, padT = 24, padB = 46;
+            const plotW = W - padL - padR;
+            const plotH = H - padT - padB;
+
+            // Draw Axes
+            plotCtx.strokeStyle = '#334155';
+            plotCtx.lineWidth = 2;
+            plotCtx.beginPath();
+            plotCtx.moveTo(padL, padT);
+            plotCtx.lineTo(padL, padT + plotH);
+            plotCtx.lineTo(padL + plotW, padT + plotH);
+            plotCtx.stroke();
+
+            const cellTypeColors = {
+                gray: '#64748b',
+                green: '#10b981',
+                purple: '#a855f7',
+                double: '#f43f5e'
+            };
+            const piPhaseColors = {
+                g1: '#ea580c',
+                s: '#f97316',
+                g2m: '#ef4444'
+            };
+
+            if (fcState.chartType === 'dot') {
+                // =============================================================
+                // DYNAMIC 2D DOT PLOT FOR ANY (paramX, paramY)
+                // =============================================================
+                const pX = PARAMETERS[fcState.paramX];
+                const pY = PARAMETERS[fcState.paramY];
+                drawDynamicScatterGrid(padL, padT, plotW, plotH, pX, pY);
+
+                // Optional Quadrant Lines
+                if (fcState.showQuadrants) {
+                    const normThreshX = (pX.threshold - pX.min) / (pX.max - pX.min);
+                    const normThreshY = (pY.threshold - pY.min) / (pY.max - pY.min);
+                    const qx = padL + normThreshX * plotW;
+                    const qy = padT + plotH - normThreshY * plotH;
+
+                    plotCtx.save();
+                    plotCtx.strokeStyle = '#0f172a';
+                    plotCtx.lineWidth = 1.8;
+                    plotCtx.setLineDash([5, 4]);
+                    plotCtx.beginPath();
+                    plotCtx.moveTo(qx, padT); plotCtx.lineTo(qx, padT + plotH);
+                    plotCtx.moveTo(padL, qy); plotCtx.lineTo(padL + plotW, qy);
+                    plotCtx.stroke();
+                    plotCtx.restore();
+                }
+
+                let gatedCount = 0;
+                let qLL = 0, qLR = 0, qUL = 0, qUR = 0;
+                const total = fcState.scannedData.length;
+
+                fcState.scannedData.forEach(d => {
+                    const valX = d[pX.key];
+                    const valY = d[pY.key];
+                    const nx = clamp((valX - pX.min) / (pX.max - pX.min), 0, 1);
+                    const ny = clamp((valY - pY.min) / (pY.max - pY.min), 0, 1);
+
+                    const px = padL + nx * plotW;
+                    const py = padT + plotH - ny * plotH;
+
+                    // Quadrant counts
+                    const posX = valX >= pX.threshold;
+                    const posY = valY >= pY.threshold;
+                    if (!posX && !posY) qLL++;
+                    else if (posX && !posY) qLR++;
+                    else if (!posX && posY) qUL++;
+                    else qUR++;
+
+                    // Elliptical Gate check
+                    let inside = false;
+                    if (fcState.showGate) {
+                        const dx = (nx - fcState.gate.cx) / fcState.gate.rx;
+                        const dy = (ny - fcState.gate.cy) / fcState.gate.ry;
+                        inside = (dx * dx + dy * dy) <= 1.0;
+                        if (inside) gatedCount++;
+                    }
+
+                    plotCtx.fillStyle = isPiModeActive()
+                        ? (piPhaseColors[d.ccPhase] || '#ea580c')
+                        : (cellTypeColors[d.cellType] || '#64748b');
+                    plotCtx.beginPath();
+                    plotCtx.arc(px, py, inside ? 3.5 : 3.0, 0, Math.PI * 2);
+                    plotCtx.fill();
+
+                    if (inside) {
+                        plotCtx.strokeStyle = '#0284c7';
+                        plotCtx.lineWidth = 1.2;
+                        plotCtx.stroke();
+                    }
+                });
+
+                // Draw Quadrant Corner Labels if enabled
+                if (fcState.showQuadrants) {
+                    plotCtx.font = 'bold 11px "Fira Code", monospace';
+                    plotCtx.fillStyle = '#475569';
+                    plotCtx.textAlign = 'left';
+                    plotCtx.fillText(`${pX.short}- / ${pY.short}-`, padL + 8, padT + plotH - 10);
+                    plotCtx.fillStyle = '#7e22ce';
+                    plotCtx.fillText(`${pX.short}- / ${pY.short}+`, padL + 8, padT + 16);
+                    plotCtx.textAlign = 'right';
+                    plotCtx.fillStyle = '#047857';
+                    plotCtx.fillText(`${pX.short}+ / ${pY.short}-`, padL + plotW - 8, padT + plotH - 10);
+                    plotCtx.fillStyle = '#e11d48';
+                    plotCtx.fillText(`${pX.short}+ / ${pY.short}+`, padL + plotW - 8, padT + 16);
+
+                    const grid = document.getElementById('quadrant-stats-grid');
+                    if (grid) {
+                        const fmt = (n) => total > 0 ? `${((n / total) * 100).toFixed(1)}% (${n})` : '0%';
+                        grid.innerHTML = `
+                            <div class="bg-white p-1.5 rounded-lg border border-slate-200 text-center">
+                                <div class="text-slate-500 font-mono text-[10px]">${pX.short}- / ${pY.short}-</div>
+                                <div class="font-bold text-slate-800">${fmt(qLL)}</div>
+                            </div>
+                            <div class="bg-emerald-50 p-1.5 rounded-lg border border-emerald-200 text-center">
+                                <div class="text-emerald-700 font-mono text-[10px]">${pX.short}+ / ${pY.short}-</div>
+                                <div class="font-bold text-emerald-900">${fmt(qLR)}</div>
+                            </div>
+                            <div class="bg-purple-50 p-1.5 rounded-lg border border-purple-200 text-center">
+                                <div class="text-purple-700 font-mono text-[10px]">${pX.short}- / ${pY.short}+</div>
+                                <div class="font-bold text-purple-900">${fmt(qUL)}</div>
+                            </div>
+                            <div class="bg-rose-50 p-1.5 rounded-lg border border-rose-200 text-center">
+                                <div class="text-rose-700 font-mono text-[10px]">${pX.short}+ / ${pY.short}+</div>
+                                <div class="font-bold text-rose-900">${fmt(qUR)}</div>
+                            </div>
+                        `;
+                    }
+                }
+
+                // Draw Interactive Elliptical Gate if enabled
+                if (fcState.showGate) {
+                    const gx = padL + fcState.gate.cx * plotW;
+                    const gy = padT + plotH - fcState.gate.cy * plotH;
+                    const grx = fcState.gate.rx * plotW;
+                    const gry = fcState.gate.ry * plotH;
+
+                    plotCtx.save();
+                    plotCtx.fillStyle = 'rgba(14, 165, 233, 0.14)';
+                    plotCtx.strokeStyle = '#0284c7';
+                    plotCtx.lineWidth = 2.5;
+                    plotCtx.beginPath();
+                    plotCtx.ellipse(gx, gy, grx, gry, 0, 0, Math.PI * 2);
+                    plotCtx.fill();
+                    plotCtx.stroke();
+
+                    plotCtx.fillStyle = '#0369a1';
+                    plotCtx.font = 'bold 13px "Fira Code", monospace';
+                    plotCtx.textAlign = 'center';
+                    plotCtx.fillText('Gate', gx, gy - gry - 7);
+                    plotCtx.restore();
+
+                    const badge = document.getElementById('gate-stats-badge');
+                    if (badge) {
+                        const pct = total > 0 ? ((gatedCount / total) * 100).toFixed(1) : '0.0';
+                        badge.textContent = `בתוך ה-Gate: ${gatedCount} תאים (${pct}%)`;
+                    }
+                }
+
+            } else {
+                // =============================================================
+                // DYNAMIC 1D HISTOGRAM FOR ANY SELECTED PARAMETER (histParam)
+                // =============================================================
+                const hp = PARAMETERS[fcState.histParam];
+                const numBins = 44;
+                const total = fcState.scannedData.length;
+
+                // Y Axis Label
+                plotCtx.save();
+                plotCtx.translate(16, padT + plotH / 2);
+                plotCtx.rotate(-Math.PI / 2);
+                plotCtx.fillStyle = '#1e293b';
+                plotCtx.font = 'bold 12px "Heebo", sans-serif';
+                plotCtx.textAlign = 'center';
+                plotCtx.fillText('מספר תאים (Count)', 0, 0);
+                plotCtx.restore();
+
+                // X Axis Label
+                plotCtx.fillStyle = '#0f172a';
+                plotCtx.font = 'bold 12px "Heebo", sans-serif';
+                plotCtx.textAlign = 'center';
+                plotCtx.fillText(hp.axisLabel, padL + plotW / 2, padT + plotH + 36);
+
+                // X-axis grid & ticks
+                hp.ticks.forEach(val => {
+                    const norm = (val - hp.min) / (hp.max - hp.min);
+                    const tx = padL + norm * plotW;
+
+                    plotCtx.strokeStyle = '#e2e8f0';
+                    plotCtx.lineWidth = 1;
+                    plotCtx.beginPath();
+                    plotCtx.moveTo(tx, padT);
+                    plotCtx.lineTo(tx, padT + plotH);
+                    plotCtx.stroke();
+
+                    plotCtx.strokeStyle = '#334155';
+                    plotCtx.beginPath();
+                    plotCtx.moveTo(tx, padT + plotH);
+                    plotCtx.lineTo(tx, padT + plotH + 6);
+                    plotCtx.stroke();
+
+                    plotCtx.fillStyle = '#0f172a';
+                    plotCtx.font = 'bold 11px "Fira Code", monospace';
+                    plotCtx.fillText(val.toString(), tx, padT + plotH + 20);
+                });
+
+                if (hp.key === 'egfp' || hp.key === 'mcherry') {
+                    // Slide 21 style: Separate Negative Peak (Red/Coral) & Positive Peak (Blue/Green or Purple)
+                    const negBins = new Array(numBins).fill(0);
+                    const posBins = new Array(numBins).fill(0);
+                    let posCount = 0;
+
+                    fcState.scannedData.forEach(d => {
+                        const val = d[hp.key];
+                        const norm = clamp((val - hp.min) / (hp.max - hp.min), 0, 0.999);
+                        const idx = Math.floor(norm * numBins);
+                        if (val >= hp.threshold) {
+                            posBins[idx]++;
+                            posCount++;
+                        } else {
+                            negBins[idx]++;
+                        }
+                    });
+
+                    const maxBin = Math.max(10, ...negBins, ...posBins);
+
+                    // Draw Negative Peak (Reddish-coral like Slide 21)
+                    drawHistogramCurve(plotCtx, negBins, maxBin, padL, padT, plotW, plotH, 'rgba(239, 68, 68, 0.35)', '#ef4444');
+                    // Draw Positive Shifted Peak
+                    const posFill = hp.key === 'egfp' ? 'rgba(16, 185, 129, 0.40)' : 'rgba(168, 85, 247, 0.40)';
+                    const posStroke = hp.key === 'egfp' ? '#059669' : '#9333ea';
+                    drawHistogramCurve(plotCtx, posBins, maxBin, padL, padT, plotW, plotH, posFill, posStroke);
+
+                    // Threshold line
+                    const threshX = padL + ((hp.threshold - hp.min) / (hp.max - hp.min)) * plotW;
+                    plotCtx.save();
+                    plotCtx.strokeStyle = '#0f172a';
+                    plotCtx.lineWidth = 1.8;
+                    plotCtx.setLineDash([5, 4]);
+                    plotCtx.beginPath();
+                    plotCtx.moveTo(threshX, padT + 10);
+                    plotCtx.lineTo(threshX, padT + plotH);
+                    plotCtx.stroke();
+                    plotCtx.restore();
+
+                    drawCalloutTag(plotCtx, padL + plotW * 0.24, padT + 20, `${hp.short}- (שלילי)`);
+                    drawCalloutTag(plotCtx, padL + plotW * 0.78, padT + 20, `${hp.short}+ (חיובי)`);
+
+                    const badge = document.getElementById('hist-stats-badge');
+                    if (badge) {
+                        const pct = total > 0 ? ((posCount / total) * 100).toFixed(1) : '0.0';
+                        badge.textContent = `חיוביים (${hp.short}+): ${posCount} תאים (${pct}%)`;
+                    }
+
+                } else if (hp.key === 'dna') {
+                    // Slide 23 style: Cell Cycle Histogram (PI)
+                    const bins = new Array(numBins).fill(0);
+                    let g1Count = 0, sCount = 0, g2mCount = 0;
+
+                    fcState.scannedData.forEach(d => {
+                        const norm = clamp((d.dna - hp.min) / (hp.max - hp.min), 0, 0.999);
+                        const idx = Math.floor(norm * numBins);
+                        bins[idx]++;
+                        if (d.dna < 1.22) g1Count++;
+                        else if (d.dna < 1.78) sCount++;
+                        else g2mCount++;
+                    });
+
+                    const maxBin = Math.max(12, ...bins);
+                    drawHistogramCurve(plotCtx, bins, maxBin, padL, padT, plotW, plotH, '#059669', '#064e3b');
+
+                    const x1 = padL + (1.0 / 2.5) * plotW;
+                    const xS = padL + (1.5 / 2.5) * plotW;
+                    const x2 = padL + (2.0 / 2.5) * plotW;
+
+                    drawCalloutTag(plotCtx, x1, padT + 18, 'cells in G1 phase');
+                    drawCalloutTag(plotCtx, xS, padT + plotH - 58, 'cells in S phase');
+                    drawCalloutTag(plotCtx, x2, padT + 52, 'cells in G2 & M');
+
+                    const badge = document.getElementById('hist-stats-badge');
+                    if (badge && total > 0) {
+                        const p1 = Math.round((g1Count / total) * 100);
+                        const pS = Math.round((sCount / total) * 100);
+                        const p2 = Math.max(0, 100 - p1 - pS);
+                        badge.textContent = `G1: ${p1}% | S: ${pS}% | G2/M: ${p2}%`;
+                    }
+
+                } else {
+                    // FSC or SSC Histogram with M1 Marker Gate
+                    const bins = new Array(numBins).fill(0);
+                    let inMarker = 0;
+
+                    fcState.scannedData.forEach(d => {
+                        const val = d[hp.key];
+                        const norm = clamp((val - hp.min) / (hp.max - hp.min), 0, 0.999);
+                        const idx = Math.floor(norm * numBins);
+                        bins[idx]++;
+                        if (norm >= fcState.histMarkerMin && norm <= fcState.histMarkerMax) {
+                            inMarker++;
+                        }
+                    });
+
+                    const maxBin = Math.max(10, ...bins);
+                    const fillC = hp.key === 'fsc' ? 'rgba(2, 132, 199, 0.35)' : 'rgba(217, 119, 6, 0.35)';
+                    drawHistogramCurve(plotCtx, bins, maxBin, padL, padT, plotW, plotH, fillC, hp.color);
+
+                    // Draw M1 Marker Range Shading
+                    const mx1 = padL + fcState.histMarkerMin * plotW;
+                    const mx2 = padL + fcState.histMarkerMax * plotW;
+                    plotCtx.save();
+                    plotCtx.fillStyle = 'rgba(79, 70, 229, 0.10)';
+                    plotCtx.fillRect(mx1, padT + 12, mx2 - mx1, plotH - 12);
+                    plotCtx.strokeStyle = '#4f46e5';
+                    plotCtx.lineWidth = 2;
+                    plotCtx.beginPath();
+                    plotCtx.moveTo(mx1, padT + 12); plotCtx.lineTo(mx1, padT + plotH);
+                    plotCtx.moveTo(mx2, padT + 12); plotCtx.lineTo(mx2, padT + plotH);
+                    plotCtx.moveTo(mx1, padT + 22); plotCtx.lineTo(mx2, padT + 22);
+                    plotCtx.stroke();
+                    plotCtx.restore();
+
+                    drawCalloutTag(plotCtx, (mx1 + mx2) / 2, padT + 22, 'M1 Gate');
+
+                    const badge = document.getElementById('hist-stats-badge');
+                    if (badge) {
+                        const pct = total > 0 ? ((inMarker / total) * 100).toFixed(1) : '0.0';
+                        badge.textContent = `בטווח M1: ${inMarker} תאים (${pct}%)`;
+                    }
+                }
+            }
+        }
+
+        function drawHistogramCurve(ctx, bins, maxBin, padL, padT, plotW, plotH, fillStyle, strokeStyle) {
+            const numBins = bins.length;
+            ctx.save();
+            ctx.fillStyle = fillStyle;
+            ctx.strokeStyle = strokeStyle;
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(padL, padT + plotH);
+
+            for (let i = 0; i < numBins; i++) {
+                const bx = padL + ((i + 0.5) / numBins) * plotW;
+                const by = padT + plotH - (bins[i] / maxBin) * (plotH - 42);
+                ctx.lineTo(bx, by);
+            }
+            ctx.lineTo(padL + plotW, padT + plotH);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawDynamicScatterGrid(padL, padT, plotW, plotH, pX, pY) {
+            plotCtx.strokeStyle = '#e2e8f0';
+            plotCtx.lineWidth = 1;
+            plotCtx.fillStyle = '#64748b';
+            plotCtx.font = '10px "Fira Code", monospace';
+
+            pX.ticks.forEach(v => {
+                const normX = (v - pX.min) / (pX.max - pX.min);
+                const x = padL + normX * plotW;
+                plotCtx.beginPath(); plotCtx.moveTo(x, padT); plotCtx.lineTo(x, padT + plotH); plotCtx.stroke();
+                plotCtx.textAlign = 'center';
+                plotCtx.fillText(v.toString(), x, padT + plotH + 15);
+            });
+
+            pY.ticks.forEach(v => {
+                const normY = (v - pY.min) / (pY.max - pY.min);
+                const y = padT + plotH - normY * plotH;
+                plotCtx.beginPath(); plotCtx.moveTo(padL, y); plotCtx.lineTo(padL + plotW, y); plotCtx.stroke();
+                plotCtx.textAlign = 'right';
+                plotCtx.fillText(v.toString(), padL - 6, y + 3);
+            });
+
+            plotCtx.fillStyle = '#0f172a';
+            plotCtx.font = 'bold 12px "Heebo", sans-serif';
+            plotCtx.textAlign = 'center';
+            plotCtx.fillText(pX.axisLabel, padL + plotW / 2, padT + plotH + 35);
+
+            plotCtx.save();
+            plotCtx.translate(15, padT + plotH / 2);
+            plotCtx.rotate(-Math.PI / 2);
+            plotCtx.fillText(pY.axisLabel, 0, 0);
+            plotCtx.restore();
+        }
+
+        function drawCalloutTag(ctx, x, y, text) {
+            ctx.save();
+            ctx.font = 'bold 11px "Fira Code", monospace';
+            const w = ctx.measureText(text).width + 14;
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+            ctx.strokeStyle = '#94a3b8';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.roundRect(x - w / 2, y - 12, w, 22, 6);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#0f172a';
+            ctx.textAlign = 'center';
+            ctx.fillText(text, x, y + 3);
+            ctx.restore();
+        }
+
+        // =========================================================================
+        // 6. RENDER PANEL 2: FACS CELL SORTER CANVAS (SLIDE 22)
+        // =========================================================================
+        function drawFacsSorter(dt) {
+            const rect = facsCanvas.parentElement.getBoundingClientRect();
+            const W = rect.width;
+            const H = rect.height;
+            if (W === 0 || H === 0) return;
+
+            facsCtx.clearRect(0, 0, W, H);
+
+            // Subtle dark lab grid
+            facsCtx.strokeStyle = 'rgba(30, 41, 59, 0.45)';
+            facsCtx.lineWidth = 1;
+            for (let x = 0; x < W; x += 30) {
+                facsCtx.beginPath(); facsCtx.moveTo(x, 0); facsCtx.lineTo(x, H); facsCtx.stroke();
+            }
+            for (let y = 0; y < H; y += 30) {
+                facsCtx.beginPath(); facsCtx.moveTo(0, y); facsCtx.lineTo(W, y); facsCtx.stroke();
+            }
+
+            const cx = W * 0.5;
+            const chamberTop = 18;
+            const chamberBottom = 125;
+            const nozzleBottom = 215;
+            const laserY = 170;
+            const plateTopY = 268;
+            const plateBottomY = 362;
+            const tubesTopY = H - 64;
+
+            const cellColors = {
+                green: '#10b981',
+                purple: '#a855f7',
+                double: '#f43f5e',
+                gray: '#94a3b8'
+            };
+
+            // Update FACS Physics
+            if (facsState.playing) {
+                facsState.spawnTimer += dt * facsState.speed;
+                if (facsState.spawnTimer > 0.68) {
+                    facsState.spawnTimer = 0;
+                    const types = ['green', 'purple', 'double', 'gray'];
+                    const type = types[Math.floor(Math.random() * types.length)];
+                    facsState.streamCells.push({
+                        type,
+                        y: chamberBottom - 10,
+                        scanned: false,
+                        charge: '0'
+                    });
+                }
+
+                // Move cells through nozzle
+                for (let i = facsState.streamCells.length - 1; i >= 0; i--) {
+                    const sc = facsState.streamCells[i];
+                    sc.y += 125 * dt * facsState.speed;
+
+                    // Laser check
+                    if (!sc.scanned && sc.y >= laserY) {
+                        sc.scanned = true;
+                        sc.charge = getDropletChargeForType(sc.type);
+                        facsState.laserFlash = 1.0;
+                        facsState.laserFlashColor = cellColors[sc.type];
+                    }
+
+                    // Break off into charged droplet at nozzle tip
+                    if (sc.y >= nozzleBottom) {
+                        // Add tiny hydrodynamic jitter if voltage is marginal (< 2.8 kV)
+                        const jitter = facsState.voltage > 0 && facsState.voltage < 2.8 ? (Math.random() - 0.5) * 42 : 0;
+                        facsState.droplets.push({
+                            type: sc.type,
+                            charge: sc.charge,
+                            x: cx,
+                            y: nozzleBottom + 6,
+                            vx: jitter,
+                            vy: 135 * facsState.speed
+                        });
+                        facsState.streamCells.splice(i, 1);
+                    }
+                }
+
+                // Move droplets through electrostatic deflection plates
+                // Left plate is (-), Right plate is (+).
+                // '+' droplet is pulled LEFT (negative vx), '-' droplet is pulled RIGHT (positive vx).
+                for (let i = facsState.droplets.length - 1; i >= 0; i--) {
+                    const d = facsState.droplets[i];
+                    d.y += d.vy * dt;
+
+                    if (d.y >= plateTopY - 10 && d.y <= plateBottomY + 25) {
+                        const accel = facsState.voltage * 85 * facsState.speed;
+                        if (d.charge === '+') {
+                            d.vx -= accel * dt;
+                        } else if (d.charge === '-') {
+                            d.vx += accel * dt;
+                        }
+                    }
+                    d.x += d.vx * dt;
+
+                    // Check arrival at collection tubes level
+                    if (d.y >= tubesTopY) {
+                        const offset = d.x - cx;
+                        let targetTube = 'center';
+                        if (offset < -42) targetTube = 'left';
+                        else if (offset > 42) targetTube = 'right';
+
+                        facsState.tubes[targetTube][d.type]++;
+                        updateTubesDashboard();
+                        facsState.droplets.splice(i, 1);
+                    }
+                }
+            }
+
+            if (facsState.laserFlash > 0) {
+                facsState.laserFlash = Math.max(0, facsState.laserFlash - dt * 3.5);
+            }
+
+            // 1. Draw Upper Suspension Chamber & Nozzle (Modeled on Slide 22)
+            facsCtx.save();
+            facsCtx.fillStyle = 'rgba(148, 163, 184, 0.14)';
+            facsCtx.strokeStyle = '#94a3b8';
+            facsCtx.lineWidth = 2.5;
+
+            facsCtx.beginPath();
+            facsCtx.moveTo(cx - 52, chamberTop);
+            facsCtx.lineTo(cx - 52, chamberBottom);
+            facsCtx.lineTo(cx - 14, chamberBottom + 18);
+            facsCtx.lineTo(cx - 14, nozzleBottom);
+            facsCtx.moveTo(cx + 52, chamberTop);
+            facsCtx.lineTo(cx + 52, chamberBottom);
+            facsCtx.lineTo(cx + 14, chamberBottom + 18);
+            facsCtx.lineTo(cx + 14, nozzleBottom);
+            facsCtx.stroke();
+
+            // Fill upper chamber
+            facsCtx.fillStyle = 'rgba(56, 189, 248, 0.1)';
+            facsCtx.fillRect(cx - 50, chamberTop + 4, 100, chamberBottom - chamberTop - 4);
+            facsCtx.restore();
+
+            // Animate floating cells in upper reservoir
+            facsState.reservoirCells.forEach((rc, idx) => {
+                if (facsState.playing) rc.phase += dt * 1.8;
+                const rx = cx + rc.rx * 0.65 + Math.sin(rc.phase) * 4;
+                const ry = chamberTop + 18 + rc.ry;
+                drawStyledCell(facsCtx, rx, ry, 7.5, rc.type);
+            });
+
+            // 2. Draw Laser & FSC / SSC Detectors at Nozzle
+            // Laser on left
+            facsCtx.fillStyle = '#475569';
+            facsCtx.beginPath();
+            facsCtx.roundRect(cx - 145, laserY - 8, 52, 16, 4);
+            facsCtx.fill();
+
+            facsCtx.strokeStyle = '#f97316';
+            facsCtx.lineWidth = 3;
+            facsCtx.shadowColor = '#f97316';
+            facsCtx.shadowBlur = 8;
+            facsCtx.beginPath();
+            facsCtx.moveTo(cx - 93, laserY);
+            facsCtx.lineTo(cx, laserY);
+            facsCtx.stroke();
+            facsCtx.shadowBlur = 0;
+
+            // FSC & SSC Pentagons on Right (just like Slide 22!)
+            drawDetectorBadge(facsCtx, cx + 88, laserY - 14, 'FSC', '#0284c7', facsState.laserFlash > 0.1);
+            drawDetectorBadge(facsCtx, cx + 88, laserY + 26, 'SSC', '#16a34a', facsState.laserFlash > 0.1);
+
+            // Scattered light beams to FSC/SSC
+            facsCtx.save();
+            facsCtx.strokeStyle = '#fbbf24';
+            facsCtx.globalAlpha = facsState.laserFlash > 0.1 ? 0.9 : 0.35;
+            facsCtx.lineWidth = 2;
+            facsCtx.beginPath();
+            facsCtx.moveTo(cx + 6, laserY); facsCtx.lineTo(cx + 88, laserY - 14);
+            facsCtx.moveTo(cx + 6, laserY); facsCtx.lineTo(cx + 88, laserY + 26);
+            facsCtx.stroke();
+            facsCtx.restore();
+
+            // 3. Draw Electrostatic Deflection Plates (- on Left, + on Right)
+            // Left Plate (-) pulls '+' droplets to the Left Tube
+            facsCtx.save();
+            facsCtx.translate(cx - 95, (plateTopY + plateBottomY) / 2);
+            facsCtx.rotate(0.24);
+            facsCtx.fillStyle = '#334155';
+            facsCtx.strokeStyle = '#38bdf8';
+            facsCtx.lineWidth = 2;
+            facsCtx.beginPath();
+            facsCtx.roundRect(-12, -48, 24, 96, 4);
+            facsCtx.fill();
+            facsCtx.stroke();
+            facsCtx.fillStyle = '#38bdf8';
+            facsCtx.font = 'bold 20px "Fira Code", monospace';
+            facsCtx.textAlign = 'center';
+            facsCtx.fillText('-', 0, 7);
+            facsCtx.restore();
+
+            // Right Plate (+) pulls '-' droplets to the Right Tube
+            facsCtx.save();
+            facsCtx.translate(cx + 95, (plateTopY + plateBottomY) / 2);
+            facsCtx.rotate(-0.24);
+            facsCtx.fillStyle = '#334155';
+            facsCtx.strokeStyle = '#fb7185';
+            facsCtx.lineWidth = 2;
+            facsCtx.beginPath();
+            facsCtx.roundRect(-12, -48, 24, 96, 4);
+            facsCtx.fill();
+            facsCtx.stroke();
+            facsCtx.fillStyle = '#fb7185';
+            facsCtx.font = 'bold 20px "Fira Code", monospace';
+            facsCtx.textAlign = 'center';
+            facsCtx.fillText('+', 0, 7);
+            facsCtx.restore();
+
+            // Voltage indicator between plates
+            facsCtx.fillStyle = '#94a3b8';
+            facsCtx.font = '11px "Fira Code", monospace';
+            facsCtx.textAlign = 'center';
+            facsCtx.fillText(`${facsState.voltage.toFixed(1)} kV`, cx, plateTopY - 8);
+
+            // 4. Draw 3 Collection Tubes at Bottom
+            const tubePositions = [
+                { x: cx - 88, label: 'איסוף שמאל', sub: 'טיפות (+)', color: '#38bdf8' },
+                { x: cx,      label: 'פסולת',      sub: 'Waste (0)', color: '#94a3b8' },
+                { x: cx + 88, label: 'איסוף ימין', sub: 'טיפות (-)', color: '#fb7185' }
+            ];
+            tubePositions.forEach(tp => {
+                facsCtx.strokeStyle = tp.color;
+                facsCtx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+                facsCtx.lineWidth = 2;
+                facsCtx.beginPath();
+                facsCtx.roundRect(tp.x - 26, tubesTopY, 52, 50, [2, 2, 14, 14]);
+                facsCtx.fill();
+                facsCtx.stroke();
+
+                facsCtx.fillStyle = '#e2e8f0';
+                facsCtx.font = 'bold 10px "Heebo", sans-serif';
+                facsCtx.textAlign = 'center';
+                facsCtx.fillText(tp.label, tp.x, tubesTopY + 21);
+                facsCtx.fillStyle = '#94a3b8';
+                facsCtx.font = '9px "Fira Code", monospace';
+                facsCtx.fillText(tp.sub, tp.x, tubesTopY + 35);
+            });
+
+            // 5. Draw Cells inside Nozzle Stream
+            facsState.streamCells.forEach(sc => {
+                drawStyledCell(facsCtx, cx, sc.y, 8, sc.type);
+                if (sc.scanned && sc.charge !== '0') {
+                    facsCtx.fillStyle = '#ffffff';
+                    facsCtx.font = 'bold 12px "Fira Code", monospace';
+                    facsCtx.textAlign = 'center';
+                    facsCtx.fillText(sc.charge, cx, sc.y + 4);
+                }
+            });
+
+            // 6. Draw Falling Charged Droplets
+            facsState.droplets.forEach(d => {
+                // Outer liquid droplet shell
+                facsCtx.save();
+                facsCtx.fillStyle = 'rgba(186, 230, 253, 0.25)';
+                facsCtx.strokeStyle = d.charge === '+' ? '#38bdf8' : (d.charge === '-' ? '#fb7185' : '#cbd5e1');
+                facsCtx.lineWidth = 1.5;
+                facsCtx.beginPath();
+                facsCtx.arc(d.x, d.y, 12.5, 0, Math.PI * 2);
+                facsCtx.fill();
+                facsCtx.stroke();
+                facsCtx.restore();
+
+                // Cell inside droplet
+                drawStyledCell(facsCtx, d.x, d.y, 7.2, d.type);
+
+                // Charge symbol (+ or -)
+                if (d.charge !== '0') {
+                    facsCtx.fillStyle = '#ffffff';
+                    facsCtx.font = 'bold 12px "Fira Code", monospace';
+                    facsCtx.textAlign = 'center';
+                    facsCtx.fillText(d.charge, d.x, d.y + 4);
+                }
+            });
+        }
+
+        function drawDetectorBadge(ctx, x, y, label, color, active) {
+            ctx.save();
+            ctx.fillStyle = color;
+            ctx.globalAlpha = active ? 1.0 : 0.75;
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x + 12, y - 12);
+            ctx.lineTo(x + 54, y - 12);
+            ctx.lineTo(x + 54, y + 12);
+            ctx.lineTo(x + 12, y + 12);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 11px "Fira Code", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(label, x + 32, y + 4);
+            ctx.restore();
+        }
+
+        // =========================================================================
+        // 7. MAIN ANIMATION LOOP & WINDOW ONLOAD
+        // =========================================================================
+        let lastTimestamp = 0;
+        function mainLoop(timestamp) {
+            if (!lastTimestamp) lastTimestamp = timestamp;
+            const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+            lastTimestamp = timestamp;
+
+            if (activeTab === 'fc') {
+                drawFlowCytometer(dt);
+                drawDataPlot();
+            } else {
+                drawFacsSorter(dt);
+            }
+
+            requestAnimationFrame(mainLoop);
+        }
+
+        window.onload = function () {
+            renderVisualLegends();
+            seedInitialFcData();
+            initFacsReservoir();
+            renderMicroDiagram();
+            syncPlotSelectorUI();
+            renderPlotControls();
+            updateTubesDashboard();
+            resizeAllCanvases();
+            requestAnimationFrame(mainLoop);
+        };
+    </script>
+</body>
+</html>
