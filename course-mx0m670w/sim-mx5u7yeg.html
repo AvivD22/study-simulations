@@ -1,0 +1,1630 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>איך עובדת ספקטרומטריית מסות? — מדריך אינטראקטיבי שלב אחר שלב</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700;800&family=Heebo:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Heebo', 'Assistant', sans-serif;
+      background-color: #0b1120;
+      color: #f8fafc;
+      margin: 0;
+      padding: 0;
+      overflow-x: hidden;
+    }
+
+    .ltr-formula {
+      direction: ltr;
+      unicode-bidi: isolate;
+      display: inline-block;
+    }
+
+    .step-fade-in {
+      animation: fadeSlideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#0b1120] text-slate-100">
+
+  <!-- HEADER WITH IONIZATION MODE TOGGLE -->
+  <header class="bg-[#0f172a]/95 backdrop-blur border-b border-slate-800/90 px-4 py-3.5 sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-3">
+      <!-- Brand & Title -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20 shrink-0">
+          <svg class="w-6 h-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12h4l3-9 4 18 3-9h4" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold text-white tracking-tight">
+            איך עובדת <span class="text-sky-400">ספקטרומטריית מסות</span>? (Mass Spectrometry)
+          </h1>
+          <p class="text-xs text-slate-400">
+            מדריך חזותי פשוט צעד אחר צעד — מהמטרה ועד קריאת התוצאה
+          </p>
+        </div>
+      </div>
+
+      <!-- Controls: Hard vs. Soft Ionization Toggle + Sample Pill -->
+      <div class="flex flex-wrap items-center justify-center gap-2 sm:gap-3">
+        <div class="flex items-center gap-1.5 bg-slate-900/95 p-1.5 rounded-xl border border-slate-700/80 shadow-inner" role="group" aria-label="בחירת מצב יינון">
+          <span class="text-xs font-bold text-slate-400 px-2 hidden md:inline">שיטת יינון:</span>
+          <button id="mode-btn-hard" onclick="setIonizationMode('hard')"
+            class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all flex items-center gap-1.5 bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20">
+            <span>⚡</span>
+            <span>יינון קשה (מפרק)</span>
+          </button>
+          <button id="mode-btn-soft" onclick="setIonizationMode('soft')"
+            class="px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all flex items-center gap-1.5 text-slate-300 hover:text-white hover:bg-slate-800">
+            <span>🫧</span>
+            <span>יינון רך (שומר שלם)</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1.5 text-xs text-slate-400 bg-slate-900/90 px-3 py-2 rounded-xl border border-slate-800">
+          <span>🧪 דוגמה:</span>
+          <span class="font-bold text-amber-300">אתנול (<span class="ltr-formula">C₂H₅OH</span>, מסה 46)</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CENTERED SINGLE-COLUMN FLOW -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 flex flex-col gap-5">
+
+    <!-- 1. INTERACTIVE VISUAL STAGE (CANVAS) -->
+    <section class="bg-[#111a2e] rounded-2xl border border-slate-800 shadow-2xl overflow-hidden">
+      <!-- Top Visual Caption Bar -->
+      <div class="px-4 py-2.5 bg-[#16223b] border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span id="stage-badge" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-sky-500/20 text-sky-300 border border-sky-500/30">
+            הקדמה
+          </span>
+          <span id="stage-caption" class="text-xs sm:text-sm font-bold text-slate-200">
+            הרעיון המרכזי: ״מאזניים מולקולריים״ לזיהוי חומרים
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span id="mode-status-pill" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+            ⚡ מצב פעיל: יינון קשה (70 eV)
+          </span>
+          <button id="btn-replay-pulse" onclick="triggerManualBurst()"
+            class="px-3 py-1 rounded-lg text-xs font-bold bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40 transition-all flex items-center gap-1.5 shrink-0">
+            <span>🔄</span>
+            <span>הפעל שוב</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Responsive Simulation Canvas Container -->
+      <div class="relative w-full aspect-[16/9] sm:aspect-[2.05/1] bg-[#080e1c]">
+        <canvas id="sim-canvas" class="block w-full h-full"></canvas>
+      </div>
+    </section>
+
+    <!-- 2. STEP-BY-STEP GUIDED WALKTHROUGH CARD -->
+    <section class="bg-slate-50 text-slate-900 rounded-2xl border border-slate-200/90 shadow-xl overflow-hidden">
+      <!-- Step Selector Pills -->
+      <div class="bg-slate-100/95 border-b border-slate-200 px-3 sm:px-5 py-3">
+        <div id="step-pills" class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+          <!-- Populated dynamically by JS -->
+        </div>
+      </div>
+
+      <!-- Dynamic Step Content Body -->
+      <div id="step-content-container" class="p-5 sm:p-7 step-fade-in">
+        <!-- Populated dynamically by JS -->
+      </div>
+
+      <!-- Bottom Navigation Footer -->
+      <div class="bg-slate-100/90 border-t border-slate-200 px-5 sm:px-7 py-4 flex items-center justify-between gap-3">
+        <button id="btn-prev" onclick="prevStep()"
+          class="px-5 py-2.5 rounded-xl font-bold text-sm bg-white hover:bg-slate-200/70 text-slate-700 border border-slate-300 shadow-sm transition-all flex items-center gap-2 disabled:opacity-40 disabled:pointer-events-none">
+          <span>→</span>
+          <span>הקודם</span>
+        </button>
+
+        <div class="text-xs font-bold text-slate-500 hidden sm:block" id="step-progress-text">
+          שלב 0 מתוך 5 (ניתן לנווט גם בעזרת חצי המקלדת ◄ ►)
+        </div>
+
+        <button id="btn-next" onclick="nextStep()"
+          class="px-6 py-2.5 rounded-xl font-extrabold text-sm bg-sky-600 hover:bg-sky-500 text-white shadow-md shadow-sky-600/20 transition-all flex items-center gap-2">
+          <span id="btn-next-label">בואו נתחיל: שלב 1</span>
+          <span>←</span>
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. ETHANOL EXAMPLE DATA (HARD VS. SOFT IONIZATION) & STEP DEFINITIONS
+    // =========================================================================
+    const ETHANOL_PEAKS_HARD = [
+      {
+        mz: 15,
+        intensity: 25,
+        formula: 'CH₃⁺',
+        title: 'שבר קל (קבוצת מתיל)',
+        color: '#0284c7',
+        canvasColor: '#38bdf8',
+        desc: 'חלק קטן ממולקולת האתנול שנשבר מעוצמת הקרן. מכיוון שהוא קל מאוד (מסה 15), השדה המגנטי מסיט אותו בחדות רבה.'
+      },
+      {
+        mz: 29,
+        intensity: 45,
+        formula: 'C₂H₅⁺',
+        title: 'שבר אתיל (איבוד קבוצת OH)',
+        color: '#7c3aed',
+        canvasColor: '#a78bfa',
+        desc: 'כאשר אתנול מאבד את קבוצת ה-OH שלו, נשאר שבר אתיל שמשקלו 29. זהו רמז חשוב למבנה של שלד הפחמנים במולקולה.'
+      },
+      {
+        mz: 31,
+        intensity: 100,
+        formula: 'CH₂=OH⁺',
+        title: 'השבר הנפוץ ביותר (פס הבסיס — 100%)',
+        color: '#059669',
+        canvasColor: '#34d399',
+        desc: 'כאשר אתנול מאבד קבוצת מתיל (15), נשאר השבר היציב הזה שמשקלו 31. זהו הפס הגבוה ביותר בגרף ולכן גובהו מוגדר כ-100%.'
+      },
+      {
+        mz: 46,
+        intensity: 15,
+        formula: '[C₂H₅OH]⁺',
+        title: 'המולקולה השלמה (היון המולקולרי)',
+        color: '#d97706',
+        canvasColor: '#fbbf24',
+        desc: 'מעט ממולקולות האתנול שורדות את הפגיעה שלמה ורק מאבדות אלקטרון אחד! הפס הימני ביותר (46) מגלה לנו את המשקל המולקולרי הכולל.'
+      }
+    ];
+
+    const ETHANOL_PEAKS_SOFT = [
+      {
+        mz: 47,
+        intensity: 100,
+        formula: '[C₂H₅OH + H]⁺',
+        title: 'המולקולה השלמה + פרוטון ([M+H]⁺)',
+        color: '#0d9488',
+        canvasColor: '#2dd4bf',
+        desc: 'ביינון רך אף קשר כימי לא נשבר! המכשיר מצמיד בעדינות פרוטון אחד (משקל 1) למולקולת האתנול השלמה (משקל 46), ויוצר יון יחיד במשקל 47. מחסירים 1 ומקבלים מיד את המשקל האמיתי: 46!'
+      }
+    ];
+
+    const STEPS_DATA = [
+      {
+        id: 0,
+        shortLabel: 'הקדמה: המטרה',
+        badge: 'הקדמה',
+        caption: 'הרעיון המרכזי: ״מאזניים מולקולריים״ לזיהוי חומרים',
+        nextLabel: 'בואו נתחיל: שלב 1 (אידוי)',
+        renderHTML: () => {
+          const isSoft = state.ionizationMode === 'soft';
+          return `
+          <div class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-100 text-sky-800 text-xs font-extrabold">
+                <span>🎯</span>
+                <span>למה בכלל המציאו את השיטה הזו?</span>
+              </div>
+              <span class="text-xs font-bold text-slate-500">נסו להחליף למעלה בין ״יינון קשה״ ל״יינון רך״ ☝️</span>
+            </div>
+
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 leading-snug">
+              איך שוקלים מולקולה שאי אפשר לראות אפילו במיקרוסקופ?
+            </h2>
+
+            <p class="text-sm sm:text-base text-slate-700 leading-relaxed">
+              דמיינו שמצאתם במעבדה טיפת נוזל לא מזוהה, תרופה חדשה או דגימת דם, ואתם רוצים לדעת <strong>אילו מולקולות בדיוק נמצאות בפנים</strong>.
+              מולקולות הן זעירות מכדי להניח אותן על משקל רגיל — לכן משתמשים ב-<strong>Mass Spectrometer</strong>, שמתפקד כמו <strong>״מאזניים מולקולריים״</strong>.
+            </p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 pt-1">
+              <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                <div class="font-extrabold text-sky-700 text-sm mb-1 flex items-center gap-1.5">
+                  <span>⚖️</span>
+                  <span>1. מודד את המשקל המדויק</span>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  המכשיר מגלה מהו המשקל המולקולרי של החומר (למשל: מולקולת <strong>אתנול</strong> שוקלת בדיוק <strong>46</strong> יחידות מסה אטומית).
+                </p>
+              </div>
+
+              <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                <div class="font-extrabold ${isSoft ? 'text-teal-700' : 'text-amber-700'} text-sm mb-1 flex items-center gap-1.5">
+                  <span>${isSoft ? '🫧' : '🧩'}</span>
+                  <span>${isSoft ? '2. שומר על המולקולה שלמה (יינון רך)' : '2. חושף ״טביעת אצבע״ ייחודית (יינון קשה)'}</span>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  ${isSoft
+                    ? 'במצב <strong>יינון רך</strong> המכשיר מצמיד פרוטון בעדינות מבלי לשבור קשרים — כך מקבלים פס אחד ברור שמגלה מיד את משקל המולקולה השלמה (46 + 1 = 47).'
+                    : 'במצב <strong>יינון קשה</strong> המכשיר מפרק חלק מהמולקולות לשברים אופייניים (כמו פאזל). כל חומר נשבר בצורה ייחודית לו, וכך מזהים את המבנה שלו.'}
+                </p>
+              </div>
+            </div>
+
+            <div class="bg-sky-50 border border-sky-200 rounded-xl p-3.5 text-xs sm:text-sm text-sky-950 flex items-start gap-2.5">
+              <span class="text-lg leading-none">💡</span>
+              <div>
+                <strong>הסוד הפיזיקלי (ראו בהדמיה למעלה):</strong> אי אפשר לשקול מולקולה על כף מאזניים, אבל אם נעיף מולקולות דרך <strong>שדה מגנטי</strong> (כמו רוח צד חזקה), מולקולה קלה תוסט בחדות הצידה ואילו מולקולה כבדה תמשיך כמעט ישר!
+              </div>
+            </div>
+          </div>
+        `;
+        }
+      },
+      {
+        id: 1,
+        shortLabel: '1. אידוי',
+        badge: 'שלב 1 מתוך 5',
+        caption: 'תא ההזרקה: אידוי הדגימה לגז בתוך ואקום',
+        nextLabel: 'המשך לשלב 2: יינון (+)',
+        renderHTML: () => `
+          <div class="space-y-4">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-100 text-orange-800 text-xs font-extrabold">
+              <span>🌡️</span>
+              <span>שלב 1: אידוי הדגימה (Vaporization)</span>
+            </div>
+
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">
+              הופכים את הדגימה לענן של מולקולות בודדות
+            </h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                <div class="font-extrabold text-slate-900 text-sm mb-1.5 flex items-center gap-1.5">
+                  <span>🔬</span>
+                  <span>מה קורה כאן?</span>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                  מזריקים טיפה זעירה של הדגימה (כאן: <strong>אתנול</strong>) לתוך צינור סגור ומחממים אותה בעדינות. הנוזל מתאדה והמולקולות נפרדות זו מזו ומרחפות קדימה כגז.
+                </p>
+              </div>
+
+              <div class="bg-amber-50/80 p-4 rounded-xl border border-amber-200 shadow-sm">
+                <div class="font-extrabold text-amber-900 text-sm mb-1.5 flex items-center gap-1.5">
+                  <span>❓</span>
+                  <span>למה זה נחוץ? (ולמה יש ואקום?)</span>
+                </div>
+                <p class="text-xs sm:text-sm text-amber-950 leading-relaxed">
+                  בנוזל המולקולות דבוקות זו לזו בגושים — אי אפשר לשקול מולקולה אחת בכל פעם. בנוסף, שואבים את כל האוויר מהמכשיר (<strong>ואקום</strong>) כדי שמולקולות חמצן וחנקן מהאוויר לא יתנגשו בדגימה ויפריעו לה.
+                </p>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: 2,
+        shortLabel: '2. יינון (+)',
+        badge: 'שלב 2 מתוך 5',
+        caption: 'תא היינון: הענקת מטען חשמלי חיובי (+) למולקולות',
+        nextLabel: 'המשך לשלב 3: האצה',
+        renderHTML: () => {
+          const isSoft = state.ionizationMode === 'soft';
+          if (isSoft) {
+            return `
+              <div class="space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-100 text-teal-900 text-xs font-extrabold">
+                    <span>🫧</span>
+                    <span>שלב 2: יינון רך (Soft Ionization — למשל ESI / MALDI)</span>
+                  </div>
+                  <button onclick="setIonizationMode('hard')" class="text-xs font-extrabold text-amber-700 hover:underline">
+                    השווה ליינון קשה ⚡ ←
+                  </button>
+                </div>
+
+                <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">
+                  מצמידים בעדינות פרוטון (<span class="ltr-formula">H⁺</span>) מבלי לשבור אף קשר כימי!
+                </h2>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div class="bg-white p-4 rounded-xl border border-teal-200 shadow-sm">
+                    <div class="font-extrabold text-teal-900 text-sm mb-1.5 flex items-center gap-1.5">
+                      <span>🔬</span>
+                      <span>מה קורה כאן?</span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                      במקום להפציץ את המולקולה באלקטרונים מהירים, מעבירים אותה דרך ערפל טעון בעדינות שמצמיד לכל מולקולת אתנול (<strong>משקל 46</strong>) <strong>פרוטון אחד (<span class="ltr-formula">H⁺</span>, משקל 1)</strong>.
+                      <br/><span class="text-teal-700 font-bold text-xs mt-1 block">התוצאה: 100% מהמולקולות נשארות שלמות כיון <span class="ltr-formula">[M+H]⁺</span> במשקל 47!</span>
+                    </p>
+                  </div>
+
+                  <div class="bg-teal-50/90 p-4 rounded-xl border border-teal-200 shadow-sm">
+                    <div class="font-extrabold text-teal-950 text-sm mb-1.5 flex items-center gap-1.5">
+                      <span>❓</span>
+                      <span>למה משתמשים ביינון רך?</span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-teal-950 leading-relaxed">
+                      מולקולות ביולוגיות גדולות ועדינות (כמו חלבונים, תרופות ו-DNA) יתפרקו לאלפי רסיסים בלתי ניתנים לפענוח ביינון קשה. יינון רך שומר אותן שלמות לחלוטין כדי שנוכל לדעת את משקלן המדויק.
+                    </p>
+                  </div>
+                </div>
+
+                <div class="bg-teal-50 rounded-xl p-3 border border-teal-200 flex items-center justify-center gap-3 text-xs">
+                  <span class="w-4 h-4 rounded-full bg-teal-400 inline-block shadow ring-2 ring-teal-600/30"></span>
+                  <span class="font-extrabold text-teal-950">כל היונים זהים ושלמים: אתנול + פרוטון = משקל 47 (<span class="ltr-formula">[M+H]⁺</span>)</span>
+                </div>
+              </div>
+            `;
+          }
+
+          return `
+            <div class="space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold">
+                  <span>⚡</span>
+                  <span>שלב 2: יינון קשה (Hard Electron Ionization — 70 eV)</span>
+                </div>
+                <button onclick="setIonizationMode('soft')" class="text-xs font-extrabold text-teal-700 hover:underline">
+                  נסה יינון רך ששומר על המולקולה שלמה 🫧 ←
+                </button>
+              </div>
+
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">
+                יורים אלקטרונים בעוצמה: מעניקים מטען (+) ושוברים לרסיסים
+              </h2>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                  <div class="font-extrabold text-slate-900 text-sm mb-1.5 flex items-center gap-1.5">
+                    <span>🔬</span>
+                    <span>מה קורה כאן?</span>
+                  </div>
+                  <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                    תותח אלקטרונים יורה קרן אנרגטית (<span class="ltr-formula">70 eV</span>) דרך הגז. הפגיעה מעיפה אלקטרון והופכת את המולקולה ל<strong>יון חיובי (+1)</strong>.
+                    <br/><span class="text-amber-700 font-bold text-xs mt-1 block">עודף האנרגיה מרעיד את הקשרים הכימיים ושובר רוב המולקולות לשברים קטנים!</span>
+                  </p>
+                </div>
+
+                <div class="bg-sky-50/90 p-4 rounded-xl border border-sky-200 shadow-sm">
+                  <div class="font-extrabold text-sky-900 text-sm mb-1.5 flex items-center gap-1.5">
+                    <span>❓</span>
+                    <span>למה זה נחוץ (ולמה השברים מועילים)?</span>
+                  </div>
+                  <p class="text-xs sm:text-sm text-sky-950 leading-relaxed">
+                    בלי מטען <strong>+</strong> השדה המגנטי לא יוכל להזיז את המולקולה. והשברים? הם דווקא יתרון ענק במולקולות קטנות — הם יוצרים <strong>״טביעת אצבע״ מבנית</strong> שמבדילה בין מולקולות בעלות משקל זהה!
+                  </p>
+                </div>
+              </div>
+
+              <div class="bg-slate-100 rounded-xl p-3 border border-slate-200 flex flex-wrap items-center justify-around gap-2 text-xs">
+                <div class="flex items-center gap-1.5">
+                  <span class="w-3.5 h-3.5 rounded-full bg-amber-400 inline-block shadow"></span>
+                  <span class="font-bold text-slate-800">שלמה (46)</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="w-3.5 h-3.5 rounded-full bg-emerald-400 inline-block shadow"></span>
+                  <span class="font-bold text-slate-800">שבר גדול (31)</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="w-3.5 h-3.5 rounded-full bg-violet-400 inline-block shadow"></span>
+                  <span class="font-bold text-slate-800">שבר בינוני (29)</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                  <span class="w-3.5 h-3.5 rounded-full bg-sky-400 inline-block shadow"></span>
+                  <span class="font-bold text-slate-800">שבר קל (15)</span>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+      },
+      {
+        id: 3,
+        shortLabel: '3. האצה',
+        badge: 'שלב 3 מתוך 5',
+        caption: 'לוחות ההאצה: יריית היונים קדימה באלומה ממוקדת',
+        nextLabel: 'המשך לשלב 4: מיון במגנט',
+        renderHTML: () => `
+          <div class="space-y-4">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-100 text-emerald-900 text-xs font-extrabold">
+              <span>🚀</span>
+              <span>שלב 3: האצה ומיקוד (Acceleration)</span>
+            </div>
+
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">
+              מאיצים את היונים החיוביים דרך חריץ צר במהירות עצומה
+            </h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm">
+                <div class="font-extrabold text-slate-900 text-sm mb-1.5 flex items-center gap-1.5">
+                  <span>🔬</span>
+                  <span>מה קורה כאן?</span>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                  היונים החיוביים (+) עוברים בין שני לוחות מתכת: לוח חיובי שדוחף אותם מאחור, ולוח שלילי שמקדימה שמושך אותם בחוזקה. במרכז הלוח יש חריץ צר שמיישר אותם לקרן דקה ומדויקת.
+                </p>
+              </div>
+
+              <div class="bg-emerald-50/90 p-4 rounded-xl border border-emerald-200 shadow-sm">
+                <div class="font-extrabold text-emerald-900 text-sm mb-1.5 flex items-center gap-1.5">
+                  <span>❓</span>
+                  <span>למה זה נחוץ (ומה קורה למולקולות שלא התייננו)?</span>
+                </div>
+                <p class="text-xs sm:text-sm text-emerald-950 leading-relaxed">
+                  כל היונים החיוביים (+1) מקבלים דחיפה חשמלית זהה ונכנסים יחד באותו כיוון למגנט. מולקולות ניטרליות שלא קיבלו מטען אינן מושפעות מהלוחות ונשאבות החוצה על ידי משאבת הוואקום.
+                </p>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        id: 4,
+        shortLabel: '4. מיון במגנט',
+        badge: 'שלב 4 מתוך 5 — העיקרון המרכזי!',
+        caption: 'השדה המגנטי: הפרדת היונים לפי משקל',
+        nextLabel: 'המשך לשלב 5: גלאי וקריאת הגרף',
+        renderHTML: () => {
+          const isSoft = state.ionizationMode === 'soft';
+          if (isSoft) {
+            return `
+              <div class="space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-100 text-teal-900 text-xs font-extrabold">
+                    <span>🧲</span>
+                    <span>שלב 4: מסלול אחיד בשדה המגנטי (יינון רך)</span>
+                  </div>
+                  <button onclick="setIonizationMode('hard')" class="text-xs font-extrabold text-amber-700 hover:underline">
+                    ראה פיצול ל-4 מסלולים ביינון קשה ⚡ ←
+                  </button>
+                </div>
+
+                <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">
+                  כיוון שאף מולקולה לא נשברה — כולן נעות יחד במסלול אחד!
+                </h2>
+
+                <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                  במצב <strong>יינון רך</strong>, כל היונים שנכנסים לשדה המגנטי הם יוני <span class="ltr-formula font-bold">[C₂H₅OH + H]⁺</span> שלמים בעלי מסה זהה לחלוטין (<strong>47</strong>). לכן השדה המגנטי מסיט את כולם באותה זווית בדיוק, והם מגיעים כקבוצה מרוכזת לנקודה אחת בגלאי!
+                </p>
+
+                <div class="bg-teal-50 border border-teal-200 p-3.5 rounded-xl flex items-center gap-3">
+                  <span class="w-4 h-4 rounded-full bg-teal-500 shrink-0"></span>
+                  <div class="text-xs sm:text-sm text-teal-950">
+                    <strong>מסלול יחיד (<span class="ltr-formula font-bold">m/z = 47</span>):</strong> כל האנרגיה והאות מתרכזים בפס אחד חד וברור, ללא שברים שמפצלים את האות.
+                  </div>
+                </div>
+              </div>
+            `;
+          }
+
+          return `
+            <div class="space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-100 text-indigo-900 text-xs font-extrabold">
+                  <span>🧲</span>
+                  <span>שלב 4: הפרדה בשדה מגנטי (יינון קשה)</span>
+                </div>
+                <button onclick="setIonizationMode('soft')" class="text-xs font-extrabold text-teal-700 hover:underline">
+                  ראה מסלול אחיד ביינון רך 🫧 ←
+                </button>
+              </div>
+
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">
+                כאן מתבצעת ה״שקילה״: קל פונה בחדות, כבד ממשיך רחב
+              </h2>
+
+              <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                היונים הטעונים נכנסים לצינור מעוקל בתוך <strong>מגנט חזק</strong>, שמפצל את האלומה ל-<strong>4 מסלולים נפרדים</strong> לפי המשקל של כל שבר:
+              </p>
+
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div class="bg-sky-50 border border-sky-200 p-2.5 rounded-xl">
+                  <div class="font-extrabold text-sky-800 text-xs flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-sky-500 inline-block"></span>
+                    <span>משקל 15 (קל)</span>
+                  </div>
+                  <p class="text-[11px] text-sky-950 mt-1">פנייה חדה מאוד במסלול הפנימי ביותר.</p>
+                </div>
+
+                <div class="bg-violet-50 border border-violet-200 p-2.5 rounded-xl">
+                  <div class="font-extrabold text-violet-800 text-xs flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-violet-500 inline-block"></span>
+                    <span>משקל 29</span>
+                  </div>
+                  <p class="text-[11px] text-violet-950 mt-1">מסלול פנימי-אמצעי.</p>
+                </div>
+
+                <div class="bg-emerald-50 border border-emerald-200 p-2.5 rounded-xl">
+                  <div class="font-extrabold text-emerald-800 text-xs flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
+                    <span>משקל 31</span>
+                  </div>
+                  <p class="text-[11px] text-emerald-950 mt-1">מסלול אמצעי-חיצוני (השבר הנפוץ).</p>
+                </div>
+
+                <div class="bg-amber-50 border border-amber-200 p-2.5 rounded-xl">
+                  <div class="font-extrabold text-amber-800 text-xs flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span>
+                    <span>משקל 46 (כבד)</span>
+                  </div>
+                  <p class="text-[11px] text-amber-950 mt-1">פנייה רחבה במסלול החיצוני ביותר.</p>
+                </div>
+              </div>
+
+              <div class="bg-slate-100 border border-slate-200 rounded-xl p-2.5 text-xs text-slate-700">
+                <strong>תזכורת על <span class="ltr-formula font-bold">m/z</span>:</strong> המגנט מפריד לפי היחס בין המסה (<span class="ltr-formula">m</span>) למטען (<span class="ltr-formula">z</span>). כיוון שלכולם מטען <strong>+1</strong>, <span class="ltr-formula font-bold">m/z</span> שווה בדיוק למשקל החלקיק!
+              </div>
+            </div>
+          `;
+        }
+      },
+      {
+        id: 5,
+        shortLabel: '5. גלאי וגרף',
+        badge: 'שלב 5 מתוך 5 — התוצאה!',
+        caption: 'הגלאי וספקטרום המסות: כך מפענחים את החומר',
+        nextLabel: 'חזור להתחלה (המטרה)',
+        renderHTML: () => {
+          const isSoft = state.ionizationMode === 'soft';
+          const peaksList = getActivePeaks();
+          const selectedPeak = peaksList.find(p => p.mz === state.selectedPeakMz) || peaksList[peaksList.length - 1];
+
+          return `
+            <div class="space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full ${isSoft ? 'bg-teal-100 text-teal-900' : 'bg-emerald-100 text-emerald-900'} text-xs font-extrabold">
+                  <span>📊</span>
+                  <span>שלב 5: ספקטרום המסות (${isSoft ? 'יינון רך — פס יחיד' : 'יינון קשה — 4 פסים'})</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button onclick="setIonizationMode('${isSoft ? 'hard' : 'soft'}')"
+                    class="px-2.5 py-1 rounded-lg text-xs font-extrabold border transition-all ${
+                      isSoft
+                        ? 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
+                        : 'bg-teal-50 text-teal-800 border-teal-300 hover:bg-teal-100'
+                    }">
+                    ${isSoft ? '⚡ עבור לגרף של יינון קשה' : '🫧 עבור לגרף של יינון רך'}
+                  </button>
+                </div>
+              </div>
+
+              <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                ${isSoft
+                  ? 'בגלאי מתקבל <strong>פס נקי אחד בלבד ב-47</strong> (המולקולה השלמה 46 + פרוטון 1). כך יודעים מיד את המשקל המולקולרי של החומר בלי להתבלבל משברים!'
+                  : 'הגלאי סופר כמה פגיעות היו בכל מסלול ומצייר את <strong>טביעת האצבע של אתנול (4 פסים)</strong>. לחצו על כל עמודה בגרף כדי לראות מהי:'}
+              </p>
+
+              <!-- Interactive Spectrum Chart + Selected Peak Explanation -->
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+                
+                <!-- Left: Clean Interactive SVG Bar Chart (7 cols) -->
+                <div class="lg:col-span-7 bg-[#0b1120] rounded-xl p-3 border border-slate-800 shadow-inner">
+                  <svg viewBox="0 0 500 220" class="w-full h-auto select-none">
+                    <!-- Horizontal Grid Lines -->
+                    <line x1="48" y1="20" x2="475" y2="20" stroke="rgba(148,163,184,0.15)" stroke-width="1" />
+                    <text x="40" y="24" fill="#94a3b8" font-size="11" text-anchor="end">100%</text>
+
+                    <line x1="48" y1="95" x2="475" y2="95" stroke="rgba(148,163,184,0.15)" stroke-width="1" />
+                    <text x="40" y="99" fill="#94a3b8" font-size="11" text-anchor="end">50%</text>
+
+                    <line x1="48" y1="170" x2="475" y2="170" stroke="#64748b" stroke-width="1.5" />
+                    <text x="40" y="174" fill="#94a3b8" font-size="11" text-anchor="end">0%</text>
+
+                    <line x1="48" y1="20" x2="48" y2="170" stroke="#64748b" stroke-width="1.5" />
+
+                    <!-- X-axis ticks -->
+                    ${[0, 10, 20, 30, 40, 50].map(val => {
+                      const x = 48 + (val / 52) * 420;
+                      return `
+                        <line x1="${x}" y1="170" x2="${x}" y2="175" stroke="#64748b" stroke-width="1.2" />
+                        <text x="${x}" y="188" fill="#94a3b8" font-size="11" text-anchor="middle">${val}</text>
+                      `;
+                    }).join('')}
+
+                    <!-- Axis Labels -->
+                    <text x="260" y="212" fill="#e2e8f0" font-size="12" font-weight="bold" text-anchor="middle">
+                      יחס מסה למטען (m/z)
+                    </text>
+                    <text x="13" y="95" fill="#e2e8f0" font-size="11" font-weight="bold" text-anchor="middle" transform="rotate(-90, 13, 95)">
+                      שכיחות (%)
+                    </text>
+
+                    <!-- Interactive Bars -->
+                    ${peaksList.map(peak => {
+                      const x = 48 + (peak.mz / 52) * 420;
+                      const barH = (peak.intensity / 100) * 150;
+                      const yTop = 170 - barH;
+                      const isSel = selectedPeak.mz === peak.mz;
+                      return `
+                        <g class="cursor-pointer" onclick="selectPeak(${peak.mz})">
+                          <rect x="${x - 16}" y="15" width="32" height="160" fill="transparent" />
+                          ${isSel ? `<rect x="${x - 11}" y="${yTop - 6}" width="22" height="${barH + 6}" rx="6" fill="${peak.canvasColor}" opacity="0.24" />` : ''}
+                          <line x1="${x}" y1="170" x2="${x}" y2="${yTop}" stroke="${peak.canvasColor}" stroke-width="${isSel ? 8 : 6}" stroke-linecap="round" />
+                          <circle cx="${x}" cy="${yTop}" r="${isSel ? 5.5 : 4}" fill="#ffffff" stroke="${peak.canvasColor}" stroke-width="2.5" />
+                          <text x="${x}" y="${yTop - 10}" fill="${isSel ? '#ffffff' : peak.canvasColor}" font-size="13" font-weight="bold" text-anchor="middle">
+                            ${peak.mz}
+                          </text>
+                        </g>
+                      `;
+                    }).join('')}
+                  </svg>
+                </div>
+
+                <!-- Right: Plain-Hebrew Peak Explanation Card (5 cols) -->
+                <div class="lg:col-span-5 bg-white rounded-xl p-4 border-2 flex flex-col justify-between shadow-sm" style="border-color: ${selectedPeak.color}">
+                  <div>
+                    <div class="flex items-center justify-between mb-2">
+                      <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold text-white" style="background-color: ${selectedPeak.color}">
+                        פס נבחר: m/z = ${selectedPeak.mz}
+                      </span>
+                      <span class="ltr-formula font-extrabold text-xs sm:text-sm text-slate-800 bg-slate-100 px-2 py-0.5 rounded">
+                        ${selectedPeak.formula}
+                      </span>
+                    </div>
+                    <h3 class="font-extrabold text-slate-900 text-sm sm:text-base mb-1.5">
+                      ${selectedPeak.title}
+                    </h3>
+                    <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+                      ${selectedPeak.desc}
+                    </p>
+                  </div>
+
+                  <div class="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-1">
+                    ${peaksList.map(p => `
+                      <button onclick="selectPeak(${p.mz})"
+                        class="flex-1 min-w-[54px] py-1.5 px-1.5 rounded-lg text-xs font-extrabold border transition-all ${
+                          selectedPeak.mz === p.mz
+                            ? 'text-white shadow-sm'
+                            : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                        }"
+                        style="${selectedPeak.mz === p.mz ? `background-color:${p.color}; border-color:${p.color}` : ''}">
+                        ${p.mz}
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          `;
+        }
+      }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE, CANVAS SETUP & NAVIGATION LOGIC
+    // =========================================================================
+    const state = {
+      currentStep: 0,
+      ionizationMode: 'hard', // 'hard' | 'soft'
+      selectedPeakMz: 46,
+      particles: [],
+      detectorSparks: [],
+      spawnTimer: 0,
+      time: 0
+    };
+
+    let canvas = null;
+    let ctx = null;
+
+    function init() {
+      canvas = document.getElementById('sim-canvas');
+      if (!canvas) return;
+      ctx = canvas.getContext('2d');
+
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+
+      // Keyboard arrow navigation (RTL-friendly: Left advances forward, Right goes back)
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') {
+          nextStep();
+        } else if (e.key === 'ArrowRight') {
+          prevStep();
+        }
+      });
+
+      goToStep(0);
+      requestAnimationFrame(loop);
+    }
+
+    function resizeCanvas() {
+      if (!canvas || !canvas.parentElement) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+    }
+
+    function getActivePeaks() {
+      return state.ionizationMode === 'soft' ? ETHANOL_PEAKS_SOFT : ETHANOL_PEAKS_HARD;
+    }
+
+    function renderStepPills() {
+      const pillsContainer = document.getElementById('step-pills');
+      if (!pillsContainer) return;
+
+      pillsContainer.innerHTML = STEPS_DATA.map((step, idx) => {
+        const isActive = state.currentStep === idx;
+        return `
+          <button onclick="goToStep(${idx})"
+            class="px-3 py-1.5 rounded-xl text-xs font-extrabold transition-all border ${
+              isActive
+                ? 'bg-sky-600 text-white border-sky-600 shadow-sm'
+                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-200/70 hover:text-slate-900'
+            }">
+            ${step.shortLabel}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function goToStep(stepIdx) {
+      const clamped = Math.max(0, Math.min(STEPS_DATA.length - 1, stepIdx));
+      state.currentStep = clamped;
+      const stepObj = STEPS_DATA[clamped];
+
+      // Update top stage badge & caption
+      document.getElementById('stage-badge').textContent = stepObj.badge;
+      document.getElementById('stage-caption').textContent = stepObj.caption;
+
+      // Update step pills
+      renderStepPills();
+
+      // Update step content with fresh fade animation
+      const container = document.getElementById('step-content-container');
+      container.classList.remove('step-fade-in');
+      void container.offsetWidth; // trigger reflow
+      container.innerHTML = stepObj.renderHTML();
+      container.classList.add('step-fade-in');
+
+      // Update footer navigation buttons
+      document.getElementById('btn-prev').disabled = clamped === 0;
+      document.getElementById('btn-next-label').textContent = stepObj.nextLabel;
+      document.getElementById('step-progress-text').textContent =
+        `שלב ${clamped} מתוך ${STEPS_DATA.length - 1} (ניתן לנווט גם בעזרת חצי המקלדת ◄ ►)`;
+
+      // Reset simulation particles & spawn initial demonstration burst
+      state.particles = [];
+      state.detectorSparks = [];
+      state.spawnTimer = 0;
+      triggerManualBurst();
+    }
+
+    function setIonizationMode(mode) {
+      if (state.ionizationMode === mode) return;
+      state.ionizationMode = mode;
+
+      // Update default selected peak for Step 5
+      state.selectedPeakMz = mode === 'soft' ? 47 : 46;
+
+      // Update header toggle button styles
+      const btnHard = document.getElementById('mode-btn-hard');
+      const btnSoft = document.getElementById('mode-btn-soft');
+      const statusPill = document.getElementById('mode-status-pill');
+
+      if (mode === 'hard') {
+        btnHard.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all flex items-center gap-1.5 bg-amber-500 text-slate-950 shadow-md shadow-amber-500/20';
+        btnSoft.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all flex items-center gap-1.5 text-slate-300 hover:text-white hover:bg-slate-800';
+        statusPill.className = 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-amber-500/15 text-amber-300 border border-amber-500/30';
+        statusPill.textContent = '⚡ מצב פעיל: יינון קשה (70 eV)';
+      } else {
+        btnHard.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all flex items-center gap-1.5 text-slate-300 hover:text-white hover:bg-slate-800';
+        btnSoft.className = 'px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all flex items-center gap-1.5 bg-teal-400 text-slate-950 shadow-md shadow-teal-400/20';
+        statusPill.className = 'px-2.5 py-1 rounded-lg text-[11px] font-extrabold bg-teal-500/15 text-teal-300 border border-teal-500/30';
+        statusPill.textContent = '🫧 מצב פעיל: יינון רך ([M+H]⁺)';
+      }
+
+      // Refresh current step text & reset simulation particles
+      state.particles = [];
+      state.detectorSparks = [];
+      const container = document.getElementById('step-content-container');
+      container.innerHTML = STEPS_DATA[state.currentStep].renderHTML();
+      triggerManualBurst();
+    }
+
+    function nextStep() {
+      if (state.currentStep < STEPS_DATA.length - 1) {
+        goToStep(state.currentStep + 1);
+      } else {
+        goToStep(0);
+      }
+    }
+
+    function prevStep() {
+      if (state.currentStep > 0) {
+        goToStep(state.currentStep - 1);
+      }
+    }
+
+    function selectPeak(mz) {
+      state.selectedPeakMz = mz;
+      if (state.currentStep === 5) {
+        document.getElementById('step-content-container').innerHTML = STEPS_DATA[5].renderHTML();
+      }
+    }
+
+    function triggerManualBurst() {
+      const step = state.currentStep;
+      if (step === 0) {
+        state.particles.push(
+          { mode: 'analogy', kind: 'light', x: 540, y: 120, vx: 175, vy: 0, trail: [] },
+          { mode: 'analogy', kind: 'heavy', x: 540, y: 155, vx: 175, vy: 0, trail: [] }
+        );
+        return;
+      }
+
+      const startAtIonizer = step >= 3;
+
+      if (state.ionizationMode === 'soft') {
+        const softType = { mz: 47, color: '#2dd4bf', label: '47', rBend: 248 };
+        for (let idx = 0; idx < 3; idx++) {
+          state.particles.push({
+            mode: 'machine',
+            type: softType,
+            x: startAtIonizer ? 255 - idx * 18 : 75 - idx * 18,
+            y: 135 + (idx - 1) * 7,
+            offsetY: (idx - 1) * 5,
+            stage: startAtIonizer ? 'accel' : 'neutral',
+            theta: -Math.PI / 2,
+            arcCx: 470,
+            arcCy: 135 + softType.rBend,
+            vx: 160,
+            vy: 0,
+            trail: [],
+            flash: 0
+          });
+        }
+        return;
+      }
+
+      const hardTypes = [
+        { mz: 46, color: '#fbbf24', label: '46', rBend: 246 },
+        { mz: 31, color: '#34d399', label: '31', rBend: 222 },
+        { mz: 29, color: '#a78bfa', label: '29', rBend: 204 },
+        { mz: 15, color: '#38bdf8', label: '15', rBend: 182 }
+      ];
+
+      hardTypes.forEach((t, idx) => {
+        state.particles.push({
+          mode: 'machine',
+          type: t,
+          x: startAtIonizer ? 255 - idx * 13 : 75 - idx * 15,
+          y: 135 + (idx - 1.5) * 6,
+          offsetY: (idx - 1.5) * 4.5,
+          stage: startAtIonizer ? 'accel' : 'neutral',
+          theta: -Math.PI / 2,
+          arcCx: 470,
+          arcCy: 135 + t.rBend,
+          vx: 160,
+          vy: 0,
+          trail: [],
+          flash: 0
+        });
+      });
+    }
+
+    // =========================================================================
+    // 3. PHYSICS & ANIMATION ENGINE (LOGICAL 960 x 470 STAGE)
+    // =========================================================================
+    const W = 960;
+    const H = 470;
+
+    const MACH = {
+      inletX: 70,
+      beamY: 135,
+      ionX: 235,
+      accelStartX: 315,
+      accelEndX: 395,
+      magEntryX: 470,
+      magCx: 470,
+      magCy: 350,
+      R0: 215,
+      halfTube: 48,
+      detectorY: 395
+    };
+
+    function update(dt) {
+      state.time += dt;
+      state.spawnTimer += dt;
+
+      if (state.currentStep === 0) {
+        if (state.spawnTimer >= 2.2) {
+          state.spawnTimer = 0;
+          state.particles.push(
+            { mode: 'analogy', kind: 'light', x: 540, y: 120, vx: 175, vy: 0, trail: [] },
+            { mode: 'analogy', kind: 'heavy', x: 540, y: 155, vx: 175, vy: 0, trail: [] }
+          );
+        }
+      } else {
+        const interval = state.currentStep === 1 ? 0.55 : 1.35;
+        if (state.spawnTimer >= interval) {
+          state.spawnTimer = 0;
+          if (state.currentStep === 1) {
+            state.particles.push({
+              mode: 'machine',
+              type: { mz: 46, color: '#fbbf24', label: '46', rBend: 215 },
+              x: 72,
+              y: MACH.beamY + (Math.random() - 0.5) * 24,
+              offsetY: (Math.random() - 0.5) * 14,
+              stage: 'neutral',
+              trail: [],
+              flash: 0
+            });
+          } else {
+            triggerManualBurst();
+          }
+        }
+      }
+
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+
+        if (p.mode === 'analogy') {
+          p.trail.push({ x: p.x, y: p.y });
+          if (p.trail.length > 26) p.trail.shift();
+
+          p.x += p.vx * dt;
+          if (p.x >= 620 && p.x <= 830) {
+            const windPush = p.kind === 'light' ? 270 : 75;
+            p.vy += windPush * dt;
+          }
+          p.y += p.vy * dt;
+
+          if (p.x > 895 || p.y > 415) {
+            state.particles.splice(i, 1);
+          }
+          continue;
+        }
+
+        if (p.stage !== 'neutral') {
+          p.trail.push({ x: p.x, y: p.y });
+          if (p.trail.length > 22) p.trail.shift();
+        }
+
+        if (p.stage === 'neutral') {
+          p.x += 125 * dt;
+          p.y += Math.sin(state.time * 4 + p.offsetY) * 14 * dt;
+
+          if (state.currentStep === 1 && p.x > 290) {
+            state.particles.splice(i, 1);
+            continue;
+          }
+
+          if (p.x >= MACH.ionX) {
+            p.stage = 'accel';
+            p.flash = 1.0;
+          }
+        } else if (p.stage === 'accel') {
+          if (p.flash > 0) p.flash = Math.max(0, p.flash - dt * 2.5);
+
+          if (state.currentStep === 2) {
+            p.x += 95 * dt;
+            p.y += (MACH.beamY + p.offsetY * 2.2 - p.y) * 3 * dt;
+            if (p.x > 415) {
+              state.particles.splice(i, 1);
+            }
+            continue;
+          }
+
+          const accelBoost = p.x >= MACH.accelStartX ? 340 : 190;
+          p.x += accelBoost * dt;
+          p.y += (MACH.beamY - p.y) * 6 * dt;
+
+          if (p.x >= MACH.magEntryX) {
+            if (state.currentStep === 3) {
+              state.particles.splice(i, 1);
+              continue;
+            }
+            p.stage = 'magnet';
+            p.theta = -Math.PI / 2;
+            p.arcCx = MACH.magEntryX;
+            p.arcCy = MACH.beamY + p.type.rBend;
+          }
+        } else if (p.stage === 'magnet') {
+          const speed = 340;
+          const omega = speed / p.type.rBend;
+          p.theta += omega * dt;
+
+          p.x = p.arcCx + p.type.rBend * Math.cos(p.theta);
+          p.y = p.arcCy + p.type.rBend * Math.sin(p.theta);
+
+          if (p.theta >= 0) {
+            p.stage = 'to_detector';
+            p.vx = 0;
+            p.vy = speed;
+          }
+        } else if (p.stage === 'to_detector') {
+          p.y += p.vy * dt;
+          if (p.y >= MACH.detectorY) {
+            state.detectorSparks.push({
+              x: p.x,
+              y: MACH.detectorY,
+              color: p.type.color,
+              label: p.type.label,
+              life: 1.0
+            });
+            state.particles.splice(i, 1);
+          }
+        }
+      }
+
+      for (let i = state.detectorSparks.length - 1; i >= 0; i--) {
+        state.detectorSparks[i].life -= dt * 1.6;
+        if (state.detectorSparks[i].life <= 0) {
+          state.detectorSparks.splice(i, 1);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 4. CANVAS RENDERING (STEP 0 CONCEPTUAL ANALOGY VS STEPS 1-5 MACHINE)
+    // =========================================================================
+    function render() {
+      if (!canvas || !ctx) return;
+
+      ctx.save();
+      ctx.scale(canvas.width / W, canvas.height / H);
+
+      ctx.fillStyle = '#080e1c';
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle blueprint grid
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.045)';
+      ctx.lineWidth = 1;
+      for (let gx = 0; gx < W; gx += 48) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, H);
+        ctx.stroke();
+      }
+      for (let gy = 0; gy < H; gy += 48) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(W, gy);
+        ctx.stroke();
+      }
+
+      if (state.currentStep === 0) {
+        renderStep0ConceptualStage();
+      } else {
+        renderSpectrometerMachine();
+      }
+
+      ctx.restore();
+    }
+
+    // -------------------------------------------------------------------------
+    // STEP 0 VISUAL: "MOLECULAR SCALES" & CROSSWIND ANALOGY
+    // -------------------------------------------------------------------------
+    function renderStep0ConceptualStage() {
+      // Left Panel: Unknown Sample -> Molecular Scales -> Fingerprint
+      ctx.save();
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(35, 35, 425, 400, 18);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 16px Heebo';
+      ctx.textAlign = 'center';
+      ctx.fillText('מה עושה המכשיר בפועל?', 247, 70);
+
+      // 1. Sample Vial Icon
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(75, 130, 74, 105, 10);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(92, 116, 40, 14);
+      ctx.fillStyle = 'rgba(245, 158, 11, 0.35)';
+      ctx.fillRect(79, 175, 66, 56);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 14px Heebo';
+      ctx.fillText('דגימה לא ידועה', 112, 260);
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = '12px Heebo';
+      ctx.fillText('(למשל: אתנול)', 112, 279);
+
+      drawArrow(165, 185, 205, 185, '#38bdf8');
+
+      // 2. Molecular Scales Box
+      ctx.fillStyle = '#172554';
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(212, 130, 100, 105, 14);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 15px Heebo';
+      ctx.fillText('ספקטרומטר', 262, 175);
+      ctx.fillText('מסות', 262, 197);
+      ctx.fillStyle = '#7dd3fc';
+      ctx.font = '11px Heebo';
+      ctx.fillText('״מאזניים מולקולריים״', 262, 219);
+
+      drawArrow(318, 185, 355, 185, '#34d399');
+
+      // 3. Mini Fingerprint Card
+      ctx.fillStyle = '#090f1d';
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(362, 130, 80, 105, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      const miniBars = state.ionizationMode === 'soft'
+        ? [{ x: 416, h: 68, c: '#2dd4bf' }]
+        : [
+            { x: 382, h: 24, c: '#38bdf8' },
+            { x: 402, h: 64, c: '#34d399' },
+            { x: 422, h: 38, c: '#fbbf24' }
+          ];
+      miniBars.forEach(b => {
+        ctx.strokeStyle = b.c;
+        ctx.lineWidth = 5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(b.x, 218);
+        ctx.lineTo(b.x, 218 - b.h);
+        ctx.stroke();
+      });
+
+      ctx.fillStyle = '#34d399';
+      ctx.font = 'bold 13px Heebo';
+      ctx.fillText(state.ionizationMode === 'soft' ? 'פס משקל נקי' : 'טביעת אצבע', 402, 260);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '12px Heebo';
+      ctx.fillText('זיהוי ודאי!', 402, 279);
+
+      // Bottom summary note inside Left Panel
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.1)';
+      ctx.beginPath();
+      ctx.roundRect(55, 315, 385, 92, 12);
+      ctx.fill();
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '13px Heebo';
+      ctx.fillText('המכשיר מודד את המשקל המדויק של המולקולה', 247, 348);
+      ctx.fillText('וגם את המשקל של השברים שלה — וכך יוצר', 247, 370);
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 13px Heebo';
+      ctx.fillText('גרף זיהוי ייחודי שאין לאף חומר אחר.', 247, 392);
+      ctx.restore();
+
+      // Right Panel: Crosswind Physics Analogy
+      ctx.save();
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(485, 35, 440, 400, 18);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 16px Heebo';
+      ctx.textAlign = 'center';
+      ctx.fillText('איך שוקלים בלי כף מאזניים? עיקרון ״רוח הצד״', 705, 70);
+
+      // Crosswind Zone Box
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.roundRect(620, 92, 210, 260, 12);
+      ctx.fill();
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#7dd3fc';
+      ctx.font = 'bold 13px Heebo';
+      ctx.fillText('שדה מגנטי (כמו רוח צד ⬇)', 725, 114);
+
+      for (let wx = 650; wx <= 800; wx += 50) {
+        drawArrow(wx, 125, wx, 165, 'rgba(56, 189, 248, 0.35)');
+      }
+
+      // Draw Analogy Balls & Trails
+      state.particles.forEach(p => {
+        if (p.mode !== 'analogy') return;
+        const isLight = p.kind === 'light';
+        const col = isLight ? '#38bdf8' : '#fbbf24';
+
+        if (p.trail.length > 1) {
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 3;
+          ctx.globalAlpha = 0.45;
+          ctx.beginPath();
+          ctx.moveTo(p.trail[0].x, p.trail[0].y);
+          for (let t = 1; t < p.trail.length; t++) {
+            ctx.lineTo(p.trail[t].x, p.trail[t].y);
+          }
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, isLight ? 7 : 11, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 12px Heebo';
+        ctx.textAlign = 'right';
+        ctx.fillText(isLight ? 'חלקיק קל (פונה בחדות)' : 'חלקיק כבד (ממשיך רחב)', p.x - 14, p.y + 4);
+      });
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = '13px Heebo';
+      ctx.textAlign = 'center';
+      ctx.fillText('ככל שהמולקולה כבדה יותר, קשה יותר להסיט אותה ממסלולה.', 705, 385);
+      ctx.fillText('לפי זווית הפנייה שלה — המכשיר יודע בדיוק כמה היא שוקלת!', 705, 407);
+      ctx.restore();
+    }
+
+    // -------------------------------------------------------------------------
+    // STEPS 1-5 VISUAL: CLEAN MASS SPECTROMETER SCHEMATIC WITH SPOTLIGHTING
+    // -------------------------------------------------------------------------
+    function renderSpectrometerMachine() {
+      const step = state.currentStep;
+      const isSoft = state.ionizationMode === 'soft';
+
+      const alphaInlet = step === 1 ? 1.0 : 0.38;
+      const alphaIon   = step === 2 ? 1.0 : 0.38;
+      const alphaAccel = step === 3 ? 1.0 : 0.38;
+      const alphaMag   = step === 4 ? 1.0 : 0.38;
+      const alphaDet   = step === 5 ? 1.0 : 0.38;
+
+      const rInner = MACH.R0 - MACH.halfTube; // 167
+      const rOuter = MACH.R0 + MACH.halfTube; // 263
+
+      // 1. Vacuum Chamber Tube Outline
+      ctx.save();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.moveTo(55, MACH.beamY - MACH.halfTube);
+      ctx.lineTo(MACH.magCx, MACH.beamY - MACH.halfTube);
+      ctx.arc(MACH.magCx, MACH.magCy, rOuter, -Math.PI / 2, 0, false);
+      ctx.lineTo(MACH.magCx + rOuter, MACH.detectorY);
+      ctx.lineTo(MACH.magCx + rInner, MACH.detectorY);
+      ctx.lineTo(MACH.magCx + rInner, MACH.magCy);
+      ctx.arc(MACH.magCx, MACH.magCy, rInner, 0, -Math.PI / 2, true);
+      ctx.lineTo(55, MACH.beamY + MACH.halfTube);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.font = 'bold 12px Heebo';
+      ctx.textAlign = 'center';
+      ctx.fillText('תא ריק (ואקום — ללא אוויר)', 270, MACH.beamY + MACH.halfTube - 12);
+      ctx.restore();
+
+      // 2. STAGE 1: INJECTION & VAPORIZATION
+      ctx.save();
+      ctx.globalAlpha = alphaInlet;
+      if (step === 1) drawSpotlightBox(42, 65, 130, 145, '#fb923c');
+
+      ctx.strokeStyle = '#fb923c';
+      ctx.lineWidth = 2.5;
+      for (let hx = 70; hx <= 130; hx += 20) {
+        ctx.beginPath();
+        ctx.arc(hx, MACH.beamY - MACH.halfTube - 6, 4.5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(hx, MACH.beamY + MACH.halfTube + 6, 4.5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.fillStyle = step === 1 ? '#fdba74' : '#94a3b8';
+      ctx.font = 'bold 14px Heebo';
+      ctx.textAlign = 'center';
+      ctx.fillText('1. הזרקה ואידוי', 105, 52);
+      ctx.restore();
+
+      // 3. STAGE 2: IONIZATION CHAMBER (HARD VS SOFT VISUAL)
+      ctx.save();
+      ctx.globalAlpha = alphaIon;
+      const ionThemeColor = isSoft ? '#2dd4bf' : '#fbbf24';
+      if (step === 2) drawSpotlightBox(182, 65, 106, 145, ionThemeColor);
+
+      if (isSoft) {
+        ctx.strokeStyle = '#2dd4bf';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(MACH.ionX - 16, MACH.beamY - MACH.halfTube + 6, 32, 12, 4);
+        ctx.stroke();
+
+        const pulse = 0.28 + 0.16 * Math.sin(state.time * 5);
+        const grad = ctx.createRadialGradient(MACH.ionX, MACH.beamY, 4, MACH.ionX, MACH.beamY, 36);
+        grad.addColorStop(0, `rgba(45, 212, 191, ${pulse + 0.2})`);
+        grad.addColorStop(1, 'rgba(45, 212, 191, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(MACH.ionX, MACH.beamY, 36, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = step === 2 ? '#5eead4' : '#94a3b8';
+        ctx.font = 'bold 13px Heebo';
+        ctx.textAlign = 'center';
+        ctx.fillText('2. יינון רך (+H⁺)', MACH.ionX, 52);
+      } else {
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(MACH.ionX - 14, MACH.beamY - MACH.halfTube + 8);
+        ctx.lineTo(MACH.ionX, MACH.beamY - MACH.halfTube + 18);
+        ctx.lineTo(MACH.ionX + 14, MACH.beamY - MACH.halfTube + 8);
+        ctx.stroke();
+
+        const pulse = 0.4 + 0.25 * Math.sin(state.time * 7);
+        ctx.fillStyle = `rgba(251, 191, 36, ${pulse})`;
+        ctx.fillRect(MACH.ionX - 7, MACH.beamY - 34, 14, 68);
+
+        ctx.fillStyle = step === 2 ? '#fde047' : '#94a3b8';
+        ctx.font = 'bold 13px Heebo';
+        ctx.textAlign = 'center';
+        ctx.fillText('2. יינון קשה (70 eV)', MACH.ionX, 52);
+      }
+      ctx.restore();
+
+      // 4. STAGE 3: ACCELERATION PLATES
+      ctx.save();
+      ctx.globalAlpha = alphaAccel;
+      if (step === 3) drawSpotlightBox(298, 65, 120, 145, '#34d399');
+
+      [
+        { x: MACH.accelStartX, sign: '+', col: '#f43f5e' },
+        { x: MACH.accelEndX, sign: '−', col: '#38bdf8' }
+      ].forEach(pl => {
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(pl.x - 3, MACH.beamY - MACH.halfTube + 4, 6, MACH.halfTube - 15);
+        ctx.fillRect(pl.x - 3, MACH.beamY + 11, 6, MACH.halfTube - 15);
+
+        ctx.fillStyle = pl.col;
+        ctx.font = 'bold 16px Heebo';
+        ctx.textAlign = 'center';
+        ctx.fillText(pl.sign, pl.x, MACH.beamY - MACH.halfTube - 8);
+      });
+
+      drawArrow(325, MACH.beamY - 22, 385, MACH.beamY - 22, '#34d399');
+      drawArrow(325, MACH.beamY + 22, 385, MACH.beamY + 22, '#34d399');
+
+      ctx.fillStyle = step === 3 ? '#6ee7b7' : '#94a3b8';
+      ctx.font = 'bold 14px Heebo';
+      ctx.textAlign = 'center';
+      ctx.fillText('3. לוחות האצה', 355, 52);
+      ctx.restore();
+
+      // 5. STAGE 4: MAGNETIC SECTOR
+      ctx.save();
+      ctx.globalAlpha = alphaMag;
+
+      ctx.fillStyle = step === 4 ? 'rgba(56, 189, 248, 0.16)' : 'rgba(56, 189, 248, 0.06)';
+      ctx.beginPath();
+      ctx.arc(MACH.magCx, MACH.magCy, rOuter, -Math.PI / 2, 0, false);
+      ctx.arc(MACH.magCx, MACH.magCy, rInner, 0, -Math.PI / 2, true);
+      ctx.closePath();
+      ctx.fill();
+
+      // Subtle magnetic field symbols (×)
+      ctx.fillStyle = step === 4 ? 'rgba(125, 211, 252, 0.55)' : 'rgba(125, 211, 252, 0.25)';
+      ctx.font = 'bold 14px Heebo';
+      ctx.textAlign = 'center';
+      [-Math.PI * 0.4, -Math.PI * 0.28, -Math.PI * 0.16].forEach(ang => {
+        [192, 238].forEach(rad => {
+          const mx = MACH.magCx + rad * Math.cos(ang);
+          const my = MACH.magCy + rad * Math.sin(ang);
+          ctx.fillText('×', mx, my + 4);
+        });
+      });
+
+      // Dashed guide arcs inside the magnetic sector
+      ctx.setLineDash([4, 4]);
+      ctx.lineWidth = 1.4;
+      const guidePaths = isSoft
+        ? [{ rBend: 248, col: 'rgba(45, 212, 191, 0.45)' }]
+        : [
+            { rBend: 246, col: 'rgba(251, 191, 36, 0.35)' },
+            { rBend: 222, col: 'rgba(52, 211, 153, 0.35)' },
+            { rBend: 204, col: 'rgba(167, 139, 250, 0.35)' },
+            { rBend: 182, col: 'rgba(56, 189, 248, 0.35)' }
+          ];
+      guidePaths.forEach(gp => {
+        ctx.strokeStyle = gp.col;
+        ctx.beginPath();
+        ctx.arc(MACH.magEntryX, MACH.beamY + gp.rBend, gp.rBend, -Math.PI / 2, 0, false);
+        ctx.stroke();
+      });
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = step === 4 ? '#38bdf8' : '#94a3b8';
+      ctx.font = 'bold 15px Heebo';
+      ctx.textAlign = 'left';
+      ctx.fillText('4. שדה מגנטי (מיון לפי משקל)', 625, 118);
+
+      if (step >= 4) {
+        ctx.font = '12px Heebo';
+        if (isSoft) {
+          ctx.fillStyle = '#2dd4bf';
+          ctx.textAlign = 'left';
+          ctx.fillText('מסלול יחיד: כל המולקולות שלמות (47) ←', MACH.magCx + rOuter + 14, MACH.magCy - 145);
+        } else {
+          ctx.fillStyle = '#38bdf8';
+          ctx.textAlign = 'right';
+          ctx.fillText('קל (15) ← פנייה חדה', MACH.magCx + rInner - 12, MACH.magCy - 30);
+
+          ctx.fillStyle = '#fbbf24';
+          ctx.textAlign = 'left';
+          ctx.fillText('כבד (46) ← פנייה רחבה', MACH.magCx + rOuter + 14, MACH.magCy - 145);
+        }
+      }
+      ctx.restore();
+
+      // 6. STAGE 5: DETECTOR PLATE
+      ctx.save();
+      ctx.globalAlpha = alphaDet;
+      if (step === 5) {
+        drawSpotlightBox(MACH.magCx + rInner - 14, MACH.detectorY - 22, rOuter - rInner + 28, 66, '#34d399');
+      }
+
+      ctx.fillStyle = step === 5 ? '#34d399' : '#64748b';
+      ctx.beginPath();
+      ctx.roundRect(MACH.magCx + rInner, MACH.detectorY, rOuter - rInner, 12, 4);
+      ctx.fill();
+
+      ctx.fillStyle = step === 5 ? '#6ee7b7' : '#94a3b8';
+      ctx.font = 'bold 14px Heebo';
+      ctx.textAlign = 'center';
+      ctx.fillText('5. גלאי יונים (סופר פגיעות)', MACH.magCx + MACH.R0, MACH.detectorY + 32);
+      ctx.restore();
+
+      // 7. DRAW PARTICLES & TRAILS
+      state.particles.forEach(p => {
+        if (p.mode !== 'machine') return;
+        ctx.save();
+
+        const isHighlightedPeak = state.currentStep === 5 && state.selectedPeakMz === p.type.mz;
+
+        if (p.stage !== 'neutral' && p.trail.length > 1) {
+          ctx.strokeStyle = p.type.color;
+          ctx.lineWidth = isHighlightedPeak ? 4.5 : 2.5;
+          ctx.globalAlpha = isHighlightedPeak ? 0.85 : 0.45;
+          ctx.beginPath();
+          ctx.moveTo(p.trail[0].x, p.trail[0].y);
+          for (let t = 1; t < p.trail.length; t++) {
+            ctx.lineTo(p.trail[t].x, p.trail[t].y);
+          }
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+
+        if (p.flash > 0) {
+          ctx.strokeStyle = isSoft ? '#2dd4bf' : '#fde047';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 14 * (1 - p.flash * 0.5), 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        if (p.stage === 'neutral') {
+          ctx.fillStyle = '#cbd5e1';
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = p.type.color;
+          ctx.shadowColor = p.type.color;
+          ctx.shadowBlur = isHighlightedPeak ? 16 : 8;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, isHighlightedPeak ? 7.5 : 6, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (state.currentStep === 2 || isHighlightedPeak) {
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 11px Heebo';
+            ctx.textAlign = 'center';
+            ctx.fillText(`+${p.type.label}`, p.x, p.y - 11);
+          }
+        }
+        ctx.restore();
+      });
+
+      // 8. DRAW DETECTOR HIT SPARKS
+      state.detectorSparks.forEach(sp => {
+        ctx.save();
+        ctx.globalAlpha = sp.life;
+        ctx.fillStyle = sp.color;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, 8 + (1 - sp.life) * 10, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 12px Heebo';
+        ctx.textAlign = 'center';
+        ctx.fillText(sp.label, sp.x, sp.y - 12 - (1 - sp.life) * 14);
+        ctx.restore();
+      });
+    }
+
+    function drawSpotlightBox(x, y, w, h, color) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, 14);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawArrow(x1, y1, x2, y2, color) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - 8 * Math.cos(angle - Math.PI / 6), y2 - 8 * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(x2 - 8 * Math.cos(angle + Math.PI / 6), y2 - 8 * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 5. MAIN ANIMATION LOOP
+    // =========================================================================
+    let lastTime = 0;
+    function loop(ts) {
+      if (!lastTime) lastTime = ts;
+      const dt = Math.min(0.05, (ts - lastTime) / 1000);
+      lastTime = ts;
+
+      update(dt);
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    window.onload = init;
+  </script>
+</body>
+</html>
