@@ -1,0 +1,1943 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>מעבדת קריסטלוגרפיה בקרני X – הדמיה אינטראקטיבית למדעים ביורפואיים</title>
+  
+  <!-- Google Fonts: Heebo & Rubik -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800&family=Rubik:wght@400;500;600;700&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Heebo', 'sans-serif'],
+            display: ['Rubik', 'sans-serif'],
+          },
+          colors: {
+            lab: {
+              bg: '#080e1a',
+              card: '#0f172a',
+              panel: '#152038',
+              border: '#1e293b',
+              xray: '#06b6d4',     // Cyan X-ray
+              protein: '#10b981',  // Emerald Protein
+              accent: '#f59e0b',   // Amber Highlight
+              electron: '#38bdf8'  // Electron density blue
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #080e1a;
+      color: #f1f5f9;
+      font-family: 'Heebo', sans-serif;
+      overflow-x: hidden;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Rubik', sans-serif;
+    }
+
+    /* Custom Range Sliders */
+    input[type=range] {
+      -webkit-appearance: none;
+      width: 100%;
+      background: transparent;
+    }
+    input[type=range]::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 999px;
+      background: #1e293b;
+      border: 1px solid #334155;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 20px;
+      width: 20px;
+      border-radius: 50%;
+      background: #06b6d4;
+      border: 2px solid #f8fafc;
+      cursor: pointer;
+      margin-top: -7px;
+      box-shadow: 0 0 12px rgba(6, 182, 212, 0.7);
+      transition: transform 0.15s ease;
+    }
+    input[type=range]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    input[type=range].slider-emerald::-webkit-slider-thumb {
+      background: #10b981;
+      box-shadow: 0 0 12px rgba(16, 185, 129, 0.7);
+    }
+    input[type=range].slider-amber::-webkit-slider-thumb {
+      background: #f59e0b;
+      box-shadow: 0 0 12px rgba(245, 158, 11, 0.7);
+    }
+
+    /* Subtle Lab Grid Background */
+    .lab-grid-bg {
+      background-image: 
+        linear-gradient(to right, rgba(30, 41, 59, 0.35) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(30, 41, 59, 0.35) 1px, transparent 1px);
+      background-size: 28px 28px;
+    }
+
+    /* Glowing borders & animations */
+    .glow-cyan {
+      box-shadow: 0 0 24px -4px rgba(6, 182, 212, 0.25);
+    }
+    .glow-emerald {
+      box-shadow: 0 0 24px -4px rgba(16, 185, 129, 0.25);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 0.75rem;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col lab-grid-bg selection:bg-cyan-500 selection:text-slate-950">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-slate-950/85 backdrop-blur-md border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col md:flex-row items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-cyan-500/20 shrink-0">
+          <!-- Crystal + X-ray SVG Icon -->
+          <svg class="w-6 h-6 text-slate-950" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2" />
+            <line x1="12" y1="22" x2="12" y2="12" />
+            <polyline points="21 7 12 12 3 7" />
+            <circle cx="12" cy="12" r="2.5" fill="currentColor" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-lg sm:text-xl font-bold text-white tracking-tight">קריסטלוגרפיה באמצעות קרני X</h1>
+            <span class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              מדריך אינטראקטיבי למדעים ביורפואיים
+            </span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-400">איך "מצלמים" חלבונים ברמת האטום הבודד ללא משוואות פיזיקליות כבדות</p>
+        </div>
+      </div>
+
+      <!-- Main Navigation Tabs -->
+      <nav class="flex bg-slate-900/90 p-1 rounded-xl border border-slate-800 w-full md:w-auto justify-between md:justify-start">
+        <button onclick="switchTab('why')" id="tab-btn-why" class="tab-btn flex-1 md:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-sm">
+          1. למה צריך את זה?
+        </button>
+        <button onclick="switchTab('lab')" id="tab-btn-lab" class="tab-btn flex-1 md:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-slate-200 border border-transparent">
+          2. סימולטור המעבדה (4 שלבים)
+        </button>
+        <button onclick="switchTab('quiz')" id="tab-btn-quiz" class="tab-btn flex-1 md:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-slate-200 border border-transparent">
+          3. בדוק את עצמך
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: WHY DO WE NEED IT? (SCALE & SIGNAL AMPLIFIER)                  -->
+    <!-- ===================================================================== -->
+    <section id="view-why" class="space-y-6 animate-fadeIn">
+      
+      <!-- Intro Banner -->
+      <div class="bg-gradient-to-l from-slate-900 via-slate-900 to-cyan-950/40 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+        <div class="max-w-4xl space-y-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-cyan-400">התמונה הגדולה • המטרה הביולוגית</span>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white">מבנה קובע תפקוד (Structure Dictates Function)</h2>
+          <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+            כדי להבין איך אנזים מזרז תגובה, מדוע מוטציה גנטית גורמת למחלה, או איך לתכנן תרופה שתינעל בדיוק לתוך אתר פעיל של נגיף – אנחנו חייבים לראות את <span class="text-emerald-400 font-semibold">המבנה התלת-ממדי המדויק</span> של החלבון ברמת האטומים הבודדים. אבל יש שתי בעיות פיזיקליות ענקיות שמונעות מאיתנו פשוט "להסתכל במיקרוסקופ".
+          </p>
+        </div>
+      </div>
+
+      <!-- Challenge 1: Scale Explorer -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 flex items-center justify-center text-xs font-bold">א</span>
+              <h3 class="text-lg sm:text-xl font-bold text-white">האתגר הראשון: סולם הגדלים וגבול האור הנראה</h3>
+            </div>
+            <p class="text-slate-400 text-sm mt-1">
+              אי אפשר לראות עצם הקטן מאורך הגל שבעזרתו מאירים עליו. הזיזו את הסליידר כדי לרדת בסולם הגדלים הביולוגי ולראות מדוע מיקרוסקופ אור רגיל "עיוור" לאטומים.
+            </p>
+          </div>
+          
+          <!-- Wave Type Selector -->
+          <div class="flex items-center gap-2 bg-slate-950 p-1.5 rounded-xl border border-slate-800 self-start">
+            <button onclick="setScaleWave('visible')" id="btn-wave-visible" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 transition-all">
+              אור נראה (400–700 nm)
+            </button>
+            <button onclick="setScaleWave('xray')" id="btn-wave-xray" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white border border-transparent transition-all">
+              קרני X (~1.5 Å)
+            </button>
+          </div>
+        </div>
+
+        <!-- Interactive Scale Buttons + Slider -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+          <button onclick="setScaleLevel(0)" id="scale-card-0" class="scale-card text-right p-3 rounded-xl border border-slate-700 bg-slate-800/50 hover:bg-slate-800 transition-all">
+            <div class="text-xs text-slate-400">10 מיקרומטר (10,000 nm)</div>
+            <div class="font-bold text-white text-sm sm:text-base mt-0.5">תא אנושי</div>
+            <div class="text-xs text-emerald-400 mt-1">נראה במיקרוסקופ אור</div>
+          </button>
+          <button onclick="setScaleLevel(1)" id="scale-card-1" class="scale-card text-right p-3 rounded-xl border border-slate-700 bg-slate-800/50 hover:bg-slate-800 transition-all">
+            <div class="text-xs text-slate-400">100 ננומטר (0.1 µm)</div>
+            <div class="font-bold text-white text-sm sm:text-base mt-0.5">נגיף (וירוס)</div>
+            <div class="text-xs text-amber-400 mt-1">מתחת לגבול האור הנראה</div>
+          </button>
+          <button onclick="setScaleLevel(2)" id="scale-card-2" class="scale-card text-right p-3 rounded-xl border border-slate-700 bg-slate-800/50 hover:bg-slate-800 transition-all">
+            <div class="text-xs text-slate-400">5 ננומטר (50 Å)</div>
+            <div class="font-bold text-white text-sm sm:text-base mt-0.5">חלבון טיפוסי</div>
+            <div class="text-xs text-rose-400 mt-1">בלתי נראה באור רגיל</div>
+          </button>
+          <button onclick="setScaleLevel(3)" id="scale-card-3" class="scale-card text-right p-3 rounded-xl border border-cyan-500/60 bg-cyan-950/30 transition-all">
+            <div class="text-xs text-cyan-300">1.5 אנגסטרם (0.15 nm)</div>
+            <div class="font-bold text-white text-sm sm:text-base mt-0.5">קשר קוולנטי / אטום</div>
+            <div class="text-xs text-cyan-400 mt-1">היעד של קריסטלוגרפיה!</div>
+          </button>
+        </div>
+
+        <!-- Scale Canvas + Explanation Box -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-stretch">
+          <div class="lg:col-span-2 bg-slate-950 border border-slate-800 rounded-xl p-2 relative h-64 sm:h-72">
+            <canvas id="canvas-scale"></canvas>
+          </div>
+          <div id="scale-explanation" class="bg-slate-950/80 border border-slate-800 rounded-xl p-4 flex flex-col justify-between space-y-3">
+            <!-- Populated dynamically by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Challenge 2: Signal Amplifier (Single Molecule vs Crystal) -->
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-800 pb-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center justify-center text-xs font-bold">ב</span>
+              <h3 class="text-lg sm:text-xl font-bold text-white">האתגר השני: למה צריך גביש? (מגבר האותות הטבעי)</h3>
+            </div>
+            <p class="text-slate-400 text-sm mt-1">
+              מצאנו קרני X באורך גל מתאים (1.5 Å). אבל אי אפשר לבנות עדשה שממקדת קרני X, ומולקולת חלבון בודדת מפזרת מעט מדי קרינה ונהרסת מיד. הפתרון: <span class="text-emerald-400 font-semibold">גיבוש!</span>
+            </p>
+          </div>
+
+          <!-- Toggle Switch: Solution vs Crystal -->
+          <div class="flex bg-slate-950 p-1.5 rounded-xl border border-slate-800 self-start">
+            <button onclick="setAmplifierMode('solution')" id="btn-amp-solution" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-400 hover:text-white transition-all border border-transparent">
+              מולקולה בודדת בתמיסה
+            </button>
+            <button onclick="setAmplifierMode('crystal')" id="btn-amp-crystal" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition-all">
+              גביש חלבון (מיליוני עותקים)
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-stretch">
+          <div class="lg:col-span-2 bg-slate-950 border border-slate-800 rounded-xl p-2 relative h-64 sm:h-72">
+            <canvas id="canvas-amplifier"></canvas>
+          </div>
+          <div id="amplifier-explanation" class="bg-slate-950/80 border border-slate-800 rounded-xl p-4 flex flex-col justify-between space-y-3">
+            <!-- Populated dynamically by JS -->
+          </div>
+        </div>
+
+        <div class="flex justify-end pt-2">
+          <button onclick="switchTab('lab')" class="px-5 py-2.5 rounded-xl bg-gradient-to-l from-cyan-500 to-emerald-500 text-slate-950 font-bold text-sm hover:opacity-95 transition-all shadow-lg shadow-cyan-500/20 flex items-center gap-2">
+            <span>המשך לסימולטור המעבדה (4 השלבים)</span>
+            <span>←</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: LAB SIMULATOR (4 STEPS)                                        -->
+    <!-- ===================================================================== -->
+    <section id="view-lab" class="hidden space-y-6">
+      
+      <!-- Step Progress Stepper -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <button onclick="setLabStep(1)" id="step-btn-1" class="step-btn text-right p-3.5 rounded-xl border border-cyan-500/60 bg-cyan-950/30 transition-all">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-cyan-400">שלב 1 מתוך 4</span>
+            <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse"></span>
+          </div>
+          <div class="font-bold text-white text-sm sm:text-base mt-1">גיבוש החלבון</div>
+          <div class="text-xs text-slate-400 mt-0.5">Crystallization</div>
+        </button>
+
+        <button onclick="setLabStep(2)" id="step-btn-2" class="step-btn text-right p-3.5 rounded-xl border border-slate-800 bg-slate-900/80 hover:bg-slate-800/80 transition-all">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-400">שלב 2 מתוך 4</span>
+          </div>
+          <div class="font-bold text-white text-sm sm:text-base mt-1">הקרנה ועקיפה</div>
+          <div class="text-xs text-slate-400 mt-0.5">X-ray Diffraction</div>
+        </button>
+
+        <button onclick="setLabStep(3)" id="step-btn-3" class="step-btn text-right p-3.5 rounded-xl border border-slate-800 bg-slate-900/80 hover:bg-slate-800/80 transition-all">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-400">שלב 3 מתוך 4</span>
+          </div>
+          <div class="font-bold text-white text-sm sm:text-base mt-1">מפת צפיפות אלקטרונים</div>
+          <div class="text-xs text-slate-400 mt-0.5">Electron Density & Å</div>
+        </button>
+
+        <button onclick="setLabStep(4)" id="step-btn-4" class="step-btn text-right p-3.5 rounded-xl border border-slate-800 bg-slate-900/80 hover:bg-slate-800/80 transition-all">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-400">שלב 4 מתוך 4</span>
+          </div>
+          <div class="font-bold text-white text-sm sm:text-base mt-1">מודל אטומי ותרופות</div>
+          <div class="text-xs text-slate-400 mt-0.5">Model & Drug Design</div>
+        </button>
+      </div>
+
+      <!-- STEP 1: CRYSTALLIZATION -->
+      <div id="lab-panel-1" class="lab-panel bg-slate-900/90 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-800 pb-4">
+          <div>
+            <span class="text-xs font-bold text-emerald-400">שלב 1 • הכנת הדגימה</span>
+            <h3 class="text-xl sm:text-2xl font-bold text-white">גיבוש החלבון (Protein Crystallization)</h3>
+            <p class="text-sm text-slate-300 mt-1">
+              מנקים את החלבון לדרגת ניקיון גבוהה מאוד ומביאים אותו לתמיסה רוויה. בתנאים הנכונים, מיליוני מולקולות זהות מסתדרות בסריג תלת-ממדי מחזורי ומסודר, כשביניהן תעלות מים (כ-40%–60% מהגביש הם מים, כך שהחלבון שומר על המבנה הטבעי שלו!).
+            </p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+          <div class="lg:col-span-2 bg-slate-950 border border-slate-800 rounded-xl p-2 relative h-72 sm:h-80">
+            <canvas id="canvas-step1"></canvas>
+          </div>
+
+          <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-5 flex flex-col justify-between space-y-5">
+            <div class="space-y-4">
+              <div>
+                <div class="flex justify-between text-sm font-semibold mb-2">
+                  <span class="text-slate-200">רמת סדר וגיבוש (Crystal Order)</span>
+                  <span id="step1-order-val" class="text-emerald-400 font-mono">95%</span>
+                </div>
+                <input type="range" id="slider-step1-order" min="0" max="100" value="95" class="slider-emerald">
+                <div class="flex justify-between text-xs text-slate-500 mt-1">
+                  <span>תמיסה אקראית (חום/זיהומים)</span>
+                  <span>גביש מושלם</span>
+                </div>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+                <div class="text-xs font-bold text-amber-400">מה קורה במעבדה?</div>
+                <p id="step1-feedback" class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                  רמת סדר גבוהה! כל המולקולות פונות לאותו כיוון בדיוק. גביש כזה ייתן תבנית עקיפה חדה ורזולוציה גבוהה.
+                </p>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-cyan-950/20 border border-cyan-500/20 text-xs text-cyan-200 leading-relaxed">
+                <strong>טיפ למדעי החיים:</strong> גיבוש הוא לרוב צוואר הבקבוק הקשה ביותר. חלבונים גמישים מדי או חלבוני ממברנה קשים במיוחד לגיבוש.
+              </div>
+            </div>
+
+            <button onclick="setLabStep(2)" class="w-full py-2.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 font-semibold text-sm transition-all">
+              הבא: שלב 2 – הקרנה ועקיפה ←
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2: X-RAY DIFFRACTION -->
+      <div id="lab-panel-2" class="lab-panel hidden bg-slate-900/90 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-800 pb-4">
+          <div>
+            <span class="text-xs font-bold text-cyan-400">שלב 2 • איסוף הנתונים בסינכרוטרון</span>
+            <h3 class="text-xl sm:text-2xl font-bold text-white">הקרנה ועקיפה (X-ray Diffraction)</h3>
+            <p class="text-sm text-slate-300 mt-1">
+              קרן X ממוקדת פוגעת בגביש המסתובב. הקרניים פוגעות ב<span class="text-sky-400 font-semibold">ענני האלקטרונים</span> של האטומים ומתפזרות. בכיוונים מסוימים הגלים מחזקים זה את זה (<span class="text-cyan-300 font-semibold">התאבכות בונה</span>) ויוצרים נקודות על הגלאי!
+            </p>
+          </div>
+
+          <!-- Sample Mode Toggle: Crystal vs DNA Fiber -->
+          <div class="flex bg-slate-950 p-1.5 rounded-xl border border-slate-800 self-start shrink-0">
+            <button onclick="setDiffSample('crystal')" id="btn-diff-crystal" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 transition-all">
+              גביש חלבון (נקודות)
+            </button>
+            <button onclick="setDiffSample('dna')" id="btn-diff-dna" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white border border-transparent transition-all">
+              סיב DNA (תצלום 51)
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+          <div class="lg:col-span-2 bg-slate-950 border border-slate-800 rounded-xl p-2 relative h-80 sm:h-96">
+            <canvas id="canvas-step2"></canvas>
+          </div>
+
+          <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-5 flex flex-col justify-between space-y-4">
+            <div class="space-y-4">
+              <!-- Crystal Rotation Control -->
+              <div>
+                <div class="flex items-center justify-between text-sm font-semibold mb-1.5">
+                  <span class="text-slate-200">זווית סיבוב הגביש</span>
+                  <div class="flex items-center gap-2">
+                    <span id="step2-angle-val" class="text-cyan-400 font-mono">25°</span>
+                    <button onclick="toggleAutoRotate()" id="btn-autorotate" class="px-2 py-0.5 text-xs rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+                      השהה סיבוב
+                    </button>
+                  </div>
+                </div>
+                <input type="range" id="slider-step2-angle" min="0" max="360" value="25">
+                <p class="text-xs text-slate-400 mt-1">מסובבים את הגביש כדי "לתפוס" את כל מישורי האטומים בתלת-ממד.</p>
+              </div>
+
+              <!-- Lattice Spacing (d) Control -->
+              <div id="spacing-control-box">
+                <div class="flex justify-between text-sm font-semibold mb-1.5">
+                  <span class="text-slate-200">מרווח בין מישורי אטומים (d)</span>
+                  <span id="step2-spacing-val" class="text-amber-400 font-mono">בינוני</span>
+                </div>
+                <input type="range" id="slider-step2-spacing" min="1" max="3" step="1" value="2" class="slider-amber">
+                <p class="text-xs text-slate-400 mt-1">
+                  <strong>כלל חשוב:</strong> מרווח <em>קטן</em> בין אטומים יוצר פיזור <em>רחב</em> יותר על הגלאי (יחס הפוך!).
+                </p>
+              </div>
+
+              <div id="step2-info-box" class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 text-xs sm:text-sm text-slate-300 leading-relaxed">
+                כל נקודה שחורה/בהירה על הגלאי מייצגת כיוון שבו התקיימה <strong>התאבכות בונה</strong>. מיקום הנקודות מלמד על גודל תא היחידה, ועוצמתן מלמדת היכן נמצאים האלקטרונים.
+              </div>
+            </div>
+
+            <button onclick="setLabStep(3)" class="w-full py-2.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 font-semibold text-sm transition-all">
+              הבא: שלב 3 – מפת צפיפות אלקטרונים ←
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3: ELECTRON DENSITY MAP & RESOLUTION -->
+      <div id="lab-panel-3" class="lab-panel hidden bg-slate-900/90 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-800 pb-4">
+          <div>
+            <span class="text-xs font-bold text-sky-400">שלב 3 • התמרת פורייה ורזולוציה</span>
+            <h3 class="text-xl sm:text-2xl font-bold text-white">מפת צפיפות אלקטרונים (Electron Density Map)</h3>
+            <p class="text-sm text-slate-300 mt-1">
+              המחשב מבצע חישוב מתמטי (התמרת פורייה) שהופך את נקודות העקיפה ל"ענן" תלת-ממדי המראה היכן מרוכזים האלקטרונים בחלבון. <span class="text-amber-400 font-semibold">זכרו: באנגסטרם (Å), מספר קטן יותר = רזולוציה גבוהה וחדה יותר!</span>
+            </p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+          <div class="lg:col-span-2 bg-slate-950 border border-slate-800 rounded-xl p-2 relative h-80 sm:h-96">
+            <canvas id="canvas-step3"></canvas>
+          </div>
+
+          <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-5 flex flex-col justify-between space-y-4">
+            <div class="space-y-4">
+              <div>
+                <div class="flex justify-between items-center text-sm font-semibold mb-1.5">
+                  <span class="text-slate-200">רזולוציה (Resolution)</span>
+                  <span id="step3-res-val" class="text-sky-400 font-mono text-base font-bold">1.4 Å</span>
+                </div>
+                <input type="range" id="slider-step3-res" min="1.2" max="4.2" step="0.1" value="1.4">
+                <div class="flex justify-between text-xs text-slate-400 mt-1">
+                  <span class="text-emerald-400 font-semibold">1.2 Å (חדה מאוד)</span>
+                  <span class="text-rose-400 font-semibold">4.2 Å (מטושטשת)</span>
+                </div>
+              </div>
+
+              <!-- Quick Preset Buttons -->
+              <div class="grid grid-cols-3 gap-2">
+                <button onclick="setResolutionPreset(1.3)" class="py-1.5 px-2 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-xs font-semibold">
+                  1.3 Å (אטומית)
+                </button>
+                <button onclick="setResolutionPreset(2.5)" class="py-1.5 px-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-xs font-semibold">
+                  2.5 Å (טיפוסית)
+                </button>
+                <button onclick="setResolutionPreset(4.0)" class="py-1.5 px-2 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-semibold">
+                  4.0 Å (נמוכה)
+                </button>
+              </div>
+
+              <div id="step3-feedback" class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 space-y-1.5">
+                <!-- Dynamic feedback -->
+              </div>
+
+              <div class="flex items-center justify-between pt-1">
+                <label class="flex items-center gap-2 text-xs sm:text-sm text-slate-300 cursor-pointer select-none">
+                  <input type="checkbox" id="chk-step3-atoms" checked class="w-4 h-4 accent-emerald-500 rounded">
+                  <span>הצג שלד אטומי להשוואה (טריפטופן)</span>
+                </label>
+              </div>
+            </div>
+
+            <button onclick="setLabStep(4)" class="w-full py-2.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/40 font-semibold text-sm transition-all">
+              הבא: שלב 4 – מודל אטומי ופיתוח תרופות ←
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 4: ATOMIC MODEL & BIOMEDICAL APPLICATION -->
+      <div id="lab-panel-4" class="lab-panel hidden bg-slate-900/90 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-800 pb-4">
+          <div>
+            <span class="text-xs font-bold text-emerald-400">שלב 4 • התוצר הסופי ויישום ביורפואי</span>
+            <h3 class="text-xl sm:text-2xl font-bold text-white">בניית המודל האטומי ותכנון תרופות מונחה-מבנה</h3>
+            <p class="text-sm text-slate-300 mt-1">
+              החוקרים "מלבישים" את רצף חומצות האמינו הידוע של החלבון לתוך מפת צפיפות האלקטרונים. התוצאה היא קובץ קואורדינטות תלת-ממדי (שנשמר במאגר ה-<strong>PDB</strong>) המאפשר להבין מחלות ולפתח תרופות.
+            </p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+          <div class="lg:col-span-2 bg-slate-950 border border-slate-800 rounded-xl p-2 relative h-80 sm:h-96">
+            <canvas id="canvas-step4"></canvas>
+          </div>
+
+          <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-5 flex flex-col justify-between space-y-4">
+            <div class="space-y-3">
+              <div class="text-sm font-bold text-white">חקור את האתר הפעיל של האנזים:</div>
+
+              <!-- Scenario Buttons -->
+              <button onclick="setStep4Scenario('normal')" id="btn-s4-normal" class="w-full text-right p-3 rounded-xl border border-emerald-500/50 bg-emerald-950/30 transition-all">
+                <div class="font-bold text-emerald-300 text-sm">1. אנזים תקין (מצב טבעי)</div>
+                <div class="text-xs text-slate-300 mt-0.5">כיס קישור פתוח ומדויק המיוצב בקשרי מימן.</div>
+              </button>
+
+              <button onclick="setStep4Scenario('drug')" id="btn-s4-drug" class="w-full text-right p-3 rounded-xl border border-slate-800 bg-slate-900 hover:bg-slate-800 transition-all">
+                <div class="font-bold text-cyan-300 text-sm">2. תכנון תרופה (מעכב תחרותי)</div>
+                <div class="text-xs text-slate-300 mt-0.5">התאמת מולקולה קטנה שננעלת בכיס וחוסמת את האנזים.</div>
+              </button>
+
+              <button onclick="setStep4Scenario('mutation')" id="btn-s4-mutation" class="w-full text-right p-3 rounded-xl border border-slate-800 bg-slate-900 hover:bg-slate-800 transition-all">
+                <div class="font-bold text-rose-300 text-sm">3. השפעת מוטציה נקודתית</div>
+                <div class="text-xs text-slate-300 mt-0.5">החלפת חומצת אמינו קטנה בגדולה חוסמת את האתר הפעיל!</div>
+              </button>
+
+              <div class="pt-1">
+                <label class="flex items-center gap-2 text-xs sm:text-sm text-slate-300 cursor-pointer select-none">
+                  <input type="checkbox" id="chk-step4-density" checked class="w-4 h-4 accent-sky-400 rounded">
+                  <span>הצג רשת צפיפות אלקטרונים ברקע</span>
+                </label>
+              </div>
+            </div>
+
+            <div id="step4-explanation" class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 text-xs sm:text-sm text-slate-300 leading-relaxed">
+              <!-- Dynamic biomedical takeaway -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: CONCEPTUAL SELF-CHECK QUIZ                                     -->
+    <!-- ===================================================================== -->
+    <section id="view-quiz" class="hidden space-y-6 max-w-4xl mx-auto">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-2">
+        <span class="text-xs font-bold text-amber-400">סיכום והבנה אינטואיטיבית</span>
+        <h2 class="text-2xl font-bold text-white">בדוק את עצמך: 3 שאלות מפתח</h2>
+        <p class="text-sm text-slate-400">בלי נוסחאות – רק ההיגיון הביולוגי והפיזיקלי שמאחורי השיטה.</p>
+      </div>
+
+      <div id="quiz-container" class="space-y-5">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-slate-800/80 bg-slate-950/80 py-4 px-6 text-center text-xs text-slate-500">
+    הדמיה חינוכית אינטראקטיבית בקריסטלוגרפיה באמצעות קרני X • מותאם לסטודנטים למדעים ביורפואיים
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT LOGIC & INTERACTIVE CANVAS SIMULATIONS                     -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // STATE MANAGEMENT
+    // =========================================================================
+    const state = {
+      activeTab: 'why',
+      // Tab 1: Why
+      scaleLevel: 3,       // 0: Cell, 1: Virus, 2: Protein, 3: Atom
+      scaleWave: 'xray',   // 'visible' or 'xray'
+      amplifierMode: 'crystal', // 'solution' or 'crystal'
+      // Tab 2: Lab Steps
+      labStep: 1,
+      step1Order: 95,
+      step2Angle: 25,
+      step2AutoRotate: true,
+      step2Spacing: 2,     // 1: Small, 2: Medium, 3: Large
+      step2Sample: 'crystal', // 'crystal' or 'dna'
+      step3Resolution: 1.4,
+      step3ShowAtoms: true,
+      step4Scenario: 'normal', // 'normal', 'drug', 'mutation'
+      step4ShowDensity: true,
+      time: 0
+    };
+
+    // =========================================================================
+    // NAVIGATION & UI CONTROLS
+    // =========================================================================
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      ['why', 'lab', 'quiz'].forEach(t => {
+        const view = document.getElementById(`view-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (t === tabName) {
+          view.classList.remove('hidden');
+          btn.className = 'tab-btn flex-1 md:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-sm';
+        } else {
+          view.classList.add('hidden');
+          btn.className = 'tab-btn flex-1 md:flex-none px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-400 hover:text-slate-200 border border-transparent';
+        }
+      });
+      resizeAllCanvases();
+    }
+
+    // Tab 1 Controls
+    function setScaleLevel(level) {
+      state.scaleLevel = level;
+      for (let i = 0; i < 4; i++) {
+        const card = document.getElementById(`scale-card-${i}`);
+        if (i === level) {
+          card.className = 'scale-card text-right p-3 rounded-xl border border-cyan-500/70 bg-cyan-950/35 transition-all shadow-md shadow-cyan-500/10';
+        } else {
+          card.className = 'scale-card text-right p-3 rounded-xl border border-slate-700 bg-slate-800/50 hover:bg-slate-800 transition-all';
+        }
+      }
+      updateScaleExplanation();
+    }
+
+    function setScaleWave(wave) {
+      state.scaleWave = wave;
+      const btnVis = document.getElementById('btn-wave-visible');
+      const btnXray = document.getElementById('btn-wave-xray');
+      if (wave === 'visible') {
+        btnVis.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 transition-all';
+        btnXray.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white border border-transparent transition-all';
+      } else {
+        btnXray.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 transition-all';
+        btnVis.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white border border-transparent transition-all';
+      }
+      updateScaleExplanation();
+    }
+
+    function updateScaleExplanation() {
+      const box = document.getElementById('scale-explanation');
+      const levels = [
+        {
+          title: 'תא אנושי (~10 µm)',
+          size: 'פי 100,000 גדול מאטום',
+          visText: 'אורך הגל של אור נראה (כ-0.5 µm) קטן בהרבה מהתא, ולכן האור פוגע באברונים ומאפשר לראות את התא בבירור במיקרוסקופ אור.',
+          xrayText: 'קרני X חודרות דרך התא בקלות רבה מדי וגורמות לנזק קרינתי, ובקנה מידה של תא שלם אין צורך ברזולוציה אטומית.'
+        },
+        {
+          title: 'נגיף / וירוס (~100 nm)',
+          size: 'פי 1,000 גדול מאטום',
+          visText: 'גל האור הנראה (400–700 nm) ארוך פי כמה מהנגיף כולו! הגל פשוט "מדלג" מעל הנגיף בלי להרגיש אותו (מגבלת הדיפרקציה).',
+          xrayText: 'קרני X קטנות בהרבה מהנגיף, ויכולות לחשוף את מעטפת החלבונים (הקפסיד) של הנגיף ברמת האטום.'
+        },
+        {
+          title: 'חלבון טיפוסי (~5 nm = 50 Å)',
+          size: 'אלפי אטומים מקופלים',
+          visText: 'עבור אור נראה, חלבון הוא כמו גרגר חול זעיר מתחת לגל ים ענק. אי אפשר לראות אפילו את קווי המתאר שלו.',
+          xrayText: 'אורך הגל של קרני X (~1.5 Å) קטן פי 30 מקוטר החלבון, מה שמאפשר למפות את כל הקיפולים, הסלילים והכיסים הפעילים שלו.'
+        },
+        {
+          title: 'קשר קוולנטי בין אטומים (~1.5 Å)',
+          size: '1 אנגסטרם (Å) = 0.1 ננומטר',
+          visText: 'בלתי אפשרי לחלוטין: אורך גל של אור נראה גדול פי ~3,500 מהמרחק בין שני אטומי פחמן קשורים!',
+          xrayText: 'התאמה מושלמת! אורך הגל של קרני X (~1.5 Å) זהה למרחק שבין האטומים, ולכן האטומים מפזרים את הקרניים ביעילות.'
+        }
+      ];
+      const info = levels[state.scaleLevel];
+      const isXray = state.scaleWave === 'xray';
+
+      box.innerHTML = `
+        <div class="space-y-2">
+          <div class="text-xs font-bold text-cyan-400">${info.size}</div>
+          <h4 class="text-lg font-bold text-white">${info.title}</h4>
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            ${isXray ? info.xrayText : info.visText}
+          </p>
+        </div>
+        <div class="p-3 rounded-lg ${isXray ? 'bg-cyan-950/40 border border-cyan-500/30 text-cyan-200' : 'bg-amber-950/30 border border-amber-500/30 text-amber-200'} text-xs leading-relaxed">
+          <strong>כלל אצבע אופטי:</strong> כדי להבחין בשני אטומים סמוכים, אורך הגל חייב להיות קטן או שווה למרחק ביניהם (~1.5 Å).
+        </div>
+      `;
+    }
+
+    function setAmplifierMode(mode) {
+      state.amplifierMode = mode;
+      const btnSol = document.getElementById('btn-amp-solution');
+      const btnCrys = document.getElementById('btn-amp-crystal');
+      const box = document.getElementById('amplifier-explanation');
+
+      if (mode === 'solution') {
+        btnSol.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40 transition-all';
+        btnCrys.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-400 hover:text-white transition-all border border-transparent';
+        box.innerHTML = `
+          <div class="space-y-2">
+            <span class="text-xs font-bold text-rose-400">בעיה: אות חלש ומרוח</span>
+            <h4 class="text-lg font-bold text-white">מולקולות בתמיסה</h4>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              בתמיסה, מולקולות החלבון מתנגשות ומסתובבות באקראי לכל הכיוונים. כל מולקולה מפזרת קרני X לכיוון אחר – התוצאה היא <strong>רעש רקע חלש ומרוח</strong> שלא ניתן לפענח ממנו מבנה אטומי.
+            </p>
+          </div>
+          <div class="p-3 rounded-lg bg-rose-950/30 border border-rose-500/30 text-rose-200 text-xs">
+            בנוסף, הקרנת קרני X חזקות על מולקולה בודדת תפרק את הקשרים הכימיים שלה תוך שבריר שנייה.
+          </div>
+        `;
+      } else {
+        btnCrys.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition-all';
+        btnSol.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold text-slate-400 hover:text-white transition-all border border-transparent';
+        box.innerHTML = `
+          <div class="space-y-2">
+            <span class="text-xs font-bold text-emerald-400">הפתרון: הגברה פי מיליונים</span>
+            <h4 class="text-lg font-bold text-white">גביש חלבון מחזורי</h4>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+              בגביש, ~10<sup>12</sup> (טריליון) מולקולות זהות נעולות באותה אוריינטציה בדיוק. כולן מפזרות את קרני ה-X יחד באותם כיוונים (<span class="text-cyan-300 font-semibold">התאבכות בונה</span>) – כך שהאות מוגבר פי מיליונים!
+            </p>
+          </div>
+          <div class="p-3 rounded-lg bg-emerald-950/30 border border-emerald-500/30 text-emerald-200 text-xs">
+            הגביש מתפקד כ<strong>עדשה וירטואלית ומגבר אותות</strong>, וגם מחלק את נזק הקרינה על פני טריליוני עותקים.
+          </div>
+        `;
+      }
+    }
+
+    // Tab 2 Controls
+    function setLabStep(step) {
+      state.labStep = step;
+      for (let i = 1; i <= 4; i++) {
+        const panel = document.getElementById(`lab-panel-${i}`);
+        const btn = document.getElementById(`step-btn-${i}`);
+        if (i === step) {
+          panel.classList.remove('hidden');
+          btn.className = 'step-btn text-right p-3.5 rounded-xl border border-cyan-500/60 bg-cyan-950/30 transition-all shadow-md shadow-cyan-500/10';
+        } else {
+          panel.classList.add('hidden');
+          btn.className = 'step-btn text-right p-3.5 rounded-xl border border-slate-800 bg-slate-900/80 hover:bg-slate-800/80 transition-all';
+        }
+      }
+      resizeAllCanvases();
+    }
+
+    // Step 1 Slider
+    document.getElementById('slider-step1-order').addEventListener('input', (e) => {
+      state.step1Order = parseInt(e.target.value, 10);
+      document.getElementById('step1-order-val').textContent = `${state.step1Order}%`;
+      const fb = document.getElementById('step1-feedback');
+      if (state.step1Order >= 80) {
+        fb.textContent = 'רמת סדר גבוהה! כל המולקולות פונות לאותו כיוון בדיוק. גביש כזה ייתן תבנית עקיפה חדה ורזולוציה גבוהה (1.2–2.0 Å).';
+      } else if (state.step1Order >= 40) {
+        fb.textContent = 'סדר חלקי: קיימות תנודות תרמיות או פגמים בסריג. נקודות העקיפה יהיו חלשות יותר והרזולוציה תרד ל-3–4 Å.';
+      } else {
+        fb.textContent = 'אין גביש (תמיסה/משקע אמורפי): המולקולות מפוזרות באקראי. לא תתקבל תבנית עקיפה שניתן לפענח!';
+      }
+    });
+
+    // Step 2 Controls
+    document.getElementById('slider-step2-angle').addEventListener('input', (e) => {
+      state.step2Angle = parseInt(e.target.value, 10);
+      state.step2AutoRotate = false;
+      document.getElementById('btn-autorotate').textContent = 'הפעל סיבוב';
+      document.getElementById('step2-angle-val').textContent = `${state.step2Angle}°`;
+    });
+
+    function toggleAutoRotate() {
+      state.step2AutoRotate = !state.step2AutoRotate;
+      document.getElementById('btn-autorotate').textContent = state.step2AutoRotate ? 'השהה סיבוב' : 'הפעל סיבוב';
+    }
+
+    document.getElementById('slider-step2-spacing').addEventListener('input', (e) => {
+      state.step2Spacing = parseInt(e.target.value, 10);
+      const labels = { 1: 'צפוף (קטן)', 2: 'בינוני', 3: 'מרווח (גדול)' };
+      document.getElementById('step2-spacing-val').textContent = labels[state.step2Spacing];
+    });
+
+    function setDiffSample(sample) {
+      state.step2Sample = sample;
+      const btnC = document.getElementById('btn-diff-crystal');
+      const btnD = document.getElementById('btn-diff-dna');
+      const spacingBox = document.getElementById('spacing-control-box');
+      const infoBox = document.getElementById('step2-info-box');
+
+      if (sample === 'crystal') {
+        btnC.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 transition-all';
+        btnD.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white border border-transparent transition-all';
+        spacingBox.classList.remove('opacity-40', 'pointer-events-none');
+        infoBox.innerHTML = 'כל נקודה על הגלאי מייצגת כיוון שבו התקיימה <strong>התאבכות בונה</strong>. מיקום הנקודות מלמד על גודל תא היחידה, ועוצמתן מלמדת היכן נמצאים האלקטרונים.';
+      } else {
+        btnD.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 transition-all';
+        btnC.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white border border-transparent transition-all';
+        spacingBox.classList.add('opacity-40', 'pointer-events-none');
+        infoBox.innerHTML = '<strong>מחווה היסטורית (תצלום 51 של רוזלינד פרנקלין, 1952):</strong> סיב DNA אינו גביש תלת-ממדי מושלם אלא מולקולה סלילית. תבנית ה-<strong>X</strong> על הגלאי הוכיחה שמדובר בסליל כפול!';
+      }
+    }
+
+    // Step 3 Controls
+    document.getElementById('slider-step3-res').addEventListener('input', (e) => {
+      updateResolutionUI(parseFloat(e.target.value));
+    });
+
+    function setResolutionPreset(val) {
+      document.getElementById('slider-step3-res').value = val;
+      updateResolutionUI(val);
+    }
+
+    function updateResolutionUI(val) {
+      state.step3Resolution = val;
+      document.getElementById('step3-res-val').textContent = `${val.toFixed(1)} Å`;
+      const fb = document.getElementById('step3-feedback');
+
+      if (val <= 1.6) {
+        fb.innerHTML = `
+          <div class="text-xs font-bold text-emerald-400">רזולוציה אטומית גבוהה (${val.toFixed(1)} Å)</div>
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            רואים את ה"חור" במרכז הטבעות הארומטיות של הטריפטופן ואפילו בליטות של אטומים בודדים! אמינות המודל מקסימלית.
+          </p>
+        `;
+      } else if (val <= 2.8) {
+        fb.innerHTML = `
+          <div class="text-xs font-bold text-amber-400">רזולוציה בינונית-טובה (${val.toFixed(1)} Å)</div>
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            הרזולוציה הנפוצה ביותר ב-PDB. מזהים בבירור את כיוון השרשראות הצדדיות ואת צורת הטבעת, אך ללא הפרדה בין אטומים בודדים בתוך הטבעת.
+          </p>
+        `;
+      } else {
+        fb.innerHTML = `
+          <div class="text-xs font-bold text-rose-400">רזולוציה נמוכה (${val.toFixed(1)} Å)</div>
+          <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            המפה נראית כמו "נקניקייה" עבה. רואים רק את המהלך הכללי של שלד החלבון (סלילי אלפא), אך קשה לקבוע בדיוק להיכן פונה כל חומצת אמינו.
+          </p>
+        `;
+      }
+    }
+
+    document.getElementById('chk-step3-atoms').addEventListener('change', (e) => {
+      state.step3ShowAtoms = e.target.checked;
+    });
+
+    // Step 4 Controls
+    function setStep4Scenario(scen) {
+      state.step4Scenario = scen;
+      ['normal', 'drug', 'mutation'].forEach(s => {
+        const btn = document.getElementById(`btn-s4-${s}`);
+        if (s === scen) {
+          btn.className = 'w-full text-right p-3 rounded-xl border border-cyan-500/60 bg-cyan-950/35 transition-all shadow-md';
+        } else {
+          btn.className = 'w-full text-right p-3 rounded-xl border border-slate-800 bg-slate-900 hover:bg-slate-800 transition-all';
+        }
+      });
+      updateStep4Explanation();
+    }
+
+    function updateStep4Explanation() {
+      const box = document.getElementById('step4-explanation');
+      if (state.step4Scenario === 'normal') {
+        box.innerHTML = `
+          <strong class="text-emerald-400">מנגנון תקין:</strong> הודות לקואורדינטות ברמת ה-Å, אנו רואים כיצד חומצות אמינו חיוביות ושליליות יוצרות כיס מדויק הקושר את הסובסטרט הטבעי של האנזים.
+        `;
+      } else if (state.step4Scenario === 'drug') {
+        box.innerHTML = `
+          <strong class="text-cyan-400">פיתוח תרופה מונחה-מבנה (SBDD):</strong> כימאים תרופתיים מתכננים מולקולה שמתאימה כמו "מפתח למנעול" לכיס הפעיל וחוסמת אותו. כך פותחו למשל מעכבי הפרוטאז של HIV ו-SARS-CoV-2!
+        `;
+      } else {
+        box.innerHTML = `
+          <strong class="text-rose-400">הבנת מחלות גנטיות:</strong> מוטציה שהחליפה גליצין קטן בטריפטופן ענק יוצרת "התנגשות סטרית" (Steric Clash) שחוסמת פיזית את האתר הפעיל ומשביתה את האנזים.
+        `;
+      }
+    }
+
+    document.getElementById('chk-step4-density').addEventListener('change', (e) => {
+      state.step4ShowDensity = e.target.checked;
+    });
+
+    // =========================================================================
+    // QUIZ DATA & RENDERING
+    // =========================================================================
+    const quizQuestions = [
+      {
+        q: '1. מדוע אי אפשר להשתמש במיקרוסקופ אור רגיל כדי לראות את המבנה האטומי של חלבון?',
+        options: [
+          'כי אור נראה מחמם ומפרק את החלבון מיד',
+          'כי אורך הגל של אור נראה (400–700 nm) גדול פי אלפים מהמרחק בין אטומים (~1.5 Å)',
+          'כי חלבונים הם שקופים לחלוטין ואינם בולעים קרינה אלקטרומגנטית'
+        ],
+        correct: 1,
+        explanation: 'בדיוק! גבול ההפרדה של כל גל נקבע לפי אורך הגל שלו. גל של אור נראה ארוך פי אלפים מקשר קוולנטי, ולכן הוא פשוט "עובר מעל" האטומים מבלי להפריד ביניהם.'
+      },
+      {
+        q: '2. מפת צפיפות האלקטרונים המתקבלת בקריסטלוגרפיה מראה לנו היכן נמצאים...',
+        options: [
+          'גרעיני האטומים (פרוטונים ונויטרונים)',
+          'ענני האלקטרונים המקיפים את האטומים',
+          'מולקולות המים שמחוץ לגביש בלבד'
+        ],
+        correct: 1,
+        explanation: 'נכון מאוד! קרני X הן גלים אלקטרומגנטיים שמבצעים אינטראקציה ומתפזרים בעיקר מענני האלקטרונים. לכן אטומים כבדים (עם יותר אלקטרונים, כמו גופרית או ברזל) נראים חזק יותר במפה מאשר אטומי מימן.'
+      },
+      {
+        q: '3. פורסמו שני מבנים של אותו אנזים: מבנה א׳ ברזולוציה של 1.4 Å ומבנה ב׳ ברזולוציה של 3.8 Å. איזה מבנה מדויק וחד יותר?',
+        options: [
+          'מבנה א׳ (1.4 Å) – כי מספר קטן יותר באנגסטרם מעיד על הפרדה למרחקים קטנים יותר',
+          'מבנה ב׳ (3.8 Å) – כי מספר גדול יותר מעיד על רזולוציה גבוהה יותר',
+          'שניהם בעלי אותה רמת דיוק אטומית'
+        ],
+        correct: 0,
+        explanation: 'כל הכבוד! זהו כלל מפתח בקריסטלוגרפיה: הרזולוציה מבטאת את המרחק המינימלי שניתן להפריד בין שתי נקודות. לכן 1.4 Å מאפשר לראות אטומים בודדים, בעוד שב-3.8 Å רואים רק את קווי המתאר הכלליים.'
+      }
+    ];
+
+    function renderQuiz() {
+      const container = document.getElementById('quiz-container');
+      container.innerHTML = quizQuestions.map((item, qIdx) => `
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-lg space-y-4">
+          <h3 class="text-base sm:text-lg font-bold text-white">${item.q}</h3>
+          <div class="space-y-2.5">
+            ${item.options.map((opt, oIdx) => `
+              <button onclick="answerQuiz(${qIdx}, ${oIdx})" id="q-${qIdx}-opt-${oIdx}"
+                class="w-full text-right p-3.5 rounded-xl border border-slate-700/80 bg-slate-950/70 hover:bg-slate-800/80 text-sm text-slate-200 transition-all flex items-center justify-between gap-3">
+                <span>${opt}</span>
+                <span id="q-${qIdx}-badge-${oIdx}" class="text-xs font-bold shrink-0"></span>
+              </button>
+            `).join('')}
+          </div>
+          <div id="q-${qIdx}-feedback" class="hidden p-4 rounded-xl text-xs sm:text-sm leading-relaxed"></div>
+        </div>
+      `).join('');
+    }
+
+    function answerQuiz(qIdx, selectedIdx) {
+      const q = quizQuestions[qIdx];
+      const fb = document.getElementById(`q-${qIdx}-feedback`);
+      
+      q.options.forEach((_, oIdx) => {
+        const btn = document.getElementById(`q-${qIdx}-opt-${oIdx}`);
+        const badge = document.getElementById(`q-${qIdx}-badge-${oIdx}`);
+        btn.classList.remove('border-emerald-500', 'bg-emerald-950/30', 'border-rose-500', 'bg-rose-950/30');
+        badge.textContent = '';
+
+        if (oIdx === q.correct) {
+          btn.classList.add('border-emerald-500', 'bg-emerald-950/30');
+          badge.textContent = '✓ תשובה נכונה';
+          badge.className = 'text-xs font-bold text-emerald-400 shrink-0';
+        } else if (oIdx === selectedIdx && selectedIdx !== q.correct) {
+          btn.classList.add('border-rose-500', 'bg-rose-950/30');
+          badge.textContent = '✕ נסו שוב';
+          badge.className = 'text-xs font-bold text-rose-400 shrink-0';
+        }
+      });
+
+      fb.classList.remove('hidden');
+      if (selectedIdx === q.correct) {
+        fb.className = 'p-4 rounded-xl bg-emerald-950/30 border border-emerald-500/30 text-emerald-200 text-xs sm:text-sm leading-relaxed';
+      } else {
+        fb.className = 'p-4 rounded-xl bg-amber-950/30 border border-amber-500/30 text-amber-200 text-xs sm:text-sm leading-relaxed';
+      }
+      fb.textContent = q.explanation;
+    }
+
+    // =========================================================================
+    // CANVAS RENDERING ENGINE (RESPONSIVE & DPI-AWARE)
+    // =========================================================================
+    const canvases = ['canvas-scale', 'canvas-amplifier', 'canvas-step1', 'canvas-step2', 'canvas-step3', 'canvas-step4'];
+
+    function resizeAllCanvases() {
+      const dpr = window.devicePixelRatio || 1;
+      canvases.forEach(id => {
+        const canvas = document.getElementById(id);
+        if (!canvas) return;
+        const rect = canvas.parentElement.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          canvas.width = rect.width * dpr;
+          canvas.height = rect.height * dpr;
+          const ctx = canvas.getContext('2d');
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+      });
+    }
+
+    window.addEventListener('resize', resizeAllCanvases);
+
+    // -------------------------------------------------------------------------
+    // DRAW 1: SCALE EXPLORER CANVAS
+    // -------------------------------------------------------------------------
+    function drawScaleCanvas(t) {
+      const canvas = document.getElementById('canvas-scale');
+      if (!canvas || state.activeTab !== 'why') return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width / (window.devicePixelRatio || 1);
+      const h = canvas.height / (window.devicePixelRatio || 1);
+
+      ctx.clearRect(0, 0, w, h);
+
+      // Background subtle grid
+      ctx.strokeStyle = 'rgba(51, 65, 85, 0.25)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < w; x += 30) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+
+      const cx = w * 0.52;
+      const cy = h * 0.54;
+
+      // Draw Biological Target depending on scaleLevel
+      ctx.save();
+      if (state.scaleLevel === 0) {
+        // Human Cell (10 µm) - large membrane + nucleus
+        const r = Math.min(w, h) * 0.34;
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.14)';
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let a = 0; a <= Math.PI * 2 + 0.1; a += 0.1) {
+          const rad = r + Math.sin(a * 5 + t * 1.5) * 4;
+          const px = cx + Math.cos(a) * rad;
+          const py = cy + Math.sin(a) * rad * 0.85;
+          if (a === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Nucleus
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx - 15, cy, r * 0.35, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        drawLabel(ctx, 'תא אנושי (~10 µm)', cx, cy - r - 14, '#10b981');
+      } else if (state.scaleLevel === 1) {
+        // Virus (100 nm) - Icosahedral capsid with spike proteins
+        const r = Math.min(w, h) * 0.22;
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        const sides = 8;
+        for (let i = 0; i <= sides; i++) {
+          const ang = (i / sides) * Math.PI * 2 + t * 0.3;
+          const px = cx + Math.cos(ang) * r;
+          const py = cy + Math.sin(ang) * r;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.fill();
+        ctx.stroke();
+
+        // Spikes
+        for (let i = 0; i < 12; i++) {
+          const ang = (i / 12) * Math.PI * 2 + t * 0.3;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r);
+          ctx.lineTo(cx + Math.cos(ang) * (r + 14), cy + Math.sin(ang) * (r + 14));
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(cx + Math.cos(ang) * (r + 16), cy + Math.sin(ang) * (r + 16), 4, 0, Math.PI * 2);
+          ctx.fillStyle = '#fbbf24';
+          ctx.fill();
+        }
+        drawLabel(ctx, 'נגיף (~100 nm)', cx, cy - r - 28, '#fbbf24');
+      } else if (state.scaleLevel === 2) {
+        // Protein (5 nm) - Globular folded ribbon blobs
+        const r = Math.min(w, h) * 0.16;
+        ctx.strokeStyle = '#10b981';
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        for (let i = 0; i <= 40; i++) {
+          const p = i / 40;
+          const ang = p * Math.PI * 6 + t * 0.4;
+          const rad = r * (0.4 + 0.6 * Math.sin(p * Math.PI));
+          const px = cx + Math.cos(ang) * rad;
+          const py = cy + Math.sin(ang * 1.3) * rad;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        drawLabel(ctx, 'חלבון מקופל (~5 nm)', cx, cy - r - 18, '#10b981');
+      } else {
+        // Covalent bond / 2 Atoms (1.5 Å)
+        const dist = 48;
+        const ax1 = cx - dist / 2;
+        const ax2 = cx + dist / 2;
+
+        // Electron clouds
+        const grad1 = ctx.createRadialGradient(ax1, cy, 4, ax1, cy, 34);
+        grad1.addColorStop(0, 'rgba(56, 189, 248, 0.7)');
+        grad1.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = grad1;
+        ctx.beginPath(); ctx.arc(ax1, cy, 34, 0, Math.PI * 2); ctx.fill();
+
+        const grad2 = ctx.createRadialGradient(ax2, cy, 4, ax2, cy, 34);
+        grad2.addColorStop(0, 'rgba(16, 185, 129, 0.7)');
+        grad2.addColorStop(1, 'rgba(16, 185, 129, 0)');
+        ctx.fillStyle = grad2;
+        ctx.beginPath(); ctx.arc(ax2, cy, 34, 0, Math.PI * 2); ctx.fill();
+
+        // Covalent bond stick
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(ax1, cy); ctx.lineTo(ax2, cy); ctx.stroke();
+
+        // Nuclei dots
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(ax1, cy, 5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(ax2, cy, 5, 0, Math.PI * 2); ctx.fill();
+
+        // Dimension bracket 1.5 Å
+        ctx.strokeStyle = '#06b6d4';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(ax1, cy + 42); ctx.lineTo(ax2, cy + 42);
+        ctx.moveTo(ax1, cy + 36); ctx.lineTo(ax1, cy + 48);
+        ctx.moveTo(ax2, cy + 36); ctx.lineTo(ax2, cy + 48);
+        ctx.stroke();
+        drawLabel(ctx, 'קשר קוולנטי: 1.5 Å', cx, cy + 64, '#22d3ee');
+      }
+      ctx.restore();
+
+      // Draw Incoming Electromagnetic Wave (Visible Light vs X-ray)
+      const isXray = state.scaleWave === 'xray';
+      let wavelengthPx, amplitudePx, waveColor, waveLabel;
+
+      if (!isXray) {
+        // Visible light wavelength relative to current zoom level
+        const visMap = [22, 130, 260, 420];
+        wavelengthPx = visMap[state.scaleLevel];
+        amplitudePx = state.scaleLevel === 0 ? 14 : 36;
+        waveColor = '#f59e0b';
+        waveLabel = 'גל אור נראה (λ ≈ 500 nm)';
+      } else {
+        // X-ray wavelength (~1.5 Å) relative to current zoom level
+        const xrayMap = [4, 6, 12, 46];
+        wavelengthPx = xrayMap[state.scaleLevel];
+        amplitudePx = state.scaleLevel === 3 ? 18 : 8;
+        waveColor = '#06b6d4';
+        waveLabel = 'קרן X (λ ≈ 1.5 Å)';
+      }
+
+      ctx.save();
+      ctx.strokeStyle = waveColor;
+      ctx.lineWidth = isXray ? 2.5 : 3.5;
+      ctx.shadowColor = waveColor;
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      for (let x = 20; x < w - 20; x += 2) {
+        const phase = (x / wavelengthPx) * Math.PI * 2 - t * (isXray ? 8 : 4);
+        const y = cy + Math.sin(phase) * amplitudePx;
+        if (x === 20) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // Top status badge inside canvas
+      drawLabel(ctx, waveLabel, w * 0.5, 24, waveColor);
+    }
+
+    // -------------------------------------------------------------------------
+    // DRAW 2: SIGNAL AMPLIFIER (SOLUTION VS CRYSTAL)
+    // -------------------------------------------------------------------------
+    const randomMols = Array.from({ length: 14 }, (_, i) => ({
+      x: 0.18 + (i % 4) * 0.11 + (Math.random() - 0.5) * 0.05,
+      y: 0.22 + Math.floor(i / 4) * 0.18 + (Math.random() - 0.5) * 0.05,
+      angle: Math.random() * Math.PI * 2,
+      speed: (Math.random() - 0.5) * 2.5
+    }));
+
+    function drawProteinMotif(ctx, x, y, scale, angle, color = '#10b981') {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.scale(scale, scale);
+
+      // Stylized asymmetric L-shaped protein domain so orientation is super clear
+      ctx.fillStyle = color;
+      ctx.strokeStyle = '#ecfdf5';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(-10, -12, 11, 24, 5);
+      ctx.roundRect(-10, 2, 22, 10, 5);
+      ctx.fill();
+      ctx.stroke();
+
+      // Active site dot
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.arc(4, -3, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawAmplifierCanvas(t) {
+      const canvas = document.getElementById('canvas-amplifier');
+      if (!canvas || state.activeTab !== 'why') return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width / (window.devicePixelRatio || 1);
+      const h = canvas.height / (window.devicePixelRatio || 1);
+
+      ctx.clearRect(0, 0, w, h);
+
+      const isCrystal = state.amplifierMode === 'crystal';
+      const sampleX = w * 0.36;
+      const sampleY = h * 0.52;
+      const detectorX = w * 0.84;
+
+      // Incoming X-ray beam from left (RTL note: visual left-to-right beam is intuitive)
+      ctx.save();
+      const beamGrad = ctx.createLinearGradient(20, sampleY, sampleX, sampleY);
+      beamGrad.addColorStop(0, 'rgba(6, 182, 212, 0.1)');
+      beamGrad.addColorStop(1, 'rgba(6, 182, 212, 0.85)');
+      ctx.strokeStyle = beamGrad;
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(20, sampleY);
+      ctx.lineTo(sampleX - 55, sampleY);
+      ctx.stroke();
+      drawLabel(ctx, 'קרן X נכנסת', 75, sampleY - 16, '#22d3ee');
+      ctx.restore();
+
+      // Detector Screen on right
+      ctx.save();
+      ctx.fillStyle = '#0f172a';
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(detectorX, h * 0.14, 16, h * 0.74, 6);
+      ctx.fill();
+      ctx.stroke();
+      drawLabel(ctx, 'גלאי קרינה', detectorX + 8, h * 0.14 - 12, '#94a3b8');
+      ctx.restore();
+
+      if (!isCrystal) {
+        // SOLUTION: Tumbling molecules in droplet
+        ctx.save();
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(sampleX, sampleY, 68, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        randomMols.forEach((m, idx) => {
+          const mx = sampleX + Math.cos(idx * 1.7 + t * 0.6) * 38;
+          const my = sampleY + Math.sin(idx * 2.3 + t * 0.5) * 38;
+          const ang = m.angle + t * m.speed;
+          drawProteinMotif(ctx, mx, my, 0.62, ang, '#64748b');
+        });
+
+        // Weak diffuse scattering rays
+        for (let i = -4; i <= 4; i++) {
+          const targetY = sampleY + i * 24 + Math.sin(t * 3 + i) * 6;
+          ctx.strokeStyle = 'rgba(244, 63, 94, 0.22)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(sampleX + 40, sampleY);
+          ctx.lineTo(detectorX, targetY);
+          ctx.stroke();
+        }
+
+        // Diffuse smear on detector
+        const smearGrad = ctx.createLinearGradient(0, h * 0.2, 0, h * 0.8);
+        smearGrad.addColorStop(0, 'rgba(244, 63, 94, 0)');
+        smearGrad.addColorStop(0.5, 'rgba(244, 63, 94, 0.45)');
+        smearGrad.addColorStop(1, 'rgba(244, 63, 94, 0)');
+        ctx.fillStyle = smearGrad;
+        ctx.fillRect(detectorX + 2, h * 0.2, 12, h * 0.6);
+
+        drawLabel(ctx, 'פיזור חלש ומרוח (ללא תבנית)', w * 0.63, h * 0.9, '#fb7185');
+        ctx.restore();
+      } else {
+        // CRYSTAL: Periodic 3x3 aligned grid
+        ctx.save();
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.45)';
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.08)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(sampleX - 58, sampleY - 58, 116, 116, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        for (let r = -1; r <= 1; r++) {
+          for (let c = -1; c <= 1; c++) {
+            drawProteinMotif(ctx, sampleX + c * 34, sampleY + r * 34, 0.72, 0, '#10b981');
+          }
+        }
+
+        // Sharp constructive interference beams & bright spots
+        const spotOffsets = [-75, -38, 0, 38, 75];
+        spotOffsets.forEach((dy, idx) => {
+          const pulse = 0.7 + 0.3 * Math.sin(t * 4 + idx);
+          ctx.strokeStyle = `rgba(6, 182, 212, ${0.45 * pulse})`;
+          ctx.lineWidth = idx === 2 ? 3 : 2;
+          ctx.beginPath();
+          ctx.moveTo(sampleX + 55, sampleY);
+          ctx.lineTo(detectorX, sampleY + dy);
+          ctx.stroke();
+
+          // Sharp Bragg Spot on detector
+          ctx.fillStyle = '#22d3ee';
+          ctx.shadowColor = '#06b6d4';
+          ctx.shadowBlur = 12;
+          ctx.beginPath();
+          ctx.arc(detectorX + 8, sampleY + dy, idx === 2 ? 6 : 4.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        });
+
+        drawLabel(ctx, 'התאבכות בונה -> נקודות חדות וחזקות!', w * 0.63, h * 0.9, '#34d399');
+        ctx.restore();
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // DRAW 3: LAB STEP 1 - CRYSTALLIZATION
+    // -------------------------------------------------------------------------
+    const step1Seeds = Array.from({ length: 24 }, (_, i) => ({
+      rx: (Math.sin(i * 12.9898) * 43758.5453) % 1,
+      ry: (Math.sin(i * 78.233) * 43758.5453) % 1,
+      ra: (Math.sin(i * 45.164) * 43758.5453) % 1,
+      phase: i * 0.7
+    }));
+
+    function drawStep1Canvas(t) {
+      const canvas = document.getElementById('canvas-step1');
+      if (!canvas || state.activeTab !== 'lab' || state.labStep !== 1) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width / (window.devicePixelRatio || 1);
+      const h = canvas.height / (window.devicePixelRatio || 1);
+
+      ctx.clearRect(0, 0, w, h);
+
+      const order = state.step1Order / 100; // 0 to 1
+      const disorder = 1 - order;
+
+      // Draw crystal bounding box fading in with order
+      const cols = 6;
+      const rows = 4;
+      const spacingX = Math.min(68, (w * 0.72) / cols);
+      const spacingY = Math.min(56, (h * 0.72) / rows);
+      const startX = (w - (cols - 1) * spacingX) / 2;
+      const startY = (h - (rows - 1) * spacingY) / 2 + 10;
+
+      if (order > 0.35) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(16, 185, 129, ${(order - 0.35) * 0.7})`;
+        ctx.setLineDash([6, 4]);
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(
+          startX - spacingX * 0.55,
+          startY - spacingY * 0.55,
+          cols * spacingX + spacingX * 0.1,
+          rows * spacingY + spacingY * 0.1
+        );
+        ctx.restore();
+      }
+
+      // Draw each protein molecule interpolating between random Brownian motion and ordered lattice
+      let idx = 0;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const seed = step1Seeds[idx++];
+          const targetX = startX + c * spacingX;
+          const targetY = startY + r * spacingY;
+
+          const randX = w * 0.15 + Math.abs(seed.rx) * (w * 0.7) + Math.sin(t * 1.8 + seed.phase) * 24;
+          const randY = h * 0.18 + Math.abs(seed.ry) * (h * 0.65) + Math.cos(t * 1.6 + seed.phase) * 20;
+          const randAngle = seed.ra * Math.PI * 2 + t * 1.5;
+
+          // Thermal jitter even in crystal if order < 1
+          const jitterX = Math.sin(t * 6 + seed.phase) * disorder * 14;
+          const jitterY = Math.cos(t * 5.5 + seed.phase) * disorder * 14;
+
+          const x = targetX * order + randX * disorder + jitterX;
+          const y = targetY * order + randY * disorder + jitterY;
+          const angle = 0 * order + randAngle * disorder;
+
+          drawProteinMotif(ctx, x, y, 0.85, angle, order > 0.6 ? '#10b981' : '#38bdf8');
+        }
+      }
+
+      drawLabel(
+        ctx,
+        order > 0.75 ? 'סריג גבישי מחזורי + תעלות מים בין המולקולות' : 'תמיסת חלבון (מולקולות נעות באקראי)',
+        w * 0.5,
+        22,
+        order > 0.75 ? '#34d399' : '#38bdf8'
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // DRAW 4: LAB STEP 2 - X-RAY DIFFRACTION & DETECTOR
+    // -------------------------------------------------------------------------
+    function drawStep2Canvas(t) {
+      const canvas = document.getElementById('canvas-step2');
+      if (!canvas || state.activeTab !== 'lab' || state.labStep !== 2) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width / (window.devicePixelRatio || 1);
+      const h = canvas.height / (window.devicePixelRatio || 1);
+
+      ctx.clearRect(0, 0, w, h);
+
+      if (state.step2AutoRotate) {
+        state.step2Angle = (state.step2Angle + 0.35) % 360;
+        const slider = document.getElementById('slider-step2-angle');
+        const label = document.getElementById('step2-angle-val');
+        if (slider) slider.value = Math.round(state.step2Angle);
+        if (label) label.textContent = `${Math.round(state.step2Angle)}°`;
+      }
+
+      const angleRad = (state.step2Angle * Math.PI) / 180;
+
+      // Layout: Left side = X-ray source + rotating crystal; Right side = 2D Detector Panel
+      const sourceX = 24;
+      const crystalX = w * 0.31;
+      const crystalY = h * 0.52;
+      const detCenterX = w * 0.75;
+      const detCenterY = h * 0.52;
+      const detSize = Math.min(w * 0.4, h * 0.76);
+
+      // 1. X-ray Source Box
+      ctx.fillStyle = '#1e293b';
+      ctx.strokeStyle = '#06b6d4';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(sourceX, crystalY - 18, 46, 36, 6);
+      ctx.fill();
+      ctx.stroke();
+      drawLabel(ctx, 'מקור X', sourceX + 23, crystalY - 26, '#22d3ee');
+
+      // Primary X-ray Beam
+      ctx.save();
+      ctx.strokeStyle = '#06b6d4';
+      ctx.lineWidth = 4;
+      ctx.shadowColor = '#06b6d4';
+      ctx.shadowBlur = 12;
+      ctx.beginPath();
+      ctx.moveTo(sourceX + 46, crystalY);
+      ctx.lineTo(crystalX, crystalY);
+      ctx.stroke();
+      ctx.restore();
+
+      // 2. Rotating Sample (Crystal Lattice or DNA Double Helix)
+      ctx.save();
+      ctx.translate(crystalX, crystalY);
+      if (state.step2Sample === 'crystal') {
+        ctx.rotate(angleRad);
+        const gridStep = 12 + state.step2Spacing * 5;
+        ctx.strokeStyle = 'rgba(16, 185, 129, 0.5)';
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.1)';
+        ctx.lineWidth = 2;
+        const boxS = gridStep * 3.2;
+        ctx.fillRect(-boxS / 2, -boxS / 2, boxS, boxS);
+        ctx.strokeRect(-boxS / 2, -boxS / 2, boxS, boxS);
+
+        // Atomic planes / electron clouds
+        for (let r = -1; r <= 1; r++) {
+          for (let c = -1; c <= 1; c++) {
+            ctx.fillStyle = '#38bdf8';
+            ctx.beginPath();
+            ctx.arc(c * gridStep, r * gridStep, 4.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      } else {
+        // DNA Double Helix Fiber
+        ctx.rotate(Math.sin(angleRad) * 0.25);
+        for (let y = -48; y <= 48; y += 6) {
+          const phase = y * 0.09 + angleRad * 2;
+          const x1 = Math.sin(phase) * 18;
+          const x2 = Math.sin(phase + Math.PI) * 18;
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.5)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(x1, y); ctx.lineTo(x2, y); ctx.stroke();
+
+          ctx.fillStyle = '#10b981';
+          ctx.beginPath(); ctx.arc(x1, y, 3, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#f59e0b';
+          ctx.beginPath(); ctx.arc(x2, y, 3, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.restore();
+      drawLabel(
+        ctx,
+        state.step2Sample === 'crystal' ? 'גביש מסתובב' : 'סיב DNA סלילי',
+        crystalX,
+        crystalY + 68,
+        '#34d399'
+      );
+
+      // 3. 2D Detector Panel
+      ctx.save();
+      ctx.fillStyle = '#090d16';
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(detCenterX - detSize / 2, detCenterY - detSize / 2, detSize, detSize, 12);
+      ctx.fill();
+      ctx.stroke();
+      drawLabel(ctx, 'גלאי 2D (תבנית העקיפה)', detCenterX, detCenterY - detSize / 2 - 12, '#cbd5e1');
+
+      // Clip to detector
+      ctx.beginPath();
+      ctx.roundRect(detCenterX - detSize / 2 + 2, detCenterY - detSize / 2 + 2, detSize - 4, detSize - 4, 10);
+      ctx.clip();
+
+      // Direct beam stop in center
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(detCenterX, detCenterY, 7, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (state.step2Sample === 'crystal') {
+        // Reciprocal lattice spots: smaller spacing d -> larger spot spacing on detector!
+        const reciprocalStep = (4 - state.step2Spacing) * 13 + 14;
+        for (let i = -4; i <= 4; i++) {
+          for (let j = -4; j <= 4; j++) {
+            if (i === 0 && j === 0) continue;
+            const distFromCenter = Math.hypot(i, j);
+            if (distFromCenter > 4.2) continue;
+
+            // Rotate reciprocal grid slightly with crystal angle
+            const rx = i * reciprocalStep;
+            const ry = j * reciprocalStep;
+            const rotX = rx * Math.cos(angleRad * 0.5) - ry * Math.sin(angleRad * 0.5);
+            const rotY = rx * Math.sin(angleRad * 0.5) + ry * Math.cos(angleRad * 0.5);
+
+            const sx = detCenterX + rotX;
+            const sy = detCenterY + rotY;
+
+            // Bragg condition blinking as crystal rotates
+            const braggAlignment = Math.abs(Math.sin(angleRad * 2 + i * 0.9 + j * 1.3));
+            const intensity = Math.max(0.12, Math.pow(braggAlignment, 2) * (1 - distFromCenter / 5.5));
+            const radius = 1.8 + intensity * 3.8;
+
+            ctx.fillStyle = `rgba(56, 189, 248, ${intensity})`;
+            ctx.beginPath();
+            ctx.arc(sx, sy, radius, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Draw faint diffracted ray from crystal to bright spots
+            if (intensity > 0.65 && Math.abs(sx - detCenterX) < detSize * 0.45) {
+              ctx.restore();
+              ctx.save();
+              ctx.strokeStyle = `rgba(6, 182, 212, ${intensity * 0.25})`;
+              ctx.lineWidth = 1.2;
+              ctx.beginPath();
+              ctx.moveTo(crystalX, crystalY);
+              ctx.lineTo(sx, sy);
+              ctx.stroke();
+              ctx.restore();
+              ctx.save();
+              ctx.beginPath();
+              ctx.roundRect(detCenterX - detSize / 2 + 2, detCenterY - detSize / 2 + 2, detSize - 4, detSize - 4, 10);
+              ctx.clip();
+            }
+          }
+        }
+      } else {
+        // Photo 51 Iconic X-pattern for DNA Helix
+        const maxR = detSize * 0.42;
+        for (let arm = -1; arm <= 1; arm += 2) {
+          const armAngle = arm * 0.62; // ~35 deg helix pitch angle
+          for (let layer = -4; layer <= 4; layer++) {
+            if (layer === 0) continue;
+            const r = (layer / 4.5) * maxR;
+            const sx = detCenterX + Math.cos(armAngle) * r;
+            const sy = detCenterY + Math.sin(armAngle) * r;
+            const intensity = 1 - Math.abs(layer) * 0.14;
+
+            ctx.fillStyle = `rgba(251, 191, 36, ${intensity})`;
+            ctx.beginPath();
+            ctx.ellipse(sx, sy, 6, 2.5, armAngle, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        // Top and bottom strong meridional arcs (base pair stacking 3.4 Å)
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.9)';
+        ctx.beginPath();
+        ctx.ellipse(detCenterX, detCenterY - maxR * 0.92, 16, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.ellipse(detCenterX, detCenterY + maxR * 0.92, 16, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // -------------------------------------------------------------------------
+    // DRAW 5: LAB STEP 3 - ELECTRON DENSITY MAP & RESOLUTION SLIDER
+    // -------------------------------------------------------------------------
+    function drawStep3Canvas(t) {
+      const canvas = document.getElementById('canvas-step3');
+      if (!canvas || state.activeTab !== 'lab' || state.labStep !== 3) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width / (window.devicePixelRatio || 1);
+      const h = canvas.height / (window.devicePixelRatio || 1);
+
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w * 0.5;
+      const cy = h * 0.54;
+      const scale = Math.min(w, h) / 340;
+      const res = state.step3Resolution; // 1.2 to 4.2 Å
+
+      // Define Tryptophan side chain coordinates (Indole double ring + C-beta + backbone)
+      const atoms = [
+        { x: -115, y: 45, el: 'N' },
+        { x: -80, y: 20, el: 'CA' },
+        { x: -50, y: 50, el: 'C' },
+        { x: -55, y: 85, el: 'O' },
+        { x: -65, y: -15, el: 'CB' },
+        // 5-membered pyrrole ring
+        { x: -25, y: -32, el: 'CG' },
+        { x: -12, y: -68, el: 'CD1' },
+        { x: 26, y: -68, el: 'NE1' },
+        { x: 38, y: -32, el: 'CE2' },
+        { x: 6, y: -10, el: 'CD2' },
+        // 6-membered benzene ring fused
+        { x: 76, y: -22, el: 'CZ2' },
+        { x: 82, y: 16, el: 'CH2' },
+        { x: 48, y: 38, el: 'CZ3' },
+        { x: 10, y: 26, el: 'CE3' }
+      ];
+
+      const bonds = [
+        [0, 1], [1, 2], [2, 3], [1, 4], [4, 5],
+        [5, 6], [6, 7], [7, 8], [8, 9], [9, 5],
+        [8, 10], [10, 11], [11, 12], [12, 13], [13, 9]
+      ];
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(scale, scale);
+
+      // 1. Render Electron Density Contour Mesh
+      // As resolution worsens (1.2 -> 4.2), blob radius expands and merges rings into a thick sausage!
+      const resFactor = (res - 1.2) / 3.0; // 0 (sharp 1.2 Å) to 1 (blurry 4.2 Å)
+      const outerRadius = 15 + resFactor * 36;
+      const innerRadius = 10 + resFactor * 26;
+
+      // Outer density cloud
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+      ctx.lineWidth = 1.5;
+
+      // Draw merged contour silhouette using thick strokes along bonds + circles at atoms
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.24)';
+      ctx.lineWidth = outerRadius * 1.75;
+      bonds.forEach(([a, b]) => {
+        ctx.beginPath();
+        ctx.moveTo(atoms[a].x, atoms[a].y);
+        ctx.lineTo(atoms[b].x, atoms[b].y);
+        ctx.stroke();
+      });
+
+      // Inner brighter electron density core
+      ctx.strokeStyle = 'rgba(14, 165, 233, 0.35)';
+      ctx.lineWidth = innerRadius * 1.4;
+      bonds.forEach(([a, b]) => {
+        ctx.beginPath();
+        ctx.moveTo(atoms[a].x, atoms[a].y);
+        ctx.lineTo(atoms[b].x, atoms[b].y);
+        ctx.stroke();
+      });
+
+      // Crystallographic Wireframe Mesh Grid clipped to density
+      ctx.strokeStyle = 'rgba(125, 211, 252, 0.5)';
+      ctx.lineWidth = 0.9;
+      atoms.forEach((at, i) => {
+        ctx.beginPath();
+        ctx.arc(at.x, at.y, outerRadius * 0.85, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      ctx.restore();
+
+      // At high resolution (< 1.8 Å), carve out the holes inside the 5- and 6-membered rings!
+      if (res < 1.9) {
+        const holeAlpha = Math.min(1, (1.9 - res) / 0.6);
+        ctx.fillStyle = `rgba(9, 13, 22, ${holeAlpha * 0.92})`;
+        // Center of 5-ring
+        ctx.beginPath(); ctx.arc(6, -42, 11 * holeAlpha, 0, Math.PI * 2); ctx.fill();
+        // Center of 6-ring
+        ctx.beginPath(); ctx.arc(43, 4, 14 * holeAlpha, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // 2. Render Atomic Stick Model if toggled on
+      if (state.step3ShowAtoms) {
+        bonds.forEach(([a, b]) => {
+          ctx.strokeStyle = '#e2e8f0';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(atoms[a].x, atoms[a].y);
+          ctx.lineTo(atoms[b].x, atoms[b].y);
+          ctx.stroke();
+        });
+
+        atoms.forEach(at => {
+          let color = '#10b981'; // Carbon = Emerald
+          if (at.el === 'N' || at.el === 'NE1') color = '#3b82f6'; // Nitrogen = Blue
+          if (at.el === 'O') color = '#ef4444'; // Oxygen = Red
+
+          ctx.fillStyle = color;
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.arc(at.x, at.y, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        });
+      }
+
+      ctx.restore();
+
+      // Legend & Status Top Overlay
+      drawLabel(ctx, `מפת צפיפות אלקטרונים (רשת כחולה) ברזולוציה ${res.toFixed(1)} Å`, w * 0.5, 22, '#38bdf8');
+      if (res <= 1.6) {
+        drawLabel(ctx, '✓ רואים בבירור את החורים במרכז הטבעות הארומטיות!', w * 0.5, h - 18, '#34d399');
+      } else if (res >= 3.3) {
+        drawLabel(ctx, '⚠ המפה מטושטשת – הטבעות התמזגו לגוש אחד', w * 0.5, h - 18, '#fb7185');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // DRAW 6: LAB STEP 4 - ATOMIC MODEL, DRUG INHIBITOR & MUTATION
+    // -------------------------------------------------------------------------
+    function drawStep4Canvas(t) {
+      const canvas = document.getElementById('canvas-step4');
+      if (!canvas || state.activeTab !== 'lab' || state.labStep !== 4) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width / (window.devicePixelRatio || 1);
+      const h = canvas.height / (window.devicePixelRatio || 1);
+
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w * 0.5;
+      const cy = h * 0.52;
+      const scale = Math.min(w, h) / 340;
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(scale, scale);
+
+      // Enzyme Active Site Pocket Backbone (C-shaped binding pocket)
+      const pocketPoints = [
+        { x: -110, y: -60 },
+        { x: -95, y: 0 },
+        { x: -75, y: 60 },
+        { x: -15, y: 85 },
+        { x: 55, y: 75 },
+        { x: 95, y: 25 },
+        { x: 105, y: -45 }
+      ];
+
+      // Optional Electron Density Mesh around enzyme pocket
+      if (state.step4ShowDensity) {
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.2)';
+        ctx.lineWidth = 44;
+        ctx.beginPath();
+        pocketPoints.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+        ctx.lineWidth = 1.2;
+        pocketPoints.forEach(p => {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 21, 0, Math.PI * 2);
+          ctx.stroke();
+        });
+        ctx.restore();
+      }
+
+      // Draw Enzyme Ribbon Backbone
+      ctx.strokeStyle = '#10b981';
+      ctx.lineWidth = 9;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      pocketPoints.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+      ctx.stroke();
+
+      // Key catalytic residues pointing into active site
+      // Left residue: Aspartate (negative oxygen)
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-95, 0); ctx.lineTo(-55, -5); ctx.stroke();
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath(); ctx.arc(-55, -5, 7, 0, Math.PI * 2); ctx.fill();
+
+      // Bottom residue: Serine (-OH)
+      ctx.beginPath(); ctx.moveTo(-15, 85); ctx.lineTo(-10, 45); ctx.stroke();
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath(); ctx.arc(-10, 45, 7, 0, Math.PI * 2); ctx.fill();
+
+      // Right residue: Normal (Glycine/Alanine small) vs Mutation (Bulky Tryptophan blocking pocket)
+      if (state.step4Scenario !== 'mutation') {
+        ctx.beginPath(); ctx.moveTo(95, 25); ctx.lineTo(62, 12); ctx.stroke();
+        ctx.fillStyle = '#3b82f6';
+        ctx.beginPath(); ctx.arc(62, 12, 7, 0, Math.PI * 2); ctx.fill();
+      } else {
+        // Bulky mutated side chain invading the active site!
+        ctx.strokeStyle = '#f43f5e';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(95, 25);
+        ctx.lineTo(45, 5);
+        ctx.lineTo(15, -20);
+        ctx.lineTo(-20, -5);
+        ctx.lineTo(-15, 25);
+        ctx.lineTo(20, 25);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(244, 63, 94, 0.35)';
+        ctx.fill();
+        ctx.stroke();
+
+        // Steric clash warning burst
+        const pulse = 1 + Math.sin(t * 6) * 0.15;
+        ctx.strokeStyle = '#fb7185';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(5, 5, 34 * pulse, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Scenario 2: Drug Inhibitor Molecule locked into the pocket
+      if (state.step4Scenario === 'drug') {
+        const hoverY = Math.sin(t * 2.5) * 2.5;
+        ctx.save();
+        ctx.translate(0, hoverY);
+
+        // Drug core ring
+        ctx.fillStyle = 'rgba(6, 182, 212, 0.3)';
+        ctx.strokeStyle = '#22d3ee';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2;
+          const px = Math.cos(a) * 26;
+          const py = Math.sin(a) * 26 - 2;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Hydrogen bonds (dashed amber lines) between Drug and Enzyme residues
+        ctx.strokeStyle = '#fbbf24';
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 2;
+        // To Left residue
+        ctx.beginPath(); ctx.moveTo(-26, -2); ctx.lineTo(-55, -5); ctx.stroke();
+        // To Bottom residue
+        ctx.beginPath(); ctx.moveTo(-5, 23); ctx.lineTo(-10, 45); ctx.stroke();
+        // To Right residue
+        ctx.beginPath(); ctx.moveTo(26, -2); ctx.lineTo(62, 12); ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.restore();
+      }
+
+      ctx.restore();
+
+      // Canvas Annotations
+      if (state.step4Scenario === 'normal') {
+        drawLabel(ctx, 'אתר פעיל פתוח ומוכן לקשירת סובסטרט', w * 0.5, 22, '#34d399');
+      } else if (state.step4Scenario === 'drug') {
+        drawLabel(ctx, 'התרופה (ציאן) ננעלת באתר הפעיל בעזרת קשרי מימן (צהוב)', w * 0.5, 22, '#22d3ee');
+      } else {
+        drawLabel(ctx, 'מוטציה נקודתית: שרשרת צדדית ענקית חוסמת את האתר הפעיל!', w * 0.5, 22, '#fb7185');
+      }
+    }
+
+    // Helper to draw clean RTL-safe centered pill labels on canvas
+    function drawLabel(ctx, text, x, y, color) {
+      ctx.save();
+      ctx.font = '600 12px Heebo, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const metrics = ctx.measureText(text);
+      const padX = 10;
+      const boxW = metrics.width + padX * 2;
+      const boxH = 22;
+
+      ctx.fillStyle = 'rgba(8, 14, 26, 0.82)';
+      ctx.strokeStyle = 'rgba(51, 65, 85, 0.7)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(x - boxW / 2, y - boxH / 2, boxW, boxH, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = color;
+      ctx.fillText(text, x, y + 0.5);
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // MAIN ANIMATION LOOP
+    // =========================================================================
+    let lastTimestamp = 0;
+    function animate(timestamp) {
+      const dt = (timestamp - lastTimestamp) / 1000 || 0.016;
+      lastTimestamp = timestamp;
+      state.time += dt;
+
+      if (state.activeTab === 'why') {
+        drawScaleCanvas(state.time);
+        drawAmplifierCanvas(state.time);
+      } else if (state.activeTab === 'lab') {
+        if (state.labStep === 1) drawStep1Canvas(state.time);
+        if (state.labStep === 2) drawStep2Canvas(state.time);
+        if (state.labStep === 3) drawStep3Canvas(state.time);
+        if (state.labStep === 4) drawStep4Canvas(state.time);
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    // Initialize App on Window Load
+    window.onload = function () {
+      resizeAllCanvases();
+      setScaleLevel(3);
+      setScaleWave('xray');
+      setAmplifierMode('crystal');
+      updateResolutionUI(1.4);
+      setStep4Scenario('normal');
+      renderQuiz();
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>
