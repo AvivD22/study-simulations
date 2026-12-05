@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>איך מסדרים מולקולות DNA? תמיסה מול סיב מול גביש אמיתי</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #111827;
+      --panel-inner: #060a14;
+      --border: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --amber: #fbbf24;
+      --orange: #f97316;
+      --emerald: #34d399;
+      --rose: #fb7185;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--bg);
+      color: var(--text);
+      padding: 18px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1260px;
+      margin: 0 auto;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      color: var(--cyan);
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.94rem;
+      margin-top: 4px;
+    }
+
+    /* 3 Big Mode Selector Tabs */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 820px) {
+      .mode-tabs {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .mode-btn {
+      background: var(--panel);
+      color: var(--text);
+      border: 2px solid var(--border);
+      padding: 13px 16px;
+      border-radius: 12px;
+      cursor: pointer;
+      text-align: right;
+      transition: all 0.18s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .mode-btn:hover {
+      border-color: #475569;
+      background: #162033;
+    }
+
+    .mode-btn.active {
+      border-color: var(--cyan);
+      background: rgba(56, 189, 248, 0.12);
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.15);
+    }
+
+    .mode-btn .btn-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .mode-btn.active .btn-title {
+      color: var(--cyan);
+    }
+
+    .mode-btn .btn-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* Controls Bar */
+    .controls-bar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .control-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+      min-width: 260px;
+    }
+
+    .control-item label {
+      font-size: 0.9rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .control-item input[type="range"] {
+      flex: 1;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    .val-badge {
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: var(--cyan);
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      min-width: 56px;
+      text-align: center;
+      direction: ltr;
+    }
+
+    .action-btn {
+      background: rgba(56, 189, 248, 0.18);
+      color: var(--cyan);
+      border: 1px solid var(--cyan);
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.88rem;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+
+    .action-btn:hover {
+      background: rgba(56, 189, 248, 0.28);
+    }
+
+    .action-btn.paused {
+      background: #1e293b;
+      color: var(--muted);
+      border-color: #334155;
+    }
+
+    /* Main 3-Panel Visual Grid */
+    .visual-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 1024px) {
+      .visual-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card-header {
+      margin-bottom: 10px;
+    }
+
+    .card-header h2 {
+      margin: 0;
+      font-size: 1.05rem;
+      color: #f8fafc;
+    }
+
+    .card-header p {
+      margin: 3px 0 0 0;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .canvas-box {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 360px;
+      position: relative;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      background: var(--panel-inner);
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      display: block;
+    }
+
+    .legend {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-left: 5px;
+      vertical-align: middle;
+    }
+
+    /* Bottom Explanation Card */
+    .explanation-card {
+      margin-top: 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-right: 4px solid var(--cyan);
+      border-radius: 12px;
+      padding: 16px 20px;
+    }
+
+    .explanation-card h3 {
+      margin: 0 0 8px 0;
+      font-size: 1.05rem;
+      color: var(--cyan);
+    }
+
+    .explanation-card p {
+      margin: 0;
+      font-size: 0.93rem;
+      color: #e2e8f0;
+      line-height: 1.65;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>איך מסדרים מולקולות DNA? תמיסה מול סיב (תצלום 51) מול גביש אמיתי</h1>
+    <div class="subtitle">השווה בעיניים בין שלושת המצבים וראה כיצד סידור המולקולות קובע מה רואים על גלאי קרני ה-X</div>
+  </header>
+
+  <!-- 3 Mode Selector Tabs -->
+  <div class="mode-tabs">
+    <button class="mode-btn" id="tab-solution" onclick="setMode('solution')">
+      <span class="btn-title">1. תמיסה / ג'ל (בלאגן מוחלט)</span>
+      <span class="btn-sub">מולקולות סבוכות כמו "ספגטי מבושל" לכל הכיוונים</span>
+    </button>
+
+    <button class="mode-btn active" id="tab-fiber" onclick="setMode('fiber')">
+      <span class="btn-title">2. סיב DNA מתוח (תצלום 51)</span>
+      <span class="btn-sub">מקבילים כמו צרור ברגים, אך מסובבים אקראית סביב עצמם</span>
+    </button>
+
+    <button class="mode-btn" id="tab-crystal" onclick="setMode('crystal')">
+      <span class="btn-title">3. גביש תלת-ממדי אמיתי (3D Crystal)</span>
+      <span class="btn-sub">נעולים גם במיקום בסריג וגם בזווית הסיבוב!</span>
+    </button>
+  </div>
+
+  <!-- Interactive Controls Bar -->
+  <div class="controls-bar">
+    <div class="control-item">
+      <label for="rotSlider">זווית סיבוב הדגימה:</label>
+      <input type="range" id="rotSlider" min="0" max="360" step="1" value="0" oninput="onManualRotate()" />
+      <span class="val-badge" id="rotVal">0°</span>
+      <button class="action-btn" id="autoRotBtn" onclick="toggleAutoRotate()">השהה סיבוב</button>
+    </div>
+
+    <div class="control-item" id="pullControl">
+      <label for="pullSlider">מתיחת הסיב (יישור):</label>
+      <input type="range" id="pullSlider" min="0" max="100" step="1" value="100" oninput="onPullChange()" />
+      <span class="val-badge" id="pullVal">100%</span>
+    </div>
+  </div>
+
+  <!-- Main 3-Panel Visual Grid -->
+  <div class="visual-grid">
+    <!-- Panel 1: Side View -->
+    <div class="card">
+      <div class="card-header">
+        <h2>מבט מהצד (איך הסלילים עומדים)</h2>
+        <p>הנקודה הכתומה מסמנת את "חזית" הסליל בכל מולקולה</p>
+      </div>
+      <div class="canvas-box">
+        <canvas id="sideCanvas"></canvas>
+      </div>
+      <div class="legend">
+        <span><span class="dot" style="background:#38bdf8"></span>גדיל 1</span>
+        <span><span class="dot" style="background:#fbbf24"></span>גדיל 2</span>
+        <span><span class="dot" style="background:#f97316"></span>סימון פאזת הסיבוב (חזית)</span>
+      </div>
+    </div>
+
+    <!-- Panel 2: Top-Down Cross-Section View -->
+    <div class="card">
+      <div class="card-header">
+        <h2>מבט מלמעלה (חתך רוחב - זווית הסיבוב)</h2>
+        <p>כל עיגול הוא מולקולת DNA, והחץ הכתום מראה לאן היא פונה</p>
+      </div>
+      <div class="canvas-box">
+        <canvas id="topCanvas"></canvas>
+      </div>
+      <div class="legend">
+        <span><span class="dot" style="background:#f97316"></span>חץ כיוון הסיבוב של כל סליל</span>
+        <span><span class="dot" style="background:#34d399"></span>מסגרת סריג גבישי</span>
+      </div>
+    </div>
+
+    <!-- Panel 3: X-Ray Detector -->
+    <div class="card">
+      <div class="card-header">
+        <h2>תבנית העקיפה על גלאי קרני ה-X</h2>
+        <p>מה שהחוקרים רואים בפועל על המסך</p>
+      </div>
+      <div class="canvas-box">
+        <canvas id="detCanvas"></canvas>
+      </div>
+      <div class="legend">
+        <span><span class="dot" style="background:#f8fafc"></span>אות התאבכות בונה</span>
+        <span><span class="dot" style="background:#fb7185"></span>פס n=4 שנעלם (התאבכות הורסת)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Explanation Card -->
+  <div class="explanation-card" id="explanationCard"></div>
+</div>
+
+<script>
+  const LOGICAL = 380;
+
+  const sideCanvas = document.getElementById('sideCanvas');
+  const sCtx = sideCanvas.getContext('2d');
+
+  const topCanvas = document.getElementById('topCanvas');
+  const tCtx = topCanvas.getContext('2d');
+
+  const detCanvas = document.getElementById('detCanvas');
+  const dCtx = detCanvas.getContext('2d');
+
+  // Predefined deterministic random values for 9 helices so visuals are consistent and clear
+  const helicesData = [
+    { randomAngle: 0.4,  tilt: -0.55, curve:  14, randX: -115, randY: -95  },
+    { randomAngle: 2.1,  tilt:  0.42, curve: -12, randX:  -10, randY: -110 },
+    { randomAngle: 4.5,  tilt: -0.35, curve:  16, randX:  110, randY: -85  },
+    { randomAngle: 1.2,  tilt:  0.65, curve: -15, randX: -120, randY:   10 },
+    { randomAngle: 5.3,  tilt: -0.22, curve:  10, randX:    5, randY:   -5 },
+    { randomAngle: 3.1,  tilt:  0.50, curve: -14, randX:  118, randY:   15 },
+    { randomAngle: 0.9,  tilt: -0.60, curve:  12, randX: -105, randY:  105 },
+    { randomAngle: 4.0,  tilt:  0.30, curve: -16, randX:    0, randY:  115 },
+    { randomAngle: 2.7,  tilt: -0.45, curve:  11, randX:  108, randY:  100 }
+  ];
+
+  const state = {
+    mode: 'fiber',      // 'solution' | 'fiber' | 'crystal'
+    rotationDeg: 0,
+    autoRotate: true,
+    pullPercent: 100
+  };
+
+  function resizeCanvases() {
+    const dpr = window.devicePixelRatio || 1;
+    [sideCanvas, topCanvas, detCanvas].forEach(c => {
+      const rect = c.parentElement.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        c.width = rect.width * dpr;
+        c.height = rect.height * dpr;
+        const ctx = c.getContext('2d');
+        ctx.setTransform(
+          (rect.width * dpr) / LOGICAL,
+          0,
+          0,
+          (rect.height * dpr) / LOGICAL,
+          0,
+          0
+        );
+      }
+    });
+  }
+
+  window.addEventListener('resize', () => {
+    resizeCanvases();
+    renderAll();
+  });
+
+  function setMode(newMode) {
+    state.mode = newMode;
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(`tab-${newMode}`).classList.add('active');
+
+    const pullControl = document.getElementById('pullControl');
+    if (newMode === 'fiber') {
+      pullControl.style.display = 'flex';
+      state.pullPercent = 100;
+      document.getElementById('pullSlider').value = 100;
+      document.getElementById('pullVal').textContent = '100%';
+    } else {
+      pullControl.style.display = 'none';
+    }
+
+    updateExplanation();
+    renderAll();
+  }
+
+  function onManualRotate() {
+    state.rotationDeg = parseInt(document.getElementById('rotSlider').value, 10);
+    document.getElementById('rotVal').textContent = `${state.rotationDeg}°`;
+    if (state.autoRotate) {
+      state.autoRotate = false;
+      const btn = document.getElementById('autoRotBtn');
+      btn.textContent = 'הפעל סיבוב';
+      btn.classList.add('paused');
+    }
+    renderAll();
+  }
+
+  function toggleAutoRotate() {
+    state.autoRotate = !state.autoRotate;
+    const btn = document.getElementById('autoRotBtn');
+    if (state.autoRotate) {
+      btn.textContent = 'השהה סיבוב';
+      btn.classList.remove('paused');
+    } else {
+      btn.textContent = 'הפעל סיבוב';
+      btn.classList.add('paused');
+    }
+  }
+
+  function onPullChange() {
+    state.pullPercent = parseInt(document.getElementById('pullSlider').value, 10);
+    document.getElementById('pullVal').textContent = `${state.pullPercent}%`;
+    updateExplanation();
+    renderAll();
+  }
+
+  function getOrderFactor() {
+    if (state.mode === 'solution') return 0;
+    if (state.mode === 'crystal') return 1;
+    return state.pullPercent / 100;
+  }
+
+  function updateExplanation() {
+    const card = document.getElementById('explanationCard');
+    const order = getOrderFactor();
+
+    if (state.mode === 'solution' || (state.mode === 'fiber' && order < 0.25)) {
+      card.style.borderRightColor = '#fb7185';
+      card.innerHTML = `
+        <h3 style="color:#fb7185">1. תמיסה / ג'ל אקראי ("ספגטי מבושל")</h3>
+        <p>
+          <strong>מבט מהצד ומלמעלה:</strong> מולקולות ה-DNA הארוכות שוכבות בזוויות אקראיות לכל הכיוונים — חלקן שוכבות, חלקן אלכסוניות וכל אחת מסובבת לזווית אחרת.
+          <br><strong>מה קורה בגלאי:</strong> מכיוון שאין שום כיוון משותף, קרני ה-X מתפזרות באופן אחיד לכל עבר ויוצרות <strong>הילה מטושטשת חסרת צורה</strong>. אי אפשר לחלץ מכאן את מבנה הסליל.
+        </p>
+      `;
+    } else if (state.mode === 'fiber') {
+      card.style.borderRightColor = '#fbbf24';
+      card.innerHTML = `
+        <h3 style="color:#fbbf24">2. סיב DNA מתוח — אנלוגיית "צרור הברגים" (תצלום 51)</h3>
+        <p>
+          <strong>מבט מהצד:</strong> מתיחת הסיב יישרה את כל הסלילים כך שיעמדו <strong>במקביל זה לזה</strong> (מלמעלה למטה), ולכן המרווחים האנכיים ($34\\ \\text{\\AA}$ לסיבוב ו-$3.4\\ \\text{\\AA}$ בין בסיסים) מסונכרנים!
+          <br><strong>מבט מלמעלה (הסוד הגדול):</strong> שים לב לחצים הכתומים — למרות שהגלילים מקבילים, <strong>כל סליל מסובב לזווית אקראית משלו</strong>. לכן, גם כשמסובבים את הסיב כולו, הממוצע נשאר זהה לחלוטין ו<strong>תבנית ה-X על הגלאי נשארת קפואה וקבועה</strong>!
+        </p>
+      `;
+    } else {
+      card.style.borderRightColor = '#34d399';
+      card.innerHTML = `
+        <h3 style="color:#34d399">3. גביש תלת-ממדי אמיתי (3D Crystal) — "סדר מוחלט"</h3>
+        <p>
+          <strong>מבט מהצד ומלמעלה:</strong> כאן השתמשו במקטעי DNA קצרים וקשיחים בתוספת יוני מגנזיום. המולקולות מסודרות בסריג גבישי מדויק (כמו אריחים), ו<strong>כל החצים הכתומים פונים לאותו כיוון בדיוק!</strong>
+          <br><strong>מה קורה בגלאי:</strong> במקום תבנית X רציפה, מקבלים <strong>רשת של נקודות חדות</strong>. כשמסובבים את הגביש, מישורי אטומים שונים נכנסים ויוצאים מזווית הפגיעה המתאימה (חוק בראג), ולכן <strong>רואים את הנקודות מהבהבות ומתחלפות על הגלאי</strong>.
+        </p>
+      `;
+    }
+  }
+
+  // Helper to draw clean centered badge on canvas
+  function drawBadge(ctx, text, x, y, color, bg = 'rgba(15, 23, 42, 0.88)') {
+    ctx.save();
+    ctx.font = '600 11.5px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const w = ctx.measureText(text).width + 18;
+    const h = 22;
+    ctx.fillStyle = bg;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.roundRect(x - w / 2, y - h / 2, w, h, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.fillText(text, x, y + 0.5);
+    ctx.restore();
+  }
+
+  // ===========================================================================
+  // PANEL 1: SIDE VIEW (7 Helices Side-by-Side)
+  // ===========================================================================
+  function drawSideView() {
+    const w = LOGICAL;
+    const h = LOGICAL;
+    sCtx.clearRect(0, 0, w, h);
+
+    const globalRot = (state.rotationDeg * Math.PI) / 180;
+    const order = getOrderFactor();
+    const isCrystal = state.mode === 'crystal';
+
+    // Draw crystal unit cell boxes if in crystal mode
+    if (isCrystal) {
+      sCtx.save();
+      sCtx.strokeStyle = 'rgba(52, 211, 153, 0.25)';
+      sCtx.setLineDash([4, 4]);
+      sCtx.lineWidth = 1.2;
+      const cols = 5;
+      const rows = 2;
+      const cellW = 62;
+      const cellH = 128;
+      const startX = (w - cols * cellW) / 2;
+      const startY = 58;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          sCtx.strokeRect(startX + c * cellW, startY + r * cellH, cellW, cellH);
+        }
+      }
+      sCtx.restore();
+    }
+
+    if (!isCrystal) {
+      // Draw 7 continuous helices (either tangled spaghetti or aligned vertical fiber)
+      const count = 7;
+      const spacing = 46;
+      const startX = (w - (count - 1) * spacing) / 2;
+
+      for (let i = 0; i < count; i++) {
+        const data = helicesData[i];
+        const targetX = startX + i * spacing;
+        const baseX = targetX + (1 - order) * (data.randX * 0.25);
+        const tilt = (1 - order) * data.tilt;
+        const curveAmp = (1 - order) * data.curve;
+
+        // In fiber mode, each helix has its own random rotational phase!
+        const phase = data.randomAngle + globalRot;
+
+        drawSingleHelixSide(sCtx, baseX, h * 0.51, 240, 13, 68, phase, tilt, curveAmp, true);
+      }
+    } else {
+      // Crystal Mode: 2 rows x 5 columns of short rigid oligonucleotide helices, ALL locked to the exact same phase!
+      const cols = 5;
+      const rows = 2;
+      const cellW = 62;
+      const cellH = 128;
+      const startX = (w - cols * cellW) / 2 + cellW / 2;
+      const startY = 58 + cellH / 2;
+
+      const lockedPhase = globalRot; // All helices share identical rotational phase!
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const cx = startX + c * cellW;
+          const cy = startY + r * cellH;
+          drawSingleHelixSide(sCtx, cx, cy, 102, 13, 51, lockedPhase, 0, 0, true);
+        }
+      }
+    }
+
+    // Bottom status badge
+    if (order < 0.3) {
+      drawBadge(sCtx, 'מולקולות סבוכות ונטויות לכל הכיוונים', w / 2, h - 20, '#fb7185');
+    } else if (!isCrystal) {
+      drawBadge(sCtx, 'מקבילים אנכית, אך הנקודות הכתומות בגבהים שונים!', w / 2, h - 20, '#fbbf24');
+    } else {
+      drawBadge(sCtx, 'כל הנקודות הכתומות מיושרות באותו גובה בדיוק!', w / 2, h - 20, '#34d399');
+    }
+  }
+
+  function drawSingleHelixSide(ctx, cx, cy, height, radius, pitch, phase, tilt, curveAmp, showCrestDot) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(tilt);
+
+    const halfH = height / 2;
+    const strandOffset = 0.375 * Math.PI * 2; // 3/8 turn major/minor groove
+
+    // Draw base-pair rungs
+    for (let y = -halfH + 8; y <= halfH - 8; y += 11) {
+      const bend = Math.sin((y / halfH) * Math.PI) * curveAmp;
+      const theta1 = (y / pitch) * Math.PI * 2 + phase;
+      const theta2 = theta1 + strandOffset;
+      const x1 = bend + Math.sin(theta1) * radius;
+      const x2 = bend + Math.sin(theta2) * radius;
+
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(x1, y);
+      ctx.lineTo(x2, y);
+      ctx.stroke();
+    }
+
+    // Draw two backbones
+    [0, strandOffset].forEach((offset, sIdx) => {
+      const color = sIdx === 0 ? '#38bdf8' : '#fbbf24';
+      const step = 3;
+      for (let y = -halfH; y < halfH - step; y += step) {
+        const bendA = Math.sin((y / halfH) * Math.PI) * curveAmp;
+        const bendB = Math.sin(((y + step) / halfH) * Math.PI) * curveAmp;
+        const tA = (y / pitch) * Math.PI * 2 + phase + offset;
+        const tB = ((y + step) / pitch) * Math.PI * 2 + phase + offset;
+
+        const xA = bendA + Math.sin(tA) * radius;
+        const xB = bendB + Math.sin(tB) * radius;
+        const zAvg = (Math.cos(tA) + Math.cos(tB)) / 2;
+
+        ctx.beginPath();
+        ctx.moveTo(xA, y);
+        ctx.lineTo(xB, y + step);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = zAvg >= 0 ? 3.2 : 1.6;
+        ctx.globalAlpha = zAvg >= 0 ? 0.95 : 0.3;
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    });
+
+    // Draw bright orange marker on the front-most crest (where theta mod 2pi == 0) of Strand 1
+    if (showCrestDot) {
+      for (let y = -halfH + 6; y <= halfH - 6; y += 2) {
+        const theta = (y / pitch) * Math.PI * 2 + phase;
+        if (Math.cos(theta) > 0.97 && Math.abs(Math.sin(theta)) < 0.22) {
+          const bend = Math.sin((y / halfH) * Math.PI) * curveAmp;
+          const x = bend + Math.sin(theta) * radius;
+          ctx.fillStyle = '#f97316';
+          ctx.strokeStyle = '#fff';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.arc(x, y, 4.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          y += pitch * 0.7; // skip to next full turn
+        }
+      }
+    }
+
+    ctx.restore();
+  }
+
+  // ===========================================================================
+  // PANEL 2: TOP-DOWN CROSS-SECTION VIEW (Crucial "Aha!" View)
+  // ===========================================================================
+  function drawTopView() {
+    const w = LOGICAL;
+    const h = LOGICAL;
+    tCtx.clearRect(0, 0, w, h);
+
+    const cx = w / 2;
+    const cy = h * 0.48;
+    const globalRot = (state.rotationDeg * Math.PI) / 180;
+    const order = getOrderFactor();
+    const isCrystal = state.mode === 'crystal';
+
+    // Outer bundle ring in fiber mode
+    if (state.mode === 'fiber' && order > 0.4) {
+      tCtx.save();
+      tCtx.strokeStyle = `rgba(56, 189, 248, ${(order - 0.4) * 0.45})`;
+      tCtx.lineWidth = 2;
+      tCtx.setLineDash([6, 4]);
+      tCtx.beginPath();
+      tCtx.arc(cx, cy, 132, 0, Math.PI * 2);
+      tCtx.stroke();
+      tCtx.restore();
+    }
+
+    // Crystal lattice grid lines in crystal mode
+    if (isCrystal) {
+      tCtx.save();
+      tCtx.strokeStyle = 'rgba(52, 211, 153, 0.28)';
+      tCtx.lineWidth = 1.2;
+      const step = 88;
+      for (let i = -1; i <= 1; i++) {
+        const pos = i * step;
+        // Rotate grid visually with sample rotation
+        const cosR = Math.cos(globalRot);
+        const sinR = Math.sin(globalRot);
+
+        tCtx.beginPath();
+        tCtx.moveTo(cx + (-125 * cosR - pos * sinR), cy + (-125 * sinR + pos * cosR));
+        tCtx.lineTo(cx + ( 125 * cosR - pos * sinR), cy + ( 125 * sinR + pos * cosR));
+        tCtx.stroke();
+
+        tCtx.beginPath();
+        tCtx.moveTo(cx + (pos * cosR - -125 * sinR), cy + (pos * sinR + -125 * cosR));
+        tCtx.lineTo(cx + (pos * cosR -  125 * sinR), cy + (pos * sinR +  125 * cosR));
+        tCtx.stroke();
+      }
+      tCtx.restore();
+    }
+
+    // Draw 9 DNA cylinders from top-down cross-section
+    const gridCoords = [];
+    for (let r = -1; r <= 1; r++) {
+      for (let c = -1; c <= 1; c++) {
+        gridCoords.push({ gx: c * 88, gy: r * 88 });
+      }
+    }
+
+    for (let i = 0; i < 9; i++) {
+      const data = helicesData[i];
+      const target = gridCoords[i];
+
+      // Interpolate position between scattered and ordered grid
+      const localX = target.gx * order + data.randX * (1 - order);
+      const localY = target.gy * order + data.randY * (1 - order);
+
+      // Rotate entire bundle around center when user rotates sample
+      const rx = localX * Math.cos(globalRot) - localY * Math.sin(globalRot);
+      const ry = localX * Math.sin(globalRot) + localY * Math.cos(globalRot);
+
+      const x = cx + rx;
+      const y = cy + ry;
+
+      // Rotational angle of this specific helix around its own axis:
+      // In Crystal mode -> ALL helices locked to globalRot!
+      // In Fiber/Solution mode -> each helix has its own randomAngle + globalRot!
+      const helixSpinAngle = isCrystal ? globalRot : (data.randomAngle + globalRot);
+
+      // If tilted (in solution), circle looks like an elongated ellipse
+      const tiltScale = 1 - (1 - order) * 0.32;
+      const tiltOrient = data.tilt * (1 - order);
+
+      tCtx.save();
+      tCtx.translate(x, y);
+      tCtx.rotate(tiltOrient);
+      tCtx.scale(1, tiltScale);
+      tCtx.rotate(-tiltOrient);
+
+      // Outer phosphate-sugar ring
+      const r = 29;
+      tCtx.fillStyle = isCrystal ? 'rgba(52, 211, 153, 0.12)' : 'rgba(56, 189, 248, 0.12)';
+      tCtx.strokeStyle = isCrystal ? '#34d399' : '#38bdf8';
+      tCtx.lineWidth = 2;
+      tCtx.beginPath();
+      tCtx.arc(0, 0, r, 0, Math.PI * 2);
+      tCtx.fill();
+      tCtx.stroke();
+
+      // Rotate inner base-pair bar and orientation arrow
+      tCtx.rotate(helixSpinAngle);
+
+      // Base-pair rung inside cylinder
+      tCtx.strokeStyle = 'rgba(226, 232, 240, 0.45)';
+      tCtx.lineWidth = 3;
+      tCtx.beginPath();
+      tCtx.moveTo(-r + 6, 0);
+      tCtx.lineTo(r - 6, 0);
+      tCtx.stroke();
+
+      // Strand 1 & Strand 2 dots on rim
+      tCtx.fillStyle = '#38bdf8';
+      tCtx.beginPath();
+      tCtx.arc(r - 2, 0, 4.5, 0, Math.PI * 2);
+      tCtx.fill();
+
+      const offsetRad = 0.375 * Math.PI * 2;
+      tCtx.fillStyle = '#fbbf24';
+      tCtx.beginPath();
+      tCtx.arc(Math.cos(offsetRad) * (r - 2), Math.sin(offsetRad) * (r - 2), 4.5, 0, Math.PI * 2);
+      tCtx.fill();
+
+      // Bright Orange Orientation Arrow (shows where this helix is facing!)
+      tCtx.strokeStyle = '#f97316';
+      tCtx.fillStyle = '#f97316';
+      tCtx.lineWidth = 2.6;
+      tCtx.beginPath();
+      tCtx.moveTo(0, 0);
+      tCtx.lineTo(r - 8, 0);
+      tCtx.stroke();
+
+      // Arrowhead
+      tCtx.beginPath();
+      tCtx.moveTo(r - 4, 0);
+      tCtx.lineTo(r - 13, -5);
+      tCtx.lineTo(r - 13, 5);
+      tCtx.closePath();
+      tCtx.fill();
+
+      tCtx.restore();
+    }
+
+    // Bottom status badge
+    if (order < 0.3) {
+      drawBadge(tCtx, 'מפוזרים במיקום ובזווית הסיבוב', w / 2, h - 20, '#fb7185');
+    } else if (!isCrystal) {
+      drawBadge(tCtx, 'מקבילים, אבל כל סליל מסובב לזווית אחרת!', w / 2, h - 20, '#fbbf24');
+    } else {
+      drawBadge(tCtx, 'נעולים גם במיקום וגם בזווית הסיבוב!', w / 2, h - 20, '#34d399');
+    }
+  }
+
+  // ===========================================================================
+  // PANEL 3: X-RAY DIFFRACTION DETECTOR
+  // ===========================================================================
+  function drawDetectorView() {
+    const w = LOGICAL;
+    const h = LOGICAL;
+    const cx = w / 2;
+    const cy = h * 0.48;
+    const globalRot = (state.rotationDeg * Math.PI) / 180;
+    const order = getOrderFactor();
+    const isCrystal = state.mode === 'crystal';
+
+    // Detector radial dark background
+    const bgGrad = dCtx.createRadialGradient(cx, cy, 8, cx, cy, 200);
+    bgGrad.addColorStop(0, '#162033');
+    bgGrad.addColorStop(1, '#050811');
+    dCtx.fillStyle = bgGrad;
+    dCtx.fillRect(0, 0, w, h);
+
+    if (!isCrystal) {
+      // Blend between diffuse blurry ring (order = 0) and sharp Photo 51 X-pattern (order = 1)
+      const blurAlpha = 1 - order;
+      if (blurAlpha > 0.02) {
+        // Diffuse amorphous halo (Solution)
+        const halo = dCtx.createRadialGradient(cx, cy, 25, cx, cy, 150);
+        halo.addColorStop(0, `rgba(148, 163, 184, ${0.45 * blurAlpha})`);
+        halo.addColorStop(0.45, `rgba(56, 189, 248, ${0.32 * blurAlpha})`);
+        halo.addColorStop(0.75, `rgba(148, 163, 184, ${0.18 * blurAlpha})`);
+        halo.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        dCtx.fillStyle = halo;
+        dCtx.beginPath();
+        dCtx.arc(cx, cy, 155, 0, Math.PI * 2);
+        dCtx.fill();
+      }
+
+      if (order > 0.05) {
+        // Sharp Photo 51 X-Pattern (NOTE: Completely independent of globalRot!)
+        const layerSpacing = 14.5;
+        const tanAlpha = 0.65;
+        const smearAngle = (1 - order) * 0.55; // Arcs smear into rings if poorly aligned
+
+        for (let n = 1; n <= 9; n++) {
+          const dy = n * layerSpacing;
+          const xOffset = dy * tanAlpha;
+
+          if (n === 4 && order > 0.7) {
+            // Missing n=4 layer line marker
+            dCtx.save();
+            dCtx.strokeStyle = `rgba(251, 113, 133, ${0.65 * order})`;
+            dCtx.setLineDash([3, 3]);
+            dCtx.strokeRect(cx + xOffset - 13, cy - dy - 5, 26, 10);
+            dCtx.strokeRect(cx - xOffset - 13, cy - dy - 5, 26, 10);
+            dCtx.fillStyle = '#fb7185';
+            dCtx.font = '10.5px sans-serif';
+            dCtx.textAlign = 'left';
+            dCtx.fillText('n=4 נעלם', cx + xOffset + 17, cy - dy + 3);
+            dCtx.restore();
+            continue;
+          }
+
+          const intensity = order * Math.exp(-n * 0.08);
+          [-1, 1].forEach(dirY => {
+            [-1, 1].forEach(dirX => {
+              const sx = cx + dirX * xOffset;
+              const sy = cy + dirY * dy;
+              const r = Math.hypot(sx - cx, sy - cy);
+              const baseAng = Math.atan2(sy - cy, sx - cx);
+
+              dCtx.save();
+              dCtx.strokeStyle = `rgba(248, 250, 252, ${intensity * 0.9})`;
+              dCtx.shadowColor = '#38bdf8';
+              dCtx.shadowBlur = 8;
+              dCtx.lineWidth = 4.5;
+              dCtx.lineCap = 'round';
+              dCtx.beginPath();
+              dCtx.arc(cx, cy, r, baseAng - 0.07 - smearAngle, baseAng + 0.07 + smearAngle);
+              dCtx.stroke();
+              dCtx.restore();
+            });
+          });
+        }
+
+        // Top and bottom 3.4 Å base-stacking arcs
+        const arcR = 142;
+        [-1, 1].forEach(dirY => {
+          const baseAng = dirY === -1 ? -Math.PI / 2 : Math.PI / 2;
+          dCtx.save();
+          dCtx.strokeStyle = `rgba(255, 255, 255, ${order * 0.95})`;
+          dCtx.shadowColor = '#38bdf8';
+          dCtx.shadowBlur = 12;
+          dCtx.lineWidth = 6.5;
+          dCtx.lineCap = 'round';
+          dCtx.beginPath();
+          dCtx.arc(cx, cy, arcR, baseAng - 0.22 - smearAngle, baseAng + 0.22 + smearAngle);
+          dCtx.stroke();
+          dCtx.restore();
+        });
+      }
+    } else {
+      // TRUE 3D CRYSTAL: Sharp 2D grid of discrete Bragg diffraction spots that blink & shift with rotation!
+      const gridStep = 28;
+      for (let i = -4; i <= 4; i++) {
+        for (let j = -4; j <= 4; j++) {
+          if (i === 0 && j === 0) continue;
+          const dist = Math.hypot(i, j);
+          if (dist > 4.4) continue;
+
+          // Subtle reciprocal lattice tilt with rotation
+          const rawX = i * gridStep;
+          const rawY = j * gridStep;
+          const sx = cx + rawX * Math.cos(globalRot * 0.15) - rawY * Math.sin(globalRot * 0.15);
+          const sy = cy + rawX * Math.sin(globalRot * 0.15) + rawY * Math.cos(globalRot * 0.15);
+
+          // Bragg reflection condition: spots flash bright when crystal plane hits exact Bragg angle!
+          const braggWave = Math.sin(globalRot * 3 + i * 1.4 + j * 2.1);
+          const braggHit = Math.pow(Math.max(0, braggWave), 3); // sharp flash peak
+          const intensity = 0.08 + braggHit * 0.92 * (1 - dist / 5.2);
+          const radius = 1.6 + braggHit * 4.4;
+
+          dCtx.save();
+          if (braggHit > 0.45) {
+            dCtx.shadowColor = '#34d399';
+            dCtx.shadowBlur = 12;
+          }
+          dCtx.fillStyle = braggHit > 0.5
+            ? `rgba(248, 250, 252, ${intensity})`
+            : `rgba(56, 189, 248, ${intensity})`;
+          dCtx.beginPath();
+          dCtx.arc(sx, sy, radius, 0, Math.PI * 2);
+          dCtx.fill();
+          dCtx.restore();
+        }
+      }
+    }
+
+    // Central beamstop
+    dCtx.fillStyle = '#020617';
+    dCtx.strokeStyle = '#334155';
+    dCtx.lineWidth = 1.5;
+    dCtx.beginPath();
+    dCtx.arc(cx, cy, 11, 0, Math.PI * 2);
+    dCtx.fill();
+    dCtx.stroke();
+
+    // Bottom status badge
+    if (order < 0.3) {
+      drawBadge(dCtx, 'ערפל מטושטש — אין כיוון מועדף', w / 2, h - 20, '#fb7185');
+    } else if (!isCrystal) {
+      drawBadge(dCtx, 'התמונה בגלאי קפואה למרות הסיבוב!', w / 2, h - 20, '#fbbf24');
+    } else {
+      drawBadge(dCtx, 'הנקודות מהבהבות ומשתנות בסיבוב הגביש!', w / 2, h - 20, '#34d399');
+    }
+  }
+
+  function renderAll() {
+    drawSideView();
+    drawTopView();
+    drawDetectorView();
+  }
+
+  function animate() {
+    if (state.autoRotate) {
+      state.rotationDeg = (state.rotationDeg + 0.6) % 360;
+      const disp = Math.round(state.rotationDeg);
+      document.getElementById('rotSlider').value = disp;
+      document.getElementById('rotVal').textContent = `${disp}°`;
+      renderAll();
+    }
+    requestAnimationFrame(animate);
+  }
+
+  window.onload = function () {
+    resizeCanvases();
+    updateExplanation();
+    renderAll();
+    animate();
+  };
+</script>
+</body>
+</html>
