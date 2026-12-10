@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>מבנה עמוד השדרה וחוט השדרה (מדב"ר תשפ"ז)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Heebo (Hebrew) & Inter (English/Scientific) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Heebo', 'Inter', 'sans-serif'],
+            en: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            bio: {
+              bg: '#0b1120',
+              card: '#111827',
+              panel: '#1e293b',
+              border: '#334155',
+              accent: '#38bdf8',
+              teal: '#2dd4bf',
+              amber: '#fbbf24',
+              rose: '#fb7185',
+              violet: '#a78bfa'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Heebo', 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+    .ltr-term {
+      direction: ltr;
+      display: inline-block;
+      font-family: 'Inter', sans-serif;
+      white-space: nowrap;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.2);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.45);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(56, 189, 248, 0.7);
+    }
+    .svg-interactive {
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .svg-interactive:hover {
+      filter: brightness(1.18) drop-shadow(0 0 8px rgba(56, 189, 248, 0.45));
+    }
+    .svg-selected {
+      filter: brightness(1.24) drop-shadow(0 0 11px rgba(56, 189, 248, 0.85));
+    }
+    .svg-selected rect,
+    .svg-selected ellipse,
+    .svg-selected polygon,
+    .svg-selected circle {
+      stroke: #ffffff !important;
+      stroke-width: 2.5px !important;
+    }
+    .root-dimmed {
+      opacity: 0.22;
+      transition: opacity 0.25s ease;
+    }
+    .root-active {
+      opacity: 1;
+      filter: drop-shadow(0 0 7px rgba(56, 189, 248, 0.55));
+      transition: all 0.25s ease;
+    }
+    .soma-focus .soma-node {
+      filter: drop-shadow(0 0 6px #ffffff);
+      transform-box: fill-box;
+      transform-origin: center;
+      transform: scale(1.25);
+      transition: all 0.25s ease;
+    }
+    .soma-node {
+      transition: all 0.25s ease;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-bio-bg dark:text-slate-100 transition-colors duration-300 min-h-screen flex flex-col">
+
+  <!-- כותרת עליונה (Header) -->
+  <header class="sticky top-0 z-40 backdrop-blur-md bg-white/90 dark:bg-bio-bg/90 border-b border-slate-200 dark:border-slate-800 shadow-sm">
+    <div class="w-full max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center text-white shadow-lg shadow-sky-500/20 shrink-0">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v20M8 5h8M7 9h10M8 13h8M9 17h6" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+              מבנה עמוד השדרה וחוט השדרה
+            </h1>
+            <span class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-600 dark:text-sky-300 border border-sky-500/30">
+              מדב"ר תשפ"ז
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            עמוד השדרה מול חוט השדרה, שורשים ומיקום גופי התאים, וחלוקה ל-31 זוגות עצבים • <span class="ltr-term">Spinal Column &amp; Spinal Cord Anatomy</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span class="hidden md:inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          חוט השדרה מסתיים בגובה <span class="ltr-term font-semibold">T12 / L1</span> &rarr; <span class="ltr-term">Cauda Equina</span>
+        </span>
+        <button id="themeToggle" type="button" aria-label="החלף ערכת נושא"
+          class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">
+          <svg id="sunIcon" class="w-5 h-5 hidden dark:block text-amber-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          <svg id="moonIcon" class="w-5 h-5 block dark:hidden text-slate-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- תוכן ראשי -->
+  <main class="flex-1 w-full max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-8 py-5 lg:py-7 space-y-6 lg:space-y-8">
+
+    <!-- חלק עליון: עמוד השדרה לעומת חוט השדרה + המושג "זוגות עצבים", חלוקת השורשים ומיקום גופי התאים -->
+    <section class="grid grid-cols-1 xl:grid-cols-12 gap-6 xl:gap-8 items-stretch">
+
+      <!-- כרטיס 1: עמוד השדרה (Spinal column) לעומת חוט השדרה (Spinal cord) -->
+      <div class="xl:col-span-6 bg-white dark:bg-bio-card rounded-2xl border border-slate-200 dark:border-slate-800 p-5 lg:p-6 shadow-sm flex flex-col justify-between">
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-600 dark:text-amber-300 border border-amber-500/30">
+              הבחנה אנטומית בסיסית
+            </span>
+            <span class="text-xs text-slate-400 ltr-term">Spinal Column vs. Spinal Cord</span>
+          </div>
+          <h2 class="text-lg xl:text-xl font-bold text-slate-900 dark:text-white mb-2">
+            עמוד השדרה (<span class="ltr-term">Spinal column</span>) לעומת חוט השדרה (<span class="ltr-term">Spinal cord</span>)
+          </h2>
+          <p class="text-xs xl:text-sm text-slate-700 dark:text-slate-300 leading-relaxed mb-4">
+            <strong>עמוד השדרה (<span class="ltr-term">Spinal column</span>)</strong> הוא המבנה הגרמי (השלדי) העשוי משרשרת של חוליות, ואילו <strong>חוט השדרה (<span class="ltr-term">Spinal cord</span>)</strong> הוא רקמת העצב הרכה (חלק ממערכת העצבים המרכזית) שעוברת בתוך התעלה שבמרכז החוליות.
+          </p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+            <div class="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30">
+              <div class="font-bold text-xs xl:text-sm text-amber-700 dark:text-amber-300 mb-1">
+                עמוד השדרה (<span class="ltr-term">Spinal Column</span>)
+              </div>
+              <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                מבנה שלדי גרמי משרשרת חוליות המגן כשריון מפגיעות, וכולל פתחים צדדיים (<span class="ltr-term font-semibold">Foramina</span>) ליציאת העצבים.
+              </p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-sky-500/10 border border-sky-500/30">
+              <div class="font-bold text-xs xl:text-sm text-sky-700 dark:text-sky-300 mb-1">
+                חוט השדרה (<span class="ltr-term">Spinal Cord</span>)
+              </div>
+              <p class="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+                רקמת עצב רכה (<span class="ltr-term font-semibold">CNS</span>) העוברת בתעלה שבמרכז החוליות. מסתיים כבר בגובה <span class="ltr-term font-semibold">T12 / L1</span>.
+              </p>
+            </div>
+          </div>
+
+          <div class="bg-slate-950/95 rounded-2xl border border-slate-800 p-3.5 mb-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2 px-1">
+              <span class="text-[11px] font-semibold text-slate-300">תרשים מבני: שריון החוליות, הפתחים הצדדיים (<span class="ltr-term">Foramina</span>) וסיום חוט השדרה</span>
+              <span class="text-[10px] text-slate-400">מבט צדי סכמטי</span>
+            </div>
+            <svg viewBox="0 0 540 165" class="w-full h-auto select-none">
+              <rect x="8" y="8" width="250" height="149" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.2" />
+              <text x="133" y="24" text-anchor="middle" fill="#cbd5e1" font-size="10" font-weight="700">הגנת החוליות ויציאת העצב דרך הפתח הצדדי</text>
+
+              <rect x="34" y="36" width="54" height="42" rx="7" fill="#475569" stroke="#94a3b8" stroke-width="1.3" />
+              <text x="61" y="60" text-anchor="middle" fill="#f8fafc" font-size="9.5" font-weight="700">גוף חוליה</text>
+
+              <rect x="38" y="81" width="46" height="10" rx="4" fill="#38bdf8" opacity="0.45" />
+
+              <rect x="34" y="94" width="54" height="42" rx="7" fill="#475569" stroke="#94a3b8" stroke-width="1.3" />
+              <text x="61" y="118" text-anchor="middle" fill="#f8fafc" font-size="9.5" font-weight="700">גוף חוליה</text>
+
+              <rect x="94" y="34" width="32" height="106" rx="6" fill="#1e293b" stroke="#64748b" stroke-width="1" />
+              <rect x="101" y="34" width="18" height="106" rx="4" fill="#fbbf24" opacity="0.9" />
+              <text x="110" y="149" text-anchor="middle" fill="#fbbf24" font-size="8.5" font-weight="700">חוט השדרה</text>
+
+              <path d="M126,38 L166,44 L166,70 L126,74 Z" fill="#475569" stroke="#94a3b8" stroke-width="1.2" />
+              <path d="M126,98 L166,102 L166,128 L126,134 Z" fill="#475569" stroke="#94a3b8" stroke-width="1.2" />
+
+              <ellipse cx="145" cy="86" rx="14" ry="11" fill="#0284c7" fill-opacity="0.35" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="2.5 2" />
+              <path d="M115,86 L192,86" stroke="#38bdf8" stroke-width="3.2" stroke-linecap="round" />
+              <polygon points="192,82 200,86 192,90" fill="#38bdf8" />
+
+              <text x="206" y="74" text-anchor="middle" fill="#7dd3fc" font-size="9" font-weight="700">פתח צדדי</text>
+              <text x="206" y="86" text-anchor="middle" style="direction: ltr;" fill="#38bdf8" font-size="9" font-weight="700">(Foramen)</text>
+              <text x="206" y="100" text-anchor="middle" fill="#cbd5e1" font-size="8">יציאת עצב השדרה</text>
+
+              <rect x="272" y="8" width="260" height="149" rx="12" fill="#0f172a" stroke="#1e293b" stroke-width="1.2" />
+              <text x="402" y="24" text-anchor="middle" fill="#cbd5e1" font-size="10" font-weight="700">הבדל באורך: חוט השדרה קצר מעמוד השדרה</text>
+
+              <rect x="385" y="34" width="34" height="114" rx="10" fill="#1e293b" stroke="#64748b" stroke-width="1.3" />
+              <text x="332" y="48" text-anchor="middle" fill="#94a3b8" font-size="8.5" font-weight="600">תחילה בגזע המוח</text>
+              <line x1="365" y1="45" x2="385" y2="45" stroke="#94a3b8" stroke-width="1" />
+
+              <path d="M393,37 L411,37 L411,83 L402,94 L393,83 Z" fill="#fbbf24" opacity="0.92" />
+              <line x1="348" y1="94" x2="458" y2="94" stroke="#fb7185" stroke-width="1.4" stroke-dasharray="3 2" />
+              <text x="316" y="92" text-anchor="middle" fill="#fda4af" font-size="8.5" font-weight="700">סיום החוט</text>
+              <text x="316" y="103" text-anchor="middle" style="direction: ltr;" fill="#fb7185" font-size="8.5" font-weight="700">T12 / L1</text>
+
+              <line x1="397" y1="90" x2="392" y2="142" stroke="#38bdf8" stroke-width="1.4" />
+              <line x1="402" y1="94" x2="402" y2="144" stroke="#7dd3fc" stroke-width="1.6" />
+              <line x1="407" y1="90" x2="412" y2="142" stroke="#38bdf8" stroke-width="1.4" />
+
+              <text x="474" y="114" text-anchor="middle" fill="#7dd3fc" font-size="9" font-weight="700">זנב הסוס</text>
+              <text x="474" y="125" text-anchor="middle" style="direction: ltr;" fill="#38bdf8" font-size="8.5" font-weight="600">(Cauda equina)</text>
+              <text x="474" y="137" text-anchor="middle" fill="#94a3b8" font-size="7.5">צרור שורשים בלבד</text>
+            </svg>
+          </div>
+        </div>
+
+        <div class="bg-slate-100 dark:bg-slate-800/80 rounded-xl p-4 border border-slate-200 dark:border-slate-700 space-y-2.5 text-xs xl:text-sm text-slate-700 dark:text-slate-200">
+          <div class="flex items-start gap-2">
+            <span class="text-amber-500 font-bold mt-0.5">&bull;</span>
+            <p class="leading-relaxed">
+              <strong>היחס הפיזי ביניהם:</strong> החוליות משמשות כשריון שמגן על חוט השדרה מפגיעות, ובין החוליות יש פתחים צדדיים (<span class="ltr-term font-semibold">Foramina</span>) שדרכם יוצאים העצבים אל הגוף.
+            </p>
+          </div>
+          <div class="flex items-start gap-2">
+            <span class="text-sky-500 font-bold mt-0.5">&bull;</span>
+            <p class="leading-relaxed">
+              <strong>הבדל באורך:</strong> חוט השדרה קצר מעמוד השדרה — הוא מתחיל בגזע המוח ומסתיים כבר באזור חוליית החזה ה-12 (<span class="ltr-term font-semibold">T12</span>) או המותנית הראשונה (<span class="ltr-term font-semibold">L1</span>). בהמשך עמוד השדרה כלפי מטה, התעלה הגרמית כבר אינה מכילה חוט שדרה אלא רק צרור של שורשי עצבים המכונה <strong>"זנב הסוס" (<span class="ltr-term">Cauda equina</span>)</strong>.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- כרטיס 2: המושג "זוגות עצבים", החלוקה בין מוטורי לסנסורי ומיקום גופי התאים -->
+      <div class="xl:col-span-6 bg-white dark:bg-bio-card rounded-2xl border border-slate-200 dark:border-slate-800 p-5 lg:p-6 shadow-sm flex flex-col justify-between space-y-4">
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-600 dark:text-rose-300 border border-rose-500/30">
+              סימטריה דו-צדדית, שורשים וגופי תאים
+            </span>
+            <span class="text-xs text-slate-400 ltr-term">Bilateral Pairs, Mixed Nerves &amp; Soma Location</span>
+          </div>
+          <h2 class="text-lg xl:text-xl font-bold text-slate-900 dark:text-white mb-2">
+            המושג "זוגות עצבים" והחלוקה בין מוטורי לסנסורי
+          </h2>
+
+          <div class="p-3.5 rounded-xl bg-indigo-500/10 border border-indigo-500/30 mb-3.5">
+            <p class="text-xs xl:text-sm font-semibold text-indigo-800 dark:text-indigo-200 leading-relaxed">
+              המושג <strong>"זוגות עצבים"</strong> אינו מתייחס לאחד מוטורי ואחד סנסורי, אלא ל<strong>סימטריה דו-צדדית</strong> — עצב אחד לצד ימין של הגוף ועצב אחד לצד שמאל.
+            </p>
+          </div>
+
+          <p class="text-xs xl:text-sm text-slate-700 dark:text-slate-300 leading-relaxed mb-3">
+            החלוקה בין מוטורי לסנסורי מתרחשת ברמת <strong>השורשים (<span class="ltr-term">Roots</span>)</strong> עוד לפני שנוצר עצב השדרה עצמו, והיא מתקיימת בכל צד בנפרד:
+          </p>
+
+          <div class="flex flex-wrap items-center gap-1.5 mb-2.5">
+            <button type="button" onclick="setRootFocus('all')" id="root-btn-all"
+              class="root-filter-btn text-[11px] font-bold px-2.5 py-1 rounded-lg bg-sky-500 text-white transition">
+              תצוגה מלאה
+            </button>
+            <button type="button" onclick="setRootFocus('dorsal')" id="root-btn-dorsal"
+              class="root-filter-btn text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-teal-600 dark:text-teal-300 border border-slate-200 dark:border-slate-700 hover:border-teal-400 transition">
+              שורש גבי (<span class="ltr-term">Dorsal</span> — סנסורי)
+            </button>
+            <button type="button" onclick="setRootFocus('ventral')" id="root-btn-ventral"
+              class="root-filter-btn text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-rose-600 dark:text-rose-300 border border-slate-200 dark:border-slate-700 hover:border-rose-400 transition">
+              שורש גחוני (<span class="ltr-term">Ventral</span> — מוטורי)
+            </button>
+            <button type="button" onclick="setRootFocus('soma')" id="root-btn-soma"
+              class="root-filter-btn text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-violet-600 dark:text-violet-300 border border-slate-200 dark:border-slate-700 hover:border-violet-400 transition">
+              מיקום גופי התאים (<span class="ltr-term">Soma</span>)
+            </button>
+            <button type="button" onclick="setRootFocus('mixed')" id="root-btn-mixed"
+              class="root-filter-btn text-[11px] font-semibold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-amber-600 dark:text-amber-300 border border-slate-200 dark:border-slate-700 hover:border-amber-400 transition">
+              עצבי השדרה המעורבים (ימין + שמאל)
+            </button>
+          </div>
+
+          <div class="bg-slate-950/95 rounded-2xl border border-slate-800 p-3">
+            <svg id="roots-cross-svg" viewBox="0 0 560 190" class="w-full h-auto select-none">
+              <text x="280" y="15" text-anchor="middle" fill="#94a3b8" font-size="9" font-weight="700">צד גבי (אחורי) • Dorsal</text>
+              <text x="280" y="182" text-anchor="middle" fill="#94a3b8" font-size="9" font-weight="700">צד גחוני (קדמי) • Ventral</text>
+              <text x="498" y="24" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="800">צד ימין</text>
+              <text x="62" y="24" text-anchor="middle" fill="#38bdf8" font-size="10.5" font-weight="800">צד שמאל</text>
+
+              <!-- חתך רוחב חוט השדרה -->
+              <ellipse cx="280" cy="96" rx="58" ry="44" fill="#1e293b" stroke="#64748b" stroke-width="1.6" />
+              <path d="M254,68 C262,68 268,82 280,82 C292,82 298,68 306,68 C312,68 310,86 303,95 C311,105 314,124 305,124 C296,124 292,109 280,109 C268,109 264,124 255,124 C246,124 249,105 257,95 C250,86 248,68 254,68 Z"
+                    fill="#64748b" stroke="#cbd5e1" stroke-width="1" />
+              <circle cx="280" cy="96" r="3" fill="#0f172a" />
+
+              <!-- קבוצת שורש גבי (סנסורי) + גופי תאים ב-DRG -->
+              <g id="svg-group-dorsal" class="root-active">
+                <!-- ימין -->
+                <path d="M304,72 Q355,54 414,88" fill="none" stroke="#2dd4bf" stroke-width="3.5" stroke-linecap="round" />
+                <ellipse cx="364" cy="65" rx="12" ry="7" transform="rotate(14 364 65)" fill="#0f766e" stroke="#2dd4bf" stroke-width="1.5" />
+                <circle class="soma-node" cx="361" cy="64" r="2.5" fill="#5eead4" stroke="#ffffff" stroke-width="0.7" />
+                <circle class="soma-node" cx="367" cy="66" r="2.5" fill="#5eead4" stroke="#ffffff" stroke-width="0.7" />
+                <polygon points="326,61 317,67 328,70" fill="#2dd4bf" />
+                <text x="382" y="42" text-anchor="middle" fill="#5eead4" font-size="9" font-weight="700">שורש גבי (סנסורי)</text>
+                <text x="382" y="53" text-anchor="middle" style="direction: ltr;" fill="#2dd4bf" font-size="8.5" font-weight="600">Dorsal root</text>
+                <text x="364" y="83" text-anchor="middle" style="direction: ltr;" fill="#5eead4" font-size="8" font-weight="800">DRG</text>
+
+                <!-- שמאל -->
+                <path d="M256,72 Q205,54 146,88" fill="none" stroke="#2dd4bf" stroke-width="3.5" stroke-linecap="round" />
+                <ellipse cx="196" cy="65" rx="12" ry="7" transform="rotate(-14 196 65)" fill="#0f766e" stroke="#2dd4bf" stroke-width="1.5" />
+                <circle class="soma-node" cx="193" cy="66" r="2.5" fill="#5eead4" stroke="#ffffff" stroke-width="0.7" />
+                <circle class="soma-node" cx="199" cy="64" r="2.5" fill="#5eead4" stroke="#ffffff" stroke-width="0.7" />
+                <polygon points="234,61 243,67 232,70" fill="#2dd4bf" />
+                <text x="178" y="42" text-anchor="middle" fill="#5eead4" font-size="9" font-weight="700">שורש גבי (סנסורי)</text>
+                <text x="178" y="53" text-anchor="middle" style="direction: ltr;" fill="#2dd4bf" font-size="8.5" font-weight="600">Dorsal root</text>
+                <text x="196" y="83" text-anchor="middle" style="direction: ltr;" fill="#5eead4" font-size="8" font-weight="800">DRG</text>
+              </g>
+
+              <!-- קבוצת שורש גחוני (מוטורי) + גופי תאים בקרן הגחונית -->
+              <g id="svg-group-ventral" class="root-active">
+                <!-- גופי תאים מוטוריים בקרן הגחונית (ימין ושמאל) -->
+                <circle class="soma-node" cx="301" cy="113" r="3.1" fill="#fb7185" stroke="#ffffff" stroke-width="0.8" />
+                <circle class="soma-node" cx="296" cy="117" r="2.4" fill="#fda4af" />
+                <circle class="soma-node" cx="259" cy="113" r="3.1" fill="#fb7185" stroke="#ffffff" stroke-width="0.8" />
+                <circle class="soma-node" cx="264" cy="117" r="2.4" fill="#fda4af" />
+                <line x1="262" y1="116" x2="270" y2="127" stroke="#fda4af" stroke-width="0.9" stroke-dasharray="2 1.5" />
+                <line x1="298" y1="116" x2="290" y2="127" stroke="#fda4af" stroke-width="0.9" stroke-dasharray="2 1.5" />
+                <text x="280" y="136" text-anchor="middle" fill="#fda4af" font-size="7.8" font-weight="700">גופי תאים בקרן הגחונית</text>
+
+                <!-- ימין -->
+                <path d="M304,115 Q355,138 414,104" fill="none" stroke="#fb7185" stroke-width="3.5" stroke-linecap="round" />
+                <polygon points="354,122 363,125 355,131" fill="#fb7185" />
+                <text x="382" y="147" text-anchor="middle" fill="#fda4af" font-size="9" font-weight="700">שורש גחוני (מוטורי)</text>
+                <text x="382" y="158" text-anchor="middle" style="direction: ltr;" fill="#fb7185" font-size="8.5" font-weight="600">Ventral root</text>
+
+                <!-- שמאל -->
+                <path d="M256,115 Q205,138 146,104" fill="none" stroke="#fb7185" stroke-width="3.5" stroke-linecap="round" />
+                <polygon points="206,122 197,125 205,131" fill="#fb7185" />
+                <text x="178" y="147" text-anchor="middle" fill="#fda4af" font-size="9" font-weight="700">שורש גחוני (מוטורי)</text>
+                <text x="178" y="158" text-anchor="middle" style="direction: ltr;" fill="#fb7185" font-size="8.5" font-weight="600">Ventral root</text>
+              </g>
+
+              <!-- קבוצת עצב השדרה המעורב (ימין + שמאל) -->
+              <g id="svg-group-mixed" class="root-active">
+                <circle cx="414" cy="96" r="5" fill="#fbbf24" />
+                <line x1="414" y1="96" x2="532" y2="96" stroke="#fbbf24" stroke-width="5.5" stroke-linecap="round" />
+                <line x1="422" y1="94.5" x2="528" y2="94.5" stroke="#2dd4bf" stroke-width="1.3" stroke-dasharray="4 3" />
+                <line x1="422" y1="97.5" x2="528" y2="97.5" stroke="#fb7185" stroke-width="1.3" stroke-dasharray="4 3" />
+                <text x="482" y="75" text-anchor="middle" fill="#fde68a" font-size="9.5" font-weight="800">עצב השדרה הימני</text>
+                <text x="482" y="86" text-anchor="middle" style="direction: ltr;" fill="#fbbf24" font-size="8.5" font-weight="700">Mixed nerve (מעורב)</text>
+
+                <circle cx="146" cy="96" r="5" fill="#fbbf24" />
+                <line x1="146" y1="96" x2="28" y2="96" stroke="#fbbf24" stroke-width="5.5" stroke-linecap="round" />
+                <line x1="138" y1="94.5" x2="32" y2="94.5" stroke="#2dd4bf" stroke-width="1.3" stroke-dasharray="4 3" />
+                <line x1="138" y1="97.5" x2="32" y2="97.5" stroke="#fb7185" stroke-width="1.3" stroke-dasharray="4 3" />
+                <text x="78" y="75" text-anchor="middle" fill="#fde68a" font-size="9.5" font-weight="800">עצב השדרה השמאלי</text>
+                <text x="78" y="86" text-anchor="middle" style="direction: ltr;" fill="#fbbf24" font-size="8.5" font-weight="700">Mixed nerve (מעורב)</text>
+              </g>
+            </svg>
+          </div>
+        </div>
+
+        <!-- הסבר השורשים + הסבר מיקום גופי התאים -->
+        <div class="space-y-3">
+          <div class="bg-slate-100 dark:bg-slate-800/80 rounded-xl p-4 border border-slate-200 dark:border-slate-700 space-y-2 text-xs xl:text-sm text-slate-700 dark:text-slate-200">
+            <div class="flex items-start gap-2">
+              <span class="text-sky-500 font-bold mt-0.5">&bull;</span>
+              <p class="leading-relaxed">
+                <strong>בצד ימין:</strong> יוצא מחוט השדרה <strong>שורש גחוני (<span class="ltr-term">Ventral root</span>)</strong> שמכיל אקסונים מוטוריים, ונכנס אליו <strong>שורש גבי (<span class="ltr-term">Dorsal root</span>)</strong> שמכיל אקסונים סנסוריים. ביציאה מעמוד השדרה, שני השורשים מתאחדים יחד — וזהו <strong>עצב השדרה הימני</strong>.
+              </p>
+            </div>
+            <div class="flex items-start gap-2">
+              <span class="text-sky-500 font-bold mt-0.5">&bull;</span>
+              <p class="leading-relaxed">
+                <strong>בצד שמאל:</strong> מתרחש בדיוק אותו תהליך — שורש גחוני (מוטורי) ושורש גבי (סנסורי) מתאחדים ויוצרים את <strong>עצב השדרה השמאלי</strong>.
+              </p>
+            </div>
+            <div class="pt-2 border-t border-slate-200 dark:border-slate-700">
+              <p class="leading-relaxed font-medium text-slate-900 dark:text-white">
+                כלומר, בכל גובה לאורך עמוד השדרה יש <strong>זוג</strong> עצבי שדרה (ימני ושמאלי), <strong>וכל אחד מהם בנפרד הוא עצב מעורב (<span class="ltr-term">Mixed nerve</span>)</strong> שמכיל בתוכו גם סיבים סנסוריים וגם סיבים מוטוריים.
+              </p>
+            </div>
+          </div>
+
+          <!-- בלוק ייעודי: איפה נמצאים גופי התאים? -->
+          <div class="bg-violet-500/10 dark:bg-violet-950/35 rounded-xl p-4 border border-violet-500/30 space-y-2.5 text-xs xl:text-sm text-slate-700 dark:text-slate-200">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-violet-400 shrink-0"></span>
+              <p class="font-bold text-slate-900 dark:text-white leading-relaxed">
+                איפה נמצאים גופי התאים? <span class="font-normal text-slate-700 dark:text-slate-300">גופי התאים של הנוירונים אינם יושבים בתוך העצב עצמו, אלא מרוכזים באזורים ייעודיים:</span>
+              </p>
+            </div>
+            <div class="space-y-2 pr-4">
+              <div class="flex items-start gap-2">
+                <span class="text-rose-500 font-bold mt-0.5">&bull;</span>
+                <p class="leading-relaxed">
+                  עבור האקסונים <strong>המוטוריים</strong> שבעצב — גופי התאים נמצאים בתוך מערכת העצבים המרכזית, <strong>בקרן הגחונית (או הצידית) של חוט השדרה</strong>.
+                </p>
+              </div>
+              <div class="flex items-start gap-2">
+                <span class="text-teal-500 font-bold mt-0.5">&bull;</span>
+                <p class="leading-relaxed">
+                  עבור האקסונים <strong>הסנסוריים</strong> שבעצב — גופי התאים נמצאים בצבר מחוץ לחוט השדרה, <strong>בתוך גנגליון השורש הגבי (<span class="ltr-term font-semibold">DRG</span>)</strong>.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- חלק תחתון: החלוקה הסגמנטלית האינטראקטיבית של 31 זוגות העצבים -->
+    <section class="grid grid-cols-1 xl:grid-cols-12 gap-6 xl:gap-8 items-stretch">
+
+      <!-- חלק 1 (צד ימין): תרשים אינטראקטיבי של חוט השדרה ועמוד השדרה (31 זוגות עצבים) -->
+      <div class="xl:col-span-6 bg-white dark:bg-bio-card rounded-2xl border border-slate-200 dark:border-slate-800 p-5 lg:p-6 shadow-sm flex flex-col justify-between">
+        <div>
+          <h2 class="text-lg xl:text-xl font-bold text-slate-900 dark:text-white mb-1">
+            החלוקה הסגמנטלית של חוט השדרה (31 זוגות עצבים)
+          </h2>
+          <p class="text-xs xl:text-sm text-slate-500 dark:text-slate-400 mb-4 leading-relaxed">
+            חוט השדרה מסתיים סביב חוליה <strong>T12/L1</strong> (<span class="ltr-term">Conus Medullaris</span>) ואינו ממלא את כל תעלת השדרה; מתחתיו נמשכים שורשי העצבים כ<strong>זנב הסוס (<span class="ltr-term">Cauda Equina</span>)</strong>. לחצו על כל מקטע לחקירה:
+          </p>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center gap-4 lg:gap-5 my-auto">
+          <div class="bg-slate-950/95 rounded-2xl border border-slate-800 p-3 shrink-0">
+            <svg viewBox="0 0 175 400" class="w-44 sm:w-48 h-auto select-none">
+              <rect x="60" y="16" width="54" height="368" rx="16" fill="#1e293b" stroke="#475569" stroke-width="1.5" />
+              <text x="87" y="11" text-anchor="middle" fill="#94a3b8" font-size="8.5" font-weight="600">תעלת עמוד השדרה</text>
+
+              <g id="spine-svg-cervical" onclick="selectSpineRegion('cervical')" class="svg-interactive svg-selected">
+                <rect x="65" y="24" width="44" height="70" rx="10" fill="#eab308" opacity="0.92" />
+                <text x="87" y="56" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="800">C1–C8</text>
+                <text x="87" y="69" text-anchor="middle" fill="#1e293b" font-size="8" font-weight="700">(8 זוגות)</text>
+              </g>
+
+              <g id="spine-svg-thoracic" onclick="selectSpineRegion('thoracic')" class="svg-interactive">
+                <rect x="71" y="97" width="32" height="116" rx="6" fill="#8b5cf6" opacity="0.92" />
+                <text x="87" y="153" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="800">T1–T12</text>
+                <text x="87" y="166" text-anchor="middle" fill="#ede9fe" font-size="8" font-weight="600">(12 זוגות)</text>
+              </g>
+
+              <g id="spine-svg-lumbar" onclick="selectSpineRegion('lumbar')" class="svg-interactive">
+                <rect x="65" y="216" width="44" height="46" rx="10" fill="#10b981" opacity="0.92" />
+                <text x="87" y="238" text-anchor="middle" fill="#0f172a" font-size="11" font-weight="800">L1–L5</text>
+                <text x="87" y="250" text-anchor="middle" fill="#064e3b" font-size="8" font-weight="700">(5 זוגות)</text>
+              </g>
+
+              <g id="spine-svg-sacral" onclick="selectSpineRegion('sacral')" class="svg-interactive">
+                <polygon points="70,265 104,265 87,292" fill="#3b82f6" />
+                <text x="87" y="276" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="800">S / Coc</text>
+              </g>
+
+              <line x1="10" y1="292" x2="165" y2="292" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="3 2" />
+              <text x="33" y="287" text-anchor="middle" style="direction: ltr;" fill="#fbbf24" font-size="9" font-weight="700">T12 / L1</text>
+              <text x="141" y="287" text-anchor="middle" fill="#fbbf24" font-size="8.5" font-weight="700">סיום החוט</text>
+
+              <g id="spine-svg-cauda" onclick="selectSpineRegion('cauda')" class="svg-interactive">
+                <line x1="79" y1="288" x2="69" y2="372" stroke="#94a3b8" stroke-width="1.6" />
+                <line x1="83" y1="290" x2="78" y2="376" stroke="#94a3b8" stroke-width="1.6" />
+                <line x1="87" y1="292" x2="87" y2="378" stroke="#38bdf8" stroke-width="2.2" />
+                <line x1="91" y1="290" x2="96" y2="376" stroke="#94a3b8" stroke-width="1.6" />
+                <line x1="95" y1="288" x2="105" y2="372" stroke="#94a3b8" stroke-width="1.6" />
+                <rect x="49" y="320" width="76" height="24" rx="6" fill="#0284c7" stroke="#7dd3fc" stroke-width="1" />
+                <text x="87" y="335" text-anchor="middle" fill="#ffffff" font-size="9.5" font-weight="700">זנב הסוס</text>
+              </g>
+            </svg>
+          </div>
+
+          <div class="flex-1 w-full space-y-2.5">
+            <button id="spine-btn-cervical" onclick="selectSpineRegion('cervical')" class="spine-seg-btn w-full text-right p-3 rounded-xl bg-yellow-500/15 border border-yellow-500/30 ring-2 ring-sky-400 hover:bg-yellow-500/25 transition">
+              <div class="font-bold text-xs xl:text-sm text-yellow-600 dark:text-yellow-300">צווארי — <span class="ltr-term">Cervical</span> (8 זוגות: C1–C8)</div>
+              <div class="text-[11px] xl:text-xs text-slate-600 dark:text-slate-300 mt-0.5">התעבות צווארית (<span class="ltr-term">Cervical enlargement</span>) לעצבוב הגפיים העליונות.</div>
+            </button>
+
+            <button id="spine-btn-thoracic" onclick="selectSpineRegion('thoracic')" class="spine-seg-btn w-full text-right p-3 rounded-xl bg-purple-500/15 border border-purple-500/30 hover:bg-purple-500/25 transition">
+              <div class="font-bold text-xs xl:text-sm text-purple-600 dark:text-purple-300">חזי — <span class="ltr-term">Thoracic</span> (12 זוגות: T1–T12)</div>
+              <div class="text-[11px] xl:text-xs text-slate-600 dark:text-slate-300 mt-0.5">קוטר צר; מכיל <strong>קרן צידית (<span class="ltr-term">Lateral horn</span>)</strong> של המערכת הסימפתטית.</div>
+            </button>
+
+            <button id="spine-btn-lumbar" onclick="selectSpineRegion('lumbar')" class="spine-seg-btn w-full text-right p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/30 hover:bg-emerald-500/25 transition">
+              <div class="font-bold text-xs xl:text-sm text-emerald-600 dark:text-emerald-300">מותני — <span class="ltr-term">Lumbar</span> (5 זוגות: L1–L5)</div>
+              <div class="text-[11px] xl:text-xs text-slate-600 dark:text-slate-300 mt-0.5">התעבות מותנית-עצית (<span class="ltr-term">Lumbosacral enlargement</span>) לעצבוב הגפיים התחתונות.</div>
+            </button>
+
+            <button id="spine-btn-sacral" onclick="selectSpineRegion('sacral')" class="spine-seg-btn w-full text-right p-3 rounded-xl bg-blue-500/15 border border-blue-500/30 hover:bg-blue-500/25 transition">
+              <div class="font-bold text-xs xl:text-sm text-blue-600 dark:text-blue-300">עצה (5: S1–S5) ועצם הזנב (1: Coc1)</div>
+              <div class="text-[11px] xl:text-xs text-slate-600 dark:text-slate-300 mt-0.5">קצה חוט השדרה (<span class="ltr-term">Conus Medullaris</span>) וגרעינים פאראסימפתטיים (S2–S4).</div>
+            </button>
+
+            <button id="spine-btn-cauda" onclick="selectSpineRegion('cauda')" class="spine-seg-btn w-full text-right p-3 rounded-xl bg-sky-500/15 border border-sky-500/30 hover:bg-sky-500/25 transition">
+              <div class="font-bold text-xs xl:text-sm text-sky-600 dark:text-sky-300">זנב הסוס — <span class="ltr-term">Cauda Equina</span> (ניקור מותני)</div>
+              <div class="text-[11px] xl:text-xs text-slate-600 dark:text-slate-300 mt-0.5">אוסף שורשי עצבים ב-CSF מתחת ל-L1; אתר בטוח לדיקור מותני (<span class="ltr-term">Lumbar Puncture</span>).</div>
+            </button>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs xl:text-sm text-slate-500 dark:text-slate-400">
+          <span>סה"כ עצבים שדרתיים: <strong>31 זוגות</strong> (ימין + שמאל)</span>
+          <span class="ltr-term font-semibold">8C + 12T + 5L + 5S + 1Coc = 31</span>
+        </div>
+      </div>
+
+      <!-- חלק 2 (צד שמאל): כרטיס פירוט מעמיק + טבלה השוואתית של המקטעים -->
+      <div class="xl:col-span-6 flex flex-col gap-6 justify-between">
+        <div id="spineInfoCard" class="bg-white dark:bg-bio-card rounded-2xl border border-slate-200 dark:border-slate-800 p-5 lg:p-6 shadow-sm flex-1 flex flex-col justify-between">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <span id="spineInfoBadge" class="text-xs xl:text-sm font-bold px-2.5 py-1 rounded-lg bg-yellow-500/20 text-yellow-600 dark:text-yellow-300">
+                מקטע צווארי • 8 זוגות
+              </span>
+              <span id="spineInfoEn" class="text-xs xl:text-sm text-slate-400 ltr-term">
+                Cervical Region (C1–C8)
+              </span>
+            </div>
+            <h3 id="spineInfoTitle" class="font-bold text-slate-900 dark:text-white text-xl xl:text-2xl mb-3">
+              האזור הצווארי (Cervical Region: C1–C8)
+            </h3>
+            <p id="spineInfoDesc" class="text-sm xl:text-base text-slate-700 dark:text-slate-300 leading-relaxed mb-5">
+              כולל 8 זוגות עצבים צוואריים (שימו לב: יש 8 זוגות עצבים צוואריים לעומת 7 חוליות צוואריות!). מתאפיין בהתעבות צווארית (Cervical enlargement) עשירה בנוירונים המוטוריים והתחושתיים המעצבבים את הזרועות וכפות הידיים, וכן בכמות גדולה של חומר לבן.
+            </p>
+          </div>
+
+          <div class="bg-slate-100 dark:bg-slate-800/80 rounded-xl p-4 border border-slate-200 dark:border-slate-700">
+            <h4 class="text-xs xl:text-sm font-bold text-slate-500 dark:text-slate-400 mb-2">מאפיינים אנטומיים וקליניים מרכזיים:</h4>
+            <ul id="spineInfoBullets" class="space-y-2 text-xs xl:text-sm text-slate-700 dark:text-slate-200">
+              <li>• <strong>התעבות צווארית (<span class="ltr-term">Cervical Enlargement</span>):</strong> הרחבה של החומר האפור עבור עצבוב הגפיים העליונות (<span class="ltr-term">Brachial Plexus</span>).</li>
+              <li>• <strong>יחס חוליות-עצבים:</strong> עצבים C1–C7 יוצאים מעל החוליה המתאימה, ועצב C8 יוצא מתחת לחוליה C7.</li>
+              <li>• <strong>שפע חומר לבן:</strong> מכיל את כל המסילות העולות אל המוח וכל המסילות היורדות אל שאר הגוף.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="bg-white dark:bg-bio-card rounded-2xl border border-slate-200 dark:border-slate-800 p-5 lg:p-6 shadow-sm">
+          <h3 class="text-base xl:text-lg font-bold text-slate-900 dark:text-white mb-3">
+            טבלת סיכום: 31 זוגות העצבים השדרתיים ומבנים ייחודיים
+          </h3>
+          <div class="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700 text-xs xl:text-sm">
+            <table class="w-full text-right border-collapse">
+              <thead>
+                <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-b border-slate-200 dark:border-slate-700">
+                  <th class="p-2.5 font-bold">האזור</th>
+                  <th class="p-2.5 font-bold">זוגות עצבים</th>
+                  <th class="p-2.5 font-bold">מאפיין אנטומי ייחודי</th>
+                  <th class="p-2.5 font-bold">אזורי עצבוב עיקריים</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+                <tr id="spine-row-cervical" onclick="selectSpineRegion('cervical')" class="spine-table-row cursor-pointer bg-sky-500/10 hover:bg-yellow-500/15 transition">
+                  <td class="p-2.5 font-bold text-yellow-600 dark:text-yellow-300">צווארי (<span class="ltr-term">C</span>)</td>
+                  <td class="p-2.5 font-semibold">8 (<span class="ltr-term">C1–C8</span>)</td>
+                  <td class="p-2.5">התעבות צווארית + חומר לבן רב</td>
+                  <td class="p-2.5 text-slate-600 dark:text-slate-300">צוואר, סרעפת (C3–C5) וגפיים עליונות</td>
+                </tr>
+                <tr id="spine-row-thoracic" onclick="selectSpineRegion('thoracic')" class="spine-table-row cursor-pointer hover:bg-purple-500/15 transition">
+                  <td class="p-2.5 font-bold text-purple-600 dark:text-purple-300">חזי (<span class="ltr-term">T</span>)</td>
+                  <td class="p-2.5 font-semibold">12 (<span class="ltr-term">T1–T12</span>)</td>
+                  <td class="p-2.5">קרן צידית (<span class="ltr-term">Lateral Horn</span>)</td>
+                  <td class="p-2.5 text-slate-600 dark:text-slate-300">בית החזה, הגו ומערכת סימפתטית</td>
+                </tr>
+                <tr id="spine-row-lumbar" onclick="selectSpineRegion('lumbar')" class="spine-table-row cursor-pointer hover:bg-emerald-500/15 transition">
+                  <td class="p-2.5 font-bold text-emerald-600 dark:text-emerald-300">מותני (<span class="ltr-term">L</span>)</td>
+                  <td class="p-2.5 font-semibold">5 (<span class="ltr-term">L1–L5</span>)</td>
+                  <td class="p-2.5">התעבות מותנית-עצית</td>
+                  <td class="p-2.5 text-slate-600 dark:text-slate-300">בטן תחתונה וגפיים תחתונות</td>
+                </tr>
+                <tr id="spine-row-sacral" onclick="selectSpineRegion('sacral')" class="spine-table-row cursor-pointer hover:bg-blue-500/15 transition">
+                  <td class="p-2.5 font-bold text-blue-600 dark:text-blue-300">עצה וזנב (<span class="ltr-term">S/Coc</span>)</td>
+                  <td class="p-2.5 font-semibold">5 + 1 (<span class="ltr-term">S1–Coc1</span>)</td>
+                  <td class="p-2.5"><span class="ltr-term">Conus Medullaris</span> (T12/L1)</td>
+                  <td class="p-2.5 text-slate-600 dark:text-slate-300">אגן, שלפוחית שתן, מעי גס ואיברי מין</td>
+                </tr>
+                <tr id="spine-row-cauda" onclick="selectSpineRegion('cauda')" class="spine-table-row cursor-pointer hover:bg-sky-500/15 transition">
+                  <td class="p-2.5 font-bold text-sky-600 dark:text-sky-300">זנב הסוס</td>
+                  <td class="p-2.5 font-semibold">שורשי <span class="ltr-term">L2–Coc1</span></td>
+                  <td class="p-2.5">צבר שורשי עצבים בנוזל CSF</td>
+                  <td class="p-2.5 text-slate-600 dark:text-slate-300">אתר בטוח לניקור מותני (<span class="ltr-term">L3–L5</span>)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <footer class="border-t border-slate-200 dark:border-slate-800 py-4 px-6 text-center text-xs text-slate-500 dark:text-slate-400">
+    מבנה עמוד השדרה וחוט השדרה • מבוסס על מצגת מדב"ר תשפ"ז
+  </footer>
+
+  <script>
+    const themeToggle = document.getElementById('themeToggle');
+    themeToggle.addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+    });
+
+    function setRootFocus(mode) {
+      const dorsal = document.getElementById('svg-group-dorsal');
+      const ventral = document.getElementById('svg-group-ventral');
+      const mixed = document.getElementById('svg-group-mixed');
+      const svgEl = document.getElementById('roots-cross-svg');
+
+      if (svgEl) {
+        svgEl.classList.toggle('soma-focus', mode === 'soma');
+      }
+
+      const groups = { dorsal, ventral, mixed };
+      Object.entries(groups).forEach(([key, el]) => {
+        if (!el) return;
+        const active =
+          mode === 'all' ||
+          mode === key ||
+          (mode === 'soma' && (key === 'dorsal' || key === 'ventral'));
+        el.classList.toggle('root-active', active);
+        el.classList.toggle('root-dimmed', !active);
+      });
+
+      const modes = ['all', 'dorsal', 'ventral', 'soma', 'mixed'];
+      modes.forEach(m => {
+        const btn = document.getElementById(`root-btn-${m}`);
+        if (!btn) return;
+        if (m === mode) {
+          btn.classList.add('bg-sky-500', 'text-white');
+          btn.classList.remove('bg-slate-100', 'dark:bg-slate-800');
+        } else {
+          btn.classList.remove('bg-sky-500', 'text-white');
+          btn.classList.add('bg-slate-100', 'dark:bg-slate-800');
+        }
+      });
+    }
+
+    const spineRegionInfo = {
+      cervical: {
+        badge: 'מקטע צווארי • 8 זוגות',
+        badgeClass: 'bg-yellow-500/20 text-yellow-600 dark:text-yellow-300',
+        en: 'Cervical Region (C1–C8)',
+        title: 'האזור הצווארי (Cervical Region: C1–C8)',
+        desc: 'כולל 8 זוגות עצבים צוואריים (שימו לב: יש 8 זוגות עצבים צוואריים לעומת 7 חוליות צוואריות!). מתאפיין בהתעבות צווארית (Cervical enlargement) עשירה בנוירונים המוטוריים והתחושתיים המעצבבים את הזרועות וכפות הידיים, וכן בכמות גדולה של חומר לבן.',
+        bullets: [
+          '<strong>התעבות צווארית (<span class="ltr-term">Cervical Enlargement</span>):</strong> הרחבה של החומר האפור עבור עצבוב הגפיים העליונות (<span class="ltr-term">Brachial Plexus</span>).',
+          '<strong>יחס חוליות-עצבים:</strong> עצבים C1–C7 יוצאים מעל החוליה המתאימה, ועצב C8 יוצא מתחת לחוליה C7.',
+          '<strong>שפע חומר לבן:</strong> מכיל את כל המסילות העולות אל המוח וכל המסילות היורדות אל שאר הגוף.'
+        ]
+      },
+      thoracic: {
+        badge: 'מקטע חזי • 12 זוגות',
+        badgeClass: 'bg-purple-500/20 text-purple-600 dark:text-purple-300',
+        en: 'Thoracic Region (T1–T12)',
+        title: 'האזור החזי (Thoracic Region: T1–T12)',
+        desc: 'כולל 12 זוגות עצבים חזיים. קוטר החומר האפור בו קטן יחסית כי אינו מעצבב גפיים, אך הוא מכיל את הקרן הצידית (Lateral horn) שבה שוכנים גופי התאים הפרה-גנגליוניים של המערכת הסימפתטית.',
+        bullets: [
+          '<strong>קרן צידית (<span class="ltr-term">Lateral Horn</span>):</strong> מאפיינת את המקטעים T1–L2 ומהווה את מוצא המערכת הסימפתטית (<span class="ltr-term">Thoracolumbar</span>).',
+          '<strong>קוטר חומר אפור צר:</strong> בהיעדר עצבוב גפיים, הקרן הגחונית והגבית צרות יותר בהשוואה לאזור הצווארי והמותני.',
+          '<strong>אזורי עצבוב:</strong> שרירי בית החזה, שרירים בין-צלעיים, שרירי הגב והבטן העליונה.'
+        ]
+      },
+      lumbar: {
+        badge: 'מקטע מותני • 5 זוגות',
+        badgeClass: 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300',
+        en: 'Lumbar Region (L1–L5)',
+        title: 'האזור המותני (Lumbar Region: L1–L5)',
+        desc: 'כולל 5 זוגות עצבים מותניים. מתאפיין בהתעבות מותנית-עצית (Lumbosacral enlargement) עקב ריבוי הנוירונים המעצבבים את שרירי ועור הגפיים התחתונות.',
+        bullets: [
+          '<strong>התעבות מותנית-עצית (<span class="ltr-term">Lumbosacral Enlargement</span>):</strong> ריכוז גבוה של נוירונים מוטוריים ותחושתיים עבור הרגליים.',
+          '<strong>יחס חומר אפור/לבן:</strong> כמות החומר הלבן פוחתת משמעותית (כי רוב המסילות כבר הסתיימו או טרם הצטרפו), בעוד החומר האפור רחב.',
+          '<strong>מיקום אנטומי:</strong> מקטעי חוט השדרה המותניים יושבים בפועל מול חוליות בית החזה התחתונות (T10–T12).'
+        ]
+      },
+      sacral: {
+        badge: 'עצה ועצם הזנב • 6 זוגות',
+        badgeClass: 'bg-blue-500/20 text-blue-600 dark:text-blue-300',
+        en: 'Sacral (S1–S5) & Coccygeal (Coc1)',
+        title: 'אזור העצה ועצם הזנב (Sacral S1–S5 & Coccygeal Coc1)',
+        desc: 'כולל 5 זוגות עצבי עצה וזוג אחד של עצם הזנב, המסתיימים בחרוט השדרה (Conus Medullaris) בגובה חוליה T12/L1. מכיל גם נוירונים פרה-גנגליוניים של המערכת הפאראסימפתטית (S2–S4).',
+        bullets: [
+          '<strong>חרוט השדרה (<span class="ltr-term">Conus Medullaris</span>):</strong> הקצה המחודד והתחתון של רקמת חוט השדרה בגובה T12/L1.',
+          '<strong>עצבוב פאראסימפתטי אגני (S2–S4):</strong> שולט בהתרוקנות שלפוחית השתן, המעי הגס ותפקודים מיניים.',
+          '<strong>חוט הסיום (<span class="ltr-term">Filum Terminale</span>):</strong> רצועת רקמת חיבור המעגנת את קצה חוט השדרה אל עצם הזנב.'
+        ]
+      },
+      cauda: {
+        badge: 'מתחת לגובה T12/L1 • ניקור מותני',
+        badgeClass: 'bg-sky-500/20 text-sky-600 dark:text-sky-300',
+        en: 'Cauda Equina & Lumbar Puncture',
+        title: 'זנב הסוס (Cauda Equina) וניקור מותני (Lumbar Puncture)',
+        desc: 'מכיוון שחוט השדרה מסתיים סביב חוליה T12/L1 בעקבות קצב גדילה שונה של עמוד השדרה לעומת חוט השדרה בהתפתחות, שורשי העצבים המותניים והעציים יורדים בתוך תעלת השדרה כצבר סיבים המזכיר זנב סוס בתוך נוזל CSF.',
+        bullets: [
+          '<strong>משמעות קלינית — ניקור מותני (<span class="ltr-term">Lumbar Puncture</span>):</strong> מבוצע בין חוליות L3–L4 או L4–L5 (מתחת לסיום חוט השדרה ב-L1).',
+          '<strong>בטיחות מרבית:</strong> שורשי העצבים צפים בחופשיות בנוזל ה-CSF וזזים הצידה ממחט הדיקור מבלי להיפגע.',
+          '<strong>שימושים רפואיים:</strong> דגימת CSF לאבחון זיהומים/דימומים, והזרקת הרדמה ספינאלית.'
+        ]
+      }
+    };
+
+    function selectSpineRegion(key) {
+      const info = spineRegionInfo[key];
+      if (!info) return;
+
+      const keys = ['cervical', 'thoracic', 'lumbar', 'sacral', 'cauda'];
+      keys.forEach(k => {
+        const svgEl = document.getElementById(`spine-svg-${k}`);
+        const btnEl = document.getElementById(`spine-btn-${k}`);
+        const rowEl = document.getElementById(`spine-row-${k}`);
+        if (svgEl) svgEl.classList.toggle('svg-selected', k === key);
+        if (btnEl) {
+          btnEl.classList.toggle('ring-2', k === key);
+          btnEl.classList.toggle('ring-sky-400', k === key);
+        }
+        if (rowEl) {
+          rowEl.classList.toggle('bg-sky-500/10', k === key);
+        }
+      });
+
+      const badgeEl = document.getElementById('spineInfoBadge');
+      badgeEl.textContent = info.badge;
+      badgeEl.className = `text-xs xl:text-sm font-bold px-2.5 py-1 rounded-lg ${info.badgeClass}`;
+      document.getElementById('spineInfoEn').textContent = info.en;
+      document.getElementById('spineInfoTitle').textContent = info.title;
+      document.getElementById('spineInfoDesc').textContent = info.desc;
+      document.getElementById('spineInfoBullets').innerHTML = info.bullets.map(b => `<li>• ${b}</li>`).join('');
+    }
+  </script>
+</body>
+</html>
