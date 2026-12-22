@@ -1,0 +1,1719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hearing: locating a sound by loudness (LSO)</title>
+  <style>
+    :root {
+      --outer-bg: #E6F0F4;
+      --slide-bg: #F3F9FB;
+      --ink: #12232B;
+      --eyebrow: #1B7D88;
+      --teal: #0D7A85;
+      --teal-hover: #0A636C;
+      --teal-inactive: #B7D3D8;
+      --red: #C93A5B;
+      --blue: #236BB0;
+      --purple: #7E3CA3;
+      --amber: #F0A929;
+      --amber-dark: #C67E0F;
+      --card-border: #D9E8ED;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: var(--outer-bg);
+      color: var(--ink);
+      font-family: 'Heebo', 'Rubik', 'Assistant', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .app {
+      min-height: 100vh;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 14px 16px 16px;
+      gap: 12px;
+    }
+
+    /* Crisp 16:9 responsive slide stage */
+    .stage-frame {
+      width: 100%;
+      max-width: 1220px;
+      aspect-ratio: 16 / 9;
+      max-height: calc(100vh - 200px);
+      background: var(--slide-bg);
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(18, 35, 43, 0.08), 0 1px 3px rgba(18, 35, 43, 0.06);
+      border: 1px solid #D5E4EA;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    svg#stage {
+      width: 100%;
+      height: 100%;
+      display: block;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, Helvetica, Arial, sans-serif;
+    }
+
+    /* Interactive SVG affordances */
+    .step-badge {
+      cursor: pointer;
+      transition: transform 0.15s ease;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .step-badge:hover {
+      transform: scale(1.1);
+    }
+
+    .speaker-btn {
+      cursor: pointer;
+      transition: transform 0.15s ease;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .speaker-btn:hover {
+      transform: scale(1.06);
+    }
+
+    .draggable-speaker {
+      cursor: grab;
+      touch-action: none;
+    }
+    .draggable-speaker:active {
+      cursor: grabbing;
+    }
+
+    .graph-hit {
+      cursor: ew-resize;
+      touch-action: none;
+    }
+
+    .clickable-node {
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+    .clickable-node:hover {
+      opacity: 0.88;
+    }
+
+    @keyframes idleSpeakerPulse {
+      0% { transform: scale(0.92); opacity: 0.65; }
+      70% { transform: scale(1.42); opacity: 0; }
+      100% { transform: scale(1.42); opacity: 0; }
+    }
+    .speaker-idle-ring {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: idleSpeakerPulse 1.9s ease-out infinite;
+    }
+
+    /* Clean Hebrew frosted-white control panel below the slide */
+    .control-panel {
+      width: 100%;
+      max-width: 1220px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      box-shadow: 0 6px 20px rgba(18, 35, 43, 0.06);
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      direction: rtl;
+    }
+
+    .steps-row {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .step-tab {
+      appearance: none;
+      border: 1.5px solid #D9E8ED;
+      background: #F6FAFC;
+      color: #2A3E47;
+      border-radius: 11px;
+      padding: 7px 8px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.16s ease;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .step-tab:hover {
+      border-color: #9CC2CC;
+      background: #EDF6F9;
+    }
+    .step-tab.active {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #FFFFFF;
+      box-shadow: 0 3px 10px rgba(13, 122, 133, 0.22);
+    }
+    .step-tab .tab-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: #DCEBF0;
+      color: var(--teal);
+      flex: 0 0 auto;
+    }
+    .step-tab.active .tab-num {
+      background: rgba(255, 255, 255, 0.24);
+      color: #FFFFFF;
+    }
+
+    .actions-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .action-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      appearance: none;
+      border: 1px solid #D3E3E9;
+      background: #FFFFFF;
+      color: #243640;
+      border-radius: 10px;
+      padding: 7px 13px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .nav-btn:hover:not(:disabled) {
+      background: #EFF6F9;
+      border-color: #9CC2CC;
+      color: var(--teal);
+    }
+    .nav-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .primary-trigger {
+      appearance: none;
+      border: none;
+      background: var(--teal);
+      color: #FFFFFF;
+      border-radius: 10px;
+      padding: 8px 18px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: 0 3px 10px rgba(13, 122, 133, 0.22);
+      transition: background-color 0.15s ease, transform 0.1s ease;
+      min-width: 156px;
+      justify-content: center;
+    }
+    .primary-trigger:hover {
+      background: var(--teal-hover);
+    }
+    .primary-trigger:active {
+      transform: scale(0.98);
+    }
+    .primary-trigger.is-running {
+      background: #C93A5B;
+      box-shadow: 0 3px 10px rgba(201, 58, 91, 0.22);
+    }
+    .primary-trigger.is-running:hover {
+      background: #AE2F4C;
+    }
+
+    .speed-toggle {
+      display: inline-flex;
+      align-items: center;
+      background: #EDF4F7;
+      border: 1px solid #D9E8ED;
+      border-radius: 10px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .speed-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: #4D6570;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .speed-btn.active {
+      background: #FFFFFF;
+      color: var(--teal);
+      box-shadow: 0 1px 3px rgba(18, 35, 43, 0.1);
+    }
+
+    .icon-btn {
+      appearance: none;
+      border: 1px solid #D3E3E9;
+      background: #FFFFFF;
+      color: #2A3E47;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .icon-btn:hover {
+      border-color: #9CC2CC;
+      color: var(--teal);
+      background: #EFF6F9;
+    }
+    .icon-btn.active {
+      background: #E5F2F4;
+      border-color: #94C0C7;
+      color: var(--teal);
+    }
+
+    /* Contextual sub-strip (Steps 2 & 5) */
+    .sub-strip {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px solid #E8F0F4;
+      flex-wrap: wrap;
+    }
+    .sub-strip.visible {
+      display: flex;
+    }
+    .sub-strip-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #546A75;
+      margin-left: 4px;
+    }
+    .sub-pill {
+      appearance: none;
+      border: 1.5px solid #D3E3E9;
+      background: #F6FAFC;
+      color: #1E2B30;
+      border-radius: 999px;
+      padding: 4px 14px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .sub-pill:hover {
+      border-color: #9CC2CC;
+      background: #EDF6F9;
+    }
+    .sub-pill.active {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #FFFFFF;
+    }
+    .sub-pill.active-red {
+      background: #C93A5B;
+      border-color: #C93A5B;
+      color: #FFFFFF;
+    }
+    .sub-pill.active-blue {
+      background: #236BB0;
+      border-color: #236BB0;
+      color: #FFFFFF;
+    }
+
+    .helper-caption {
+      width: 100%;
+      max-width: 1220px;
+      text-align: center;
+      font-size: 12.5px;
+      color: #5C727D;
+      direction: rtl;
+      line-height: 1.4;
+    }
+
+    @media (max-width: 900px) {
+      .steps-row {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .stage-frame {
+        max-height: none;
+      }
+    }
+    @media (max-width: 600px) {
+      .app {
+        padding: 10px 10px 14px;
+        gap: 10px;
+      }
+      .steps-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .actions-row {
+        justify-content: center;
+      }
+      .step-tab {
+        font-size: 11.5px;
+        padding: 6px 6px;
+      }
+      .primary-trigger {
+        min-width: 136px;
+        padding: 7px 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Crisp 16:9 Slide Stage -->
+    <div class="stage-frame">
+      <svg id="stage" viewBox="0 0 1280 720" role="img" aria-label="Sound localization in the LSO interactive diagram">
+        <defs>
+          <!-- Bright glowing radial amber halo for firing LSO -->
+          <radialGradient id="amberHaloGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#F7C452" stop-opacity="0.92" />
+            <stop offset="52%" stop-color="#FCE39C" stop-opacity="0.58" />
+            <stop offset="100%" stop-color="#FCE39C" stop-opacity="0" />
+          </radialGradient>
+
+          <!-- Subtle shadow for cards -->
+          <filter id="cardShadow" x="-8%" y="-8%" width="116%" height="122%">
+            <feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#12232B" flood-opacity="0.06" />
+          </filter>
+
+          <!-- Clip path for Step 1 sound shadow wedge -->
+          <clipPath id="shadowWedgeClip">
+            <polygon points="700,287 1185,195 1185,615 700,523" />
+          </clipPath>
+
+          <!-- Outside shadow wedge clip (full stage minus wedge, via evenodd) -->
+          <clipPath id="outsideShadowClip">
+            <path clip-rule="evenodd" d="M 0 0 H 1280 V 720 H 0 Z M 700 287 L 1185 195 L 1185 615 L 700 523 Z" />
+          </clipPath>
+
+          <!-- Stage boundary clip -->
+          <clipPath id="stageClip">
+            <rect x="0" y="0" width="1280" height="720" />
+          </clipPath>
+
+          <!-- Soft halos for moving spikes -->
+          <filter id="glowRed" x="-90%" y="-90%" width="280%" height="280%">
+            <feGaussianBlur stdDeviation="2.4" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+          <filter id="glowBlue" x="-90%" y="-90%" width="280%" height="280%">
+            <feGaussianBlur stdDeviation="2.4" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+          <filter id="glowPurple" x="-90%" y="-90%" width="280%" height="280%">
+            <feGaussianBlur stdDeviation="2.4" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+          <filter id="glowAmber" x="-90%" y="-90%" width="280%" height="280%">
+            <feGaussianBlur stdDeviation="2.8" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+
+        <!-- Slide background -->
+        <rect x="0" y="0" width="1280" height="720" fill="#F3F9FB" />
+
+        <!-- ==================== STEP 1 SCENE ==================== -->
+        <g id="sceneStep1" style="display:none;" clip-path="url(#stageClip)">
+          <!-- High-frequency concentric waves (full opacity outside shadow, faint inside shadow) -->
+          <g id="s1WavesOutside" clip-path="url(#outsideShadowClip)"></g>
+          <g id="s1WavesInside" clip-path="url(#shadowWedgeClip)"></g>
+
+          <!-- Sound shadow wedge -->
+          <polygon points="700,287 1185,195 1185,615 700,523" fill="#D8E1E6" opacity="0.55" />
+          <text x="1080" y="255" text-anchor="middle" fill="#687B85" font-size="16" font-weight="600">sound shadow</text>
+
+          <!-- Head (top view) & ears -->
+          <ellipse cx="593" cy="405" rx="18" ry="30" fill="#E8CEB6" stroke="#D5B293" stroke-width="1.5" />
+          <ellipse cx="807" cy="405" rx="18" ry="30" fill="#E8CEB6" stroke="#D5B293" stroke-width="1.5" />
+          <ellipse cx="700" cy="405" rx="104" ry="118" fill="#F1DFCD" stroke="#E0C3A8" stroke-width="1.5" />
+          <text x="700" y="410" text-anchor="middle" fill="#8C6B4F" font-size="15.5" font-weight="600">head (top view)</text>
+
+          <!-- Speaker (high frequency) at (200, 405), facing RIGHT -->
+          <text x="200" y="346" text-anchor="middle" fill="#6C828C" font-size="14" font-weight="500">sound source (high frequency)</text>
+          <g id="s1SpeakerBtn" class="speaker-btn" transform="translate(200, 405)">
+            <title>Click to emit high-frequency sound</title>
+            <circle id="s1SpeakerIdleRing" class="speaker-idle-ring" cx="0" cy="0" r="26" fill="none" stroke="#0D7A85" stroke-width="2" />
+            <circle cx="0" cy="0" r="38" fill="transparent" />
+            <g transform="translate(-14, -15)">
+              <rect x="0" y="9" width="8" height="12" rx="1.5" fill="#24343C" />
+              <path d="M 7 9 L 22 0 C 23.6 -0.8 25.2 0.2 25.2 2 L 25.2 28 C 25.2 29.8 23.6 30.8 22 30 L 7 21 Z" fill="#24343C" />
+            </g>
+          </g>
+
+          <!-- Left ear loudness meter -->
+          <g>
+            <rect x="534" y="440" width="24" height="105" rx="12" fill="#E3ECF0" />
+            <rect id="s1LeftBar" x="534" y="545" width="24" height="0" rx="12" fill="#C93A5B" />
+            <text x="546" y="572" text-anchor="middle" fill="#C93A5B" font-size="15" font-weight="700">left ear: louder</text>
+          </g>
+
+          <!-- Right ear loudness meter -->
+          <g>
+            <rect x="842" y="440" width="24" height="105" rx="12" fill="#E3ECF0" />
+            <rect id="s1RightBar" x="842" y="545" width="24" height="0" rx="12" fill="#236BB0" />
+            <text x="854" y="572" text-anchor="middle" fill="#236BB0" font-size="15" font-weight="700">right ear: quieter</text>
+          </g>
+
+          <!-- Interaural level difference callout card -->
+          <g id="s1Callout" opacity="1" filter="url(#cardShadow)">
+            <rect x="48" y="155" width="325" height="110" rx="14" fill="#FFFFFF" stroke="#D5E4EA" stroke-width="1.5" />
+            <text x="70" y="191" fill="#0D7A85" font-size="17" font-weight="700">Interaural level difference</text>
+            <text x="70" y="218" fill="#3B515C" font-size="14" font-weight="500">used for high frequencies, where</text>
+            <text x="70" y="239" fill="#3B515C" font-size="14" font-weight="500">spike timing (MSO) no longer works</text>
+          </g>
+        </g>
+
+        <!-- ==================== STEPS 2–4 BRAINSTEM CIRCUIT SCENE ==================== -->
+        <g id="sceneCircuit" style="display:none;">
+          <!-- Brainstem cross-section -->
+          <path d="M 140 360
+                   C 140 205, 290 145, 470 150
+                   C 560 152, 608 164, 640 164
+                   C 672 164, 720 152, 810 150
+                   C 990 145, 1140 205, 1140 360
+                   C 1140 495, 1020 545, 860 545
+                   L 420 545
+                   C 260 545, 140 495, 140 360 Z"
+                fill="#F3EFE4" stroke="#D5CCB6" stroke-width="1.6" />
+
+          <!-- Subtle dashed midline -->
+          <line x1="640" y1="166" x2="640" y2="528" stroke="#C8C0AB" stroke-width="1.5" stroke-dasharray="6 6" />
+          <text x="640" y="205" text-anchor="middle" fill="#8C8470" font-size="13.5" font-weight="500">midline</text>
+          <text x="640" y="534" text-anchor="middle" fill="#8C8470" font-size="13.5" font-weight="500">brainstem (section through the pons)</text>
+
+          <!-- Transparent hit area on midline to switch to 'both' in Step 2 -->
+          <rect id="midlineHit" x="595" y="166" width="90" height="360" fill="transparent" class="clickable-node" />
+
+          <!-- Output arrows ("to higher centers") -->
+          <g id="outLeftGroup">
+            <line x1="375" y1="250" x2="375" y2="140" stroke="#D6A022" stroke-width="2.8" stroke-linecap="round" />
+            <polygon points="375,130 368.5,143 381.5,143" fill="#D6A022" />
+            <text x="375" y="122" text-anchor="middle" fill="#9E7312" font-size="14" font-weight="600">to higher centers</text>
+          </g>
+          <g id="outRightGroup">
+            <line x1="905" y1="250" x2="905" y2="140" stroke="#D6A022" stroke-width="2.8" stroke-linecap="round" />
+            <polygon points="905,130 898.5,143 911.5,143" fill="#D6A022" />
+            <text x="905" y="122" text-anchor="middle" fill="#9E7312" font-size="14" font-weight="600">to higher centers</text>
+          </g>
+
+          <!-- LEFT PATHWAY GROUP (Red excitatory + Right MNTB->Right LSO purple inhibitory) -->
+          <g id="pathwayLeft">
+            <!-- Direct ipsilateral left ear -> left LSO -->
+            <path d="M 118 465 L 240 470 L 348 320" fill="none" stroke="#C93A5B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+            <!-- Crossing contralateral left ear -> right MNTB -->
+            <path d="M 240 470 L 545 500 L 640 475 L 704 438" fill="none" stroke="#C93A5B" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+            <!-- Purple inhibitory axon: right MNTB -> right LSO -->
+            <line x1="762" y1="406" x2="872" y2="316" stroke="#7E3CA3" stroke-width="3" stroke-linecap="round" />
+            <!-- Inhibitory flat T-bar on right LSO -->
+            <line x1="867" y1="310" x2="877" y2="322" stroke="#7E3CA3" stroke-width="4" stroke-linecap="round" />
+
+            <!-- Excitatory (+) terminal circles -->
+            <circle cx="348" cy="320" r="8.5" fill="#C93A5B" />
+            <text x="348" y="324.5" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="800">+</text>
+
+            <circle cx="704" cy="438" r="8.5" fill="#C93A5B" />
+            <text x="704" y="442.5" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="800">+</text>
+          </g>
+
+          <!-- RIGHT PATHWAY GROUP (Blue excitatory + Left MNTB->Left LSO purple inhibitory) -->
+          <g id="pathwayRight">
+            <!-- Direct ipsilateral right ear -> right LSO -->
+            <path d="M 1162 465 L 1040 470 L 932 320" fill="none" stroke="#236BB0" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+            <!-- Crossing contralateral right ear -> left MNTB -->
+            <path d="M 1040 470 L 735 500 L 640 475 L 576 438" fill="none" stroke="#236BB0" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+            <!-- Purple inhibitory axon: left MNTB -> left LSO -->
+            <line x1="518" y1="406" x2="408" y2="316" stroke="#7E3CA3" stroke-width="3" stroke-linecap="round" />
+            <!-- Inhibitory flat T-bar on left LSO -->
+            <line x1="403" y1="322" x2="413" y2="310" stroke="#7E3CA3" stroke-width="4" stroke-linecap="round" />
+
+            <!-- Excitatory (+) terminal circles -->
+            <circle cx="932" cy="320" r="8.5" fill="#236BB0" />
+            <text x="932" y="324.5" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="800">+</text>
+
+            <circle cx="576" cy="438" r="8.5" fill="#236BB0" />
+            <text x="576" y="442.5" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="800">+</text>
+          </g>
+
+          <!-- Moving spikes layer for Steps 2–4 -->
+          <g id="circuitSpikesLayer" pointer-events="none"></g>
+
+          <!-- Left & Right LSO nuclei -->
+          <g id="leftLsoGroup">
+            <circle id="leftLsoHalo" cx="375" cy="290" r="68" fill="url(#amberHaloGrad)" opacity="0" />
+            <ellipse id="leftLsoBody" cx="375" cy="290" rx="44" ry="40" fill="#DFBE7A" stroke="#A88740" stroke-width="1.8" />
+            <text x="375" y="295" text-anchor="middle" fill="#1E2B30" font-size="15.5" font-weight="700">left LSO</text>
+          </g>
+          <g id="rightLsoGroup">
+            <circle id="rightLsoHalo" cx="905" cy="290" r="68" fill="url(#amberHaloGrad)" opacity="0" />
+            <ellipse id="rightLsoBody" cx="905" cy="290" rx="44" ry="40" fill="#DFBE7A" stroke="#A88740" stroke-width="1.8" />
+            <text x="905" y="295" text-anchor="middle" fill="#1E2B30" font-size="15.5" font-weight="700">right LSO</text>
+          </g>
+
+          <!-- Left & Right MNTB nuclei -->
+          <g>
+            <ellipse cx="545" cy="425" rx="38" ry="27" fill="#EDE2F5" stroke="#9B6FC0" stroke-width="1.8" />
+            <text x="545" y="430.5" text-anchor="middle" fill="#6D3293" font-size="14.5" font-weight="700">MNTB</text>
+          </g>
+          <g>
+            <ellipse cx="735" cy="425" rx="38" ry="27" fill="#EDE2F5" stroke="#9B6FC0" stroke-width="1.8" />
+            <text x="735" y="430.5" text-anchor="middle" fill="#6D3293" font-size="14.5" font-weight="700">MNTB</text>
+          </g>
+
+          <!-- Left Ear Cochlea (clickable in Step 2) -->
+          <g id="circuitLeftEar" class="clickable-node" transform="translate(88, 465)">
+            <title>Click to inspect left ear pathway</title>
+            <circle cx="0" cy="0" r="28" fill="#F1DFCD" stroke="#B67E5D" stroke-width="1.8" />
+            <path d="M -14 6 C -16 -6, -8 -16, 3 -16 C 13 -16, 18 -7, 16 4 C 14 13, 6 17, -3 14 C -9 12, -11 5, -8 -2 C -6 -7, 1 -9, 6 -6 C 10 -3, 10 3, 6 6"
+                  fill="none" stroke="#B67E5D" stroke-width="1.9" stroke-linecap="round" />
+          </g>
+          <text x="88" y="514" text-anchor="middle" fill="#293A42" font-size="14.5" font-weight="700">left ear</text>
+          <text x="88" y="531" text-anchor="middle" fill="#7F939C" font-size="11.5" font-weight="500">(cochlear nucleus)</text>
+
+          <!-- Right Ear Cochlea (clickable in Step 2) -->
+          <g id="circuitRightEar" class="clickable-node" transform="translate(1192, 465)">
+            <title>Click to inspect right ear pathway</title>
+            <g transform="scale(-1, 1)">
+              <circle cx="0" cy="0" r="28" fill="#F1DFCD" stroke="#B67E5D" stroke-width="1.8" />
+              <path d="M -14 6 C -16 -6, -8 -16, 3 -16 C 13 -16, 18 -7, 16 4 C 14 13, 6 17, -3 14 C -9 12, -11 5, -8 -2 C -6 -7, 1 -9, 6 -6 C 10 -3, 10 3, 6 6"
+                    fill="none" stroke="#B67E5D" stroke-width="1.9" stroke-linecap="round" />
+            </g>
+          </g>
+          <text x="1192" y="514" text-anchor="middle" fill="#293A42" font-size="14.5" font-weight="700">right ear</text>
+          <text x="1192" y="531" text-anchor="middle" fill="#7F939C" font-size="11.5" font-weight="500">(cochlear nucleus)</text>
+
+          <!-- Outer loudness meter bars (visible on Steps 3 & 4 only) -->
+          <g id="circuitMeters" style="display:none;">
+            <rect x="42" y="320" width="22" height="125" rx="11" fill="#E3ECF0" />
+            <rect id="cLeftBar" x="42" y="445" width="22" height="0" rx="11" fill="#C93A5B" />
+
+            <rect x="1216" y="320" width="22" height="125" rx="11" fill="#E3ECF0" />
+            <rect id="cRightBar" x="1216" y="445" width="22" height="0" rx="11" fill="#236BB0" />
+          </g>
+
+          <!-- Net excitation / inhibition callout pills (Steps 3 & 4) -->
+          <g id="calloutLeft" opacity="0">
+            <rect id="calloutLeftRect" x="150" y="216" width="178" height="32" rx="16" fill="#FFF4DC" stroke="#E5C072" stroke-width="1.4" />
+            <text id="calloutLeftText" x="239" y="237" text-anchor="middle" fill="#C67E0F" font-size="13.5" font-weight="700">net excitation → output</text>
+          </g>
+          <g id="calloutRight" opacity="0">
+            <rect id="calloutRightRect" x="952" y="216" width="178" height="32" rx="16" fill="#F2E8FA" stroke="#BFA0DC" stroke-width="1.4" />
+            <text id="calloutRightText" x="1041" y="237" text-anchor="middle" fill="#7E3CA3" font-size="13.5" font-weight="700">net inhibition → silent</text>
+          </g>
+
+          <!-- Bottom captions for Step 2 -->
+          <g id="step2Captions">
+            <text id="s2CapLine1" x="640" y="616" text-anchor="middle" fill="#C93A5B" font-size="18" font-weight="700"></text>
+            <text id="s2CapLine2" x="640" y="644" text-anchor="middle" fill="#7E3CA3" font-size="16.5" font-weight="600"></text>
+          </g>
+        </g>
+
+        <!-- ==================== STEP 5 SPLIT SCENE ==================== -->
+        <g id="sceneStep5" style="display:none;">
+          <!-- Left spatial panel -->
+          <g>
+            <!-- Dashed semicircle arc centered at (280, 395), radius 195 -->
+            <path d="M 85 395 A 195 195 0 0 1 475 395" fill="none" stroke="#B6C6CE" stroke-width="2" stroke-dasharray="6 6" />
+            <text x="85" y="426" text-anchor="middle" fill="#C93A5B" font-size="15" font-weight="700">left</text>
+            <text x="475" y="426" text-anchor="middle" fill="#236BB0" font-size="15" font-weight="700">right</text>
+
+            <!-- Head (top view) -->
+            <ellipse cx="280" cy="395" rx="68" ry="82" fill="#F1DFCD" stroke="#E0C3A8" stroke-width="1.6" />
+            <text x="280" y="400" text-anchor="middle" fill="#8C6B4F" font-size="15" font-weight="600">head</text>
+
+            <!-- Below-head LSO output indicators -->
+            <g>
+              <circle id="s5LeftLsoHalo" cx="195" cy="580" r="56" fill="url(#amberHaloGrad)" opacity="0" />
+              <ellipse id="s5LeftLsoBody" cx="195" cy="580" rx="44" ry="33" fill="#DFBE7A" stroke="#A88740" stroke-width="1.8" />
+              <text x="195" y="585" text-anchor="middle" fill="#1E2B30" font-size="14.5" font-weight="700">left LSO</text>
+            </g>
+            <g>
+              <circle id="s5RightLsoHalo" cx="365" cy="580" r="56" fill="url(#amberHaloGrad)" opacity="0" />
+              <ellipse id="s5RightLsoBody" cx="365" cy="580" rx="44" ry="33" fill="#DFBE7A" stroke="#A88740" stroke-width="1.8" />
+              <text x="365" y="585" text-anchor="middle" fill="#1E2B30" font-size="14.5" font-weight="700">right LSO</text>
+            </g>
+
+            <!-- Draggable speaker on arc -->
+            <g id="s5Speaker" class="draggable-speaker" transform="translate(85, 395)">
+              <title>Drag along the arc to move the sound source</title>
+              <circle cx="0" cy="0" r="32" fill="transparent" />
+              <g id="s5SpeakerIcon">
+                <g transform="translate(-13, -14)">
+                  <rect x="0" y="8.5" width="7.5" height="11" rx="1.5" fill="#24343C" />
+                  <path d="M 6.5 8.5 L 20.5 0 C 22 -0.8 23.5 0.2 23.5 2 L 23.5 26 C 23.5 27.8 22 28.8 20.5 28 L 6.5 19.5 Z" fill="#24343C" />
+                </g>
+              </g>
+            </g>
+          </g>
+
+          <!-- Right graph card -->
+          <g filter="url(#cardShadow)">
+            <rect x="545" y="135" width="695" height="490" rx="16" fill="#FFFFFF" stroke="#D5E4EA" stroke-width="1.5" />
+          </g>
+
+          <!-- Graph internals (plot box: x=585..1205, center x0=895, y=185..535) -->
+          <g>
+            <!-- Dashed center line at 0 -->
+            <line x1="895" y1="185" x2="895" y2="535" stroke="#D8E2E7" stroke-width="1.6" stroke-dasharray="6 6" />
+
+            <!-- Axes -->
+            <line x1="585" y1="185" x2="585" y2="535" stroke="#364A54" stroke-width="2" />
+            <line x1="585" y1="535" x2="1205" y2="535" stroke="#364A54" stroke-width="2" />
+
+            <!-- Labels -->
+            <text x="585" y="168" fill="#2A3E47" font-size="15" font-weight="700">LSO output</text>
+            <text x="895" y="592" text-anchor="middle" fill="#5C727D" font-size="14" font-weight="500">relative loudness at the two ears</text>
+            <text x="585" y="560" text-anchor="start" fill="#C93A5B" font-size="14" font-weight="700">left &gt; right</text>
+            <text x="895" y="560" text-anchor="middle" fill="#2A3E47" font-size="14" font-weight="700">0</text>
+            <text x="1205" y="560" text-anchor="end" fill="#236BB0" font-size="14" font-weight="700">right &gt; left</text>
+
+            <!-- Curve labels -->
+            <text x="652" y="176" text-anchor="middle" fill="#C93A5B" font-size="15" font-weight="700">left LSO</text>
+            <text x="1138" y="176" text-anchor="middle" fill="#236BB0" font-size="15" font-weight="700">right LSO</text>
+
+            <!-- Piecewise linear tuning curves (plateau at ±0.78 => 310*0.78 = 241.8) -->
+            <!-- Left LSO curve -->
+            <polyline points="585,185 653.2,185 895,535 1205,535" fill="none" stroke="#C93A5B" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round" />
+            <!-- Right LSO curve -->
+            <polyline points="585,535 895,535 1136.8,185 1205,185" fill="none" stroke="#236BB0" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round" />
+
+            <!-- Live cursor vertical guide line & dots -->
+            <line id="s5GuideLine" x1="640" y1="185" x2="640" y2="535" stroke="#E3A03B" stroke-width="2.2" />
+            <circle id="s5DotLeft" cx="640" cy="185" r="8" fill="#C93A5B" stroke="#FFFFFF" stroke-width="2" />
+            <circle id="s5DotRight" cx="640" cy="535" r="8" fill="#236BB0" stroke="#FFFFFF" stroke-width="2" />
+
+            <!-- Transparent interactive hit box over the plot -->
+            <rect id="s5GraphHit" class="graph-hit" x="575" y="175" width="640" height="380" fill="transparent" />
+          </g>
+        </g>
+
+        <!-- ==================== SHARED HEADER (ALWAYS ON TOP) ==================== -->
+        <text x="32" y="38" fill="#1B7D88" font-size="16" font-weight="600">Hearing: locating a sound by loudness (LSO)</text>
+        <text id="mainTitle" x="32" y="78" fill="#12232B" font-size="33" font-weight="700">1. High frequencies: the head casts a sound shadow</text>
+
+        <!-- Top-right 5 clickable step badges (1..5) -->
+        <g id="stepBadges"></g>
+      </svg>
+    </div>
+
+    <!-- Clean Hebrew RTL Control Panel -->
+    <div class="control-panel" role="region" aria-label="פקדי דפדוף והפעלה">
+      <div class="steps-row" role="tablist" aria-label="שלבי ההדמיה">
+        <button class="step-tab active" data-step="1" role="tab" aria-selected="true">
+          <span class="tab-num">1</span>
+          <span>צל אקוסטי</span>
+        </button>
+        <button class="step-tab" data-step="2" role="tab" aria-selected="false">
+          <span class="tab-num">2</span>
+          <span>מעגל ה-LSO</span>
+        </button>
+        <button class="step-tab" data-step="3" role="tab" aria-selected="false">
+          <span class="tab-num">3</span>
+          <span>חזק יותר משמאל</span>
+        </button>
+        <button class="step-tab" data-step="4" role="tab" aria-selected="false">
+          <span class="tab-num">4</span>
+          <span>חזק יותר מימין</span>
+        </button>
+        <button class="step-tab" data-step="5" role="tab" aria-selected="false">
+          <span class="tab-num">5</span>
+          <span>עוצמה ומוצא ה-LSO</span>
+        </button>
+      </div>
+
+      <div class="actions-row">
+        <button id="btnPrev" class="nav-btn" aria-label="שלב קודם">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          <span>שלב קודם</span>
+        </button>
+
+        <div class="action-group">
+          <button id="btnTrigger" class="primary-trigger">▶ הפעל צליל</button>
+
+          <div class="speed-toggle" role="group" aria-label="מהירות הדגמה">
+            <button class="speed-btn active" data-speed="1">1×</button>
+            <button class="speed-btn" data-speed="0.5">0.5×</button>
+          </div>
+
+          <button id="btnAudio" class="icon-btn active" title="הפעל / השתק צליל" aria-label="הפעל או השתק צליל">
+            <svg id="iconSoundOn" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+            </svg>
+            <svg id="iconSoundOff" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <line x1="23" y1="9" x2="17" y2="15"/>
+              <line x1="17" y1="9" x2="23" y2="15"/>
+            </svg>
+          </button>
+        </div>
+
+        <button id="btnNext" class="nav-btn" aria-label="שלב הבא">
+          <span>שלב הבא</span>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+      </div>
+
+      <!-- Contextual sub-strip for Step 2 -->
+      <div id="stripStep2" class="sub-strip" aria-label="בחירת מסלול במעגל ה-LSO">
+        <span class="sub-strip-label">בחרו מסלול:</span>
+        <button class="sub-pill active-red" data-s2mode="left">אוזן שמאל (+ / −)</button>
+        <button class="sub-pill" data-s2mode="right">אוזן ימין (+ / −)</button>
+        <button class="sub-pill" data-s2mode="both">שני הצדדים</button>
+      </div>
+
+      <!-- Contextual sub-strip for Step 5 -->
+      <div id="stripStep5" class="sub-strip" aria-label="מצבי קביעה מהירה למיקום הרמקול">
+        <span class="sub-strip-label">מיקום מהיר:</span>
+        <button class="sub-pill active-red" data-xnorm="-0.85">שמאל קיצוני</button>
+        <button class="sub-pill" data-xnorm="-0.42">שמאל</button>
+        <button class="sub-pill" data-xnorm="0">מרכז (0)</button>
+        <button class="sub-pill" data-xnorm="0.42">ימין</button>
+        <button class="sub-pill" data-xnorm="0.85">ימין קיצוני</button>
+      </div>
+    </div>
+
+    <p id="helperCaption" class="helper-caption">
+      לחצו על "הפעל צליל" או ישירות על הרמקול בתרשים · רווח להפעלה, חיצים למעבר בין שלבים (1–5)
+    </p>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+
+      const STEPS = {
+        1: {
+          title: '1. High frequencies: the head casts a sound shadow',
+          helper: 'לחצו על "הפעל צליל" או ישירות על הרמקול בתרשים · רווח להפעלה, חיצים למעבר בין שלבים (1–5)'
+        },
+        2: {
+          title: '2. The LSO circuit: excitation from one side, inhibition from the other',
+          helper: 'לחצו על אוזן שמאל, אוזן ימין או קו האמצע בתרשים, או על הכפתורים למעלה · רווח להפעלת הדגמה מודרכת'
+        },
+        3: {
+          title: '3. Sound louder on the left → the left LSO fires',
+          helper: 'לחצו על "הפעל הדגמה" לצפייה בהבדל קצב הדחפים בין שני הצדדים · רווח להפעלה, חיצים למעבר בין שלבים'
+        },
+        4: {
+          title: '4. Sound louder on the right → the right LSO fires',
+          helper: 'לחצו על "הפעל הדגמה" לצפייה בהבדל קצב הדחפים בין שני הצדדים · רווח להפעלה, חיצים למעבר בין שלבים'
+        },
+        5: {
+          title: '5. The bigger the difference, the stronger the output',
+          helper: 'גררו את הרמקול על הקשת או לחצו וגררו בתוך הגרף · ניתן גם להפעיל סריקה אוטומטית (רווח)'
+        }
+      };
+
+      // SVG helper
+      function el(tag, attrs = {}, parent = null) {
+        const node = document.createElementNS(SVG_NS, tag);
+        for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+        if (parent) parent.appendChild(node);
+        return node;
+      }
+
+      // Path interpolation helpers
+      function buildPolyline(pts) {
+        const segs = [];
+        let total = 0;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const dx = pts[i + 1][0] - pts[i][0];
+          const dy = pts[i + 1][1] - pts[i][1];
+          const len = Math.hypot(dx, dy);
+          segs.push({ x1: pts[i][0], y1: pts[i][1], dx, dy, len, start: total });
+          total += len;
+        }
+        return { segs, total };
+      }
+
+      function samplePolyline(poly, frac) {
+        if (frac < 0 || frac > 1) return null;
+        const d = frac * poly.total;
+        for (let i = 0; i < poly.segs.length; i++) {
+          const s = poly.segs[i];
+          if (d <= s.start + s.len || i === poly.segs.length - 1) {
+            const local = s.len > 0 ? Math.max(0, Math.min(1, (d - s.start) / s.len)) : 0;
+            return { x: s.x1 + s.dx * local, y: s.y1 + s.dy * local };
+          }
+        }
+        return null;
+      }
+
+      // Anatomical paths for spike animations (Steps 2, 3, 4)
+      const PATH_L_DIRECT = buildPolyline([[118, 465], [240, 470], [348, 320]]);
+      const PATH_L_CROSS  = buildPolyline([[118, 465], [240, 470], [545, 500], [640, 475], [704, 438]]);
+      const PATH_R_MNTB_TO_R_LSO = buildPolyline([[762, 406], [872, 316]]);
+
+      const PATH_R_DIRECT = buildPolyline([[1162, 465], [1040, 470], [932, 320]]);
+      const PATH_R_CROSS  = buildPolyline([[1162, 465], [1040, 470], [735, 500], [640, 475], [576, 438]]);
+      const PATH_L_MNTB_TO_L_LSO = buildPolyline([[518, 406], [408, 316]]);
+
+      const PATH_OUT_LEFT  = buildPolyline([[375, 250], [375, 138]]);
+      const PATH_OUT_RIGHT = buildPolyline([[905, 250], [905, 138]]);
+
+      // Grab DOM elements
+      const svg = document.getElementById('stage');
+      const mainTitle = document.getElementById('mainTitle');
+      const stepBadgesGroup = document.getElementById('stepBadges');
+
+      const sceneStep1 = document.getElementById('sceneStep1');
+      const sceneCircuit = document.getElementById('sceneCircuit');
+      const sceneStep5 = document.getElementById('sceneStep5');
+
+      // Step 1 elements
+      const s1WavesOutside = document.getElementById('s1WavesOutside');
+      const s1WavesInside = document.getElementById('s1WavesInside');
+      const s1SpeakerBtn = document.getElementById('s1SpeakerBtn');
+      const s1SpeakerIdleRing = document.getElementById('s1SpeakerIdleRing');
+      const s1LeftBar = document.getElementById('s1LeftBar');
+      const s1RightBar = document.getElementById('s1RightBar');
+      const s1Callout = document.getElementById('s1Callout');
+
+      // Circuit (Steps 2–4) elements
+      const pathwayLeft = document.getElementById('pathwayLeft');
+      const pathwayRight = document.getElementById('pathwayRight');
+      const outLeftGroup = document.getElementById('outLeftGroup');
+      const outRightGroup = document.getElementById('outRightGroup');
+      const circuitSpikesLayer = document.getElementById('circuitSpikesLayer');
+      const leftLsoHalo = document.getElementById('leftLsoHalo');
+      const leftLsoBody = document.getElementById('leftLsoBody');
+      const rightLsoHalo = document.getElementById('rightLsoHalo');
+      const rightLsoBody = document.getElementById('rightLsoBody');
+      const circuitLeftEar = document.getElementById('circuitLeftEar');
+      const circuitRightEar = document.getElementById('circuitRightEar');
+      const midlineHit = document.getElementById('midlineHit');
+      const circuitMeters = document.getElementById('circuitMeters');
+      const cLeftBar = document.getElementById('cLeftBar');
+      const cRightBar = document.getElementById('cRightBar');
+      const calloutLeft = document.getElementById('calloutLeft');
+      const calloutLeftRect = document.getElementById('calloutLeftRect');
+      const calloutLeftText = document.getElementById('calloutLeftText');
+      const calloutRight = document.getElementById('calloutRight');
+      const calloutRightRect = document.getElementById('calloutRightRect');
+      const calloutRightText = document.getElementById('calloutRightText');
+      const step2Captions = document.getElementById('step2Captions');
+      const s2CapLine1 = document.getElementById('s2CapLine1');
+      const s2CapLine2 = document.getElementById('s2CapLine2');
+
+      // Step 5 elements
+      const s5Speaker = document.getElementById('s5Speaker');
+      const s5SpeakerIcon = document.getElementById('s5SpeakerIcon');
+      const s5LeftLsoHalo = document.getElementById('s5LeftLsoHalo');
+      const s5LeftLsoBody = document.getElementById('s5LeftLsoBody');
+      const s5RightLsoHalo = document.getElementById('s5RightLsoHalo');
+      const s5RightLsoBody = document.getElementById('s5RightLsoBody');
+      const s5GuideLine = document.getElementById('s5GuideLine');
+      const s5DotLeft = document.getElementById('s5DotLeft');
+      const s5DotRight = document.getElementById('s5DotRight');
+      const s5GraphHit = document.getElementById('s5GraphHit');
+
+      // HTML Controls
+      const stepTabs = Array.from(document.querySelectorAll('.step-tab'));
+      const btnPrev = document.getElementById('btnPrev');
+      const btnNext = document.getElementById('btnNext');
+      const btnTrigger = document.getElementById('btnTrigger');
+      const speedBtns = Array.from(document.querySelectorAll('.speed-btn'));
+      const btnAudio = document.getElementById('btnAudio');
+      const iconSoundOn = document.getElementById('iconSoundOn');
+      const iconSoundOff = document.getElementById('iconSoundOff');
+      const stripStep2 = document.getElementById('stripStep2');
+      const stripStep5 = document.getElementById('stripStep5');
+      const s2Pills = Array.from(stripStep2.querySelectorAll('.sub-pill'));
+      const s5Pills = Array.from(stripStep5.querySelectorAll('.sub-pill'));
+      const helperCaption = document.getElementById('helperCaption');
+
+      // Build top-right clickable step badges (1..5)
+      const badgeNodes = [];
+      for (let i = 1; i <= 5; i++) {
+        const cx = 1096 + (i - 1) * 36;
+        const g = el('g', { class: 'step-badge', 'data-step': i }, stepBadgesGroup);
+        const c = el('circle', { cx, cy: 44, r: 14, fill: '#B7D3D8' }, g);
+        el('text', {
+          x: cx, y: 49, 'text-anchor': 'middle', fill: '#FFFFFF',
+          'font-size': '13.5', 'font-weight': '700'
+        }, g).textContent = String(i);
+        g.addEventListener('click', () => goToStep(i));
+        badgeNodes.push({ step: i, circle: c });
+      }
+
+      // Application state
+      const state = {
+        step: 1,
+        mode: 'idle', // 'idle' | 'running' | 'done'
+        speed: 1.0,
+        soundOn: true,
+        s2Mode: 'left', // 'left' | 'right' | 'both'
+        xNorm: -0.82,   // Step 5 position ∈ [-1, 1]
+        elapsed: 0,
+        rafId: null,
+        lastTs: null,
+        soundCuePlayed: { wave: false, fire: false, s2Idx: -1 }
+      };
+
+      // Web Audio API synthesizer
+      let audioCtx = null;
+      function ensureAudio() {
+        if (!state.soundOn) return null;
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          try { audioCtx = new AC(); } catch (_) { return null; }
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function playStereoTone(freq, pan, gainLevel, duration) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(gainLevel, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        if (ctx.createStereoPanner) {
+          const p = ctx.createStereoPanner();
+          p.pan.setValueAtTime(Math.max(-1, Math.min(1, pan)), now);
+          gain.connect(p);
+          p.connect(ctx.destination);
+        } else {
+          gain.connect(ctx.destination);
+        }
+        osc.start(now);
+        osc.stop(now + duration + 0.03);
+      }
+
+      function playFireChime(pan) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        [523.25, 659.25, 783.99].forEach((f, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(f, now + idx * 0.035);
+          gain.gain.setValueAtTime(0.0001, now + idx * 0.035);
+          gain.gain.linearRampToValueAtTime(0.05, now + idx * 0.035 + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.035 + 0.36);
+          osc.connect(gain);
+          if (ctx.createStereoPanner) {
+            const p = ctx.createStereoPanner();
+            p.pan.setValueAtTime(Math.max(-1, Math.min(1, pan)), now);
+            gain.connect(p);
+            p.connect(ctx.destination);
+          } else {
+            gain.connect(ctx.destination);
+          }
+          osc.start(now + idx * 0.035);
+          osc.stop(now + idx * 0.035 + 0.4);
+        });
+      }
+
+      // Color interpolation for Step 5 LSO neurons
+      function lerpColor(a, b, t) {
+        const parse = hex => [
+          parseInt(hex.slice(1, 3), 16),
+          parseInt(hex.slice(3, 5), 16),
+          parseInt(hex.slice(5, 7), 16)
+        ];
+        const ca = parse(a);
+        const cb = parse(b);
+        const r = Math.round(ca[0] + (cb[0] - ca[0]) * t);
+        const g = Math.round(ca[1] + (cb[1] - ca[1]) * t);
+        const bl = Math.round(ca[2] + (cb[2] - ca[2]) * t);
+        return `rgb(${r}, ${g}, ${bl})`;
+      }
+
+      function leftOutput(x) {
+        if (x <= -0.78) return 1;
+        if (x >= 0) return 0;
+        return -x / 0.78;
+      }
+
+      function rightOutput(x) {
+        if (x >= 0.78) return 1;
+        if (x <= 0) return 0;
+        return x / 0.78;
+      }
+
+      // Animation lifecycle
+      function stopAnimation() {
+        if (state.rafId !== null) {
+          cancelAnimationFrame(state.rafId);
+          state.rafId = null;
+        }
+        state.lastTs = null;
+        state.mode = 'idle';
+      }
+
+      function resetStepState() {
+        stopAnimation();
+        state.elapsed = 0;
+        state.soundCuePlayed = { wave: false, fire: false, s2Idx: -1 };
+      }
+
+      function goToStep(stepNum) {
+        if (stepNum < 1 || stepNum > 5) return;
+        state.step = stepNum;
+        if (stepNum === 2) state.s2Mode = 'left';
+        resetStepState();
+        render();
+      }
+
+      function triggerCurrentStep() {
+        ensureAudio();
+        if (state.mode === 'running') {
+          resetStepState();
+          render();
+          return;
+        }
+        resetStepState();
+        state.mode = 'running';
+        state.lastTs = null;
+        if (state.step === 1) {
+          playStereoTone(880, -0.75, 0.06, 0.45);
+          state.soundCuePlayed.wave = true;
+        }
+        render();
+        state.rafId = requestAnimationFrame(tick);
+      }
+
+      function tick(ts) {
+        if (state.mode !== 'running') return;
+        if (state.lastTs === null) state.lastTs = ts;
+        const rawDt = Math.min(0.05, Math.max(0, (ts - state.lastTs) / 1000));
+        state.lastTs = ts;
+        state.elapsed += rawDt * state.speed;
+
+        const t = state.elapsed;
+
+        if (state.step === 1) {
+          if (t >= 4.2) {
+            state.elapsed = 4.2;
+            state.mode = 'done';
+            state.rafId = null;
+            render();
+            return;
+          }
+          render();
+          state.rafId = requestAnimationFrame(tick);
+          return;
+        }
+
+        if (state.step === 2) {
+          const idx = t < 2.6 ? 0 : t < 5.2 ? 1 : t < 7.8 ? 2 : 3;
+          if (idx >= 3) {
+            state.s2Mode = 'both';
+            state.mode = 'done';
+            state.rafId = null;
+            render();
+            return;
+          }
+          const modes = ['left', 'right', 'both'];
+          state.s2Mode = modes[idx];
+          if (idx !== state.soundCuePlayed.s2Idx) {
+            state.soundCuePlayed.s2Idx = idx;
+            playStereoTone(idx === 0 ? 440 : idx === 1 ? 523.25 : 494, idx === 0 ? -0.7 : idx === 1 ? 0.7 : 0, 0.045, 0.22);
+          }
+          render();
+          state.rafId = requestAnimationFrame(tick);
+          return;
+        }
+
+        if (state.step === 3 || state.step === 4) {
+          if (!state.soundCuePlayed.wave && t >= 0.1) {
+            state.soundCuePlayed.wave = true;
+            playStereoTone(660, state.step === 3 ? -0.75 : 0.75, 0.04, 0.25);
+          }
+          if (!state.soundCuePlayed.fire && t >= 1.55) {
+            state.soundCuePlayed.fire = true;
+            playFireChime(state.step === 3 ? -0.7 : 0.7);
+          }
+          if (t >= 6.0) {
+            state.elapsed = 6.0;
+            state.mode = 'done';
+            state.rafId = null;
+            render();
+            return;
+          }
+          render();
+          state.rafId = requestAnimationFrame(tick);
+          return;
+        }
+
+        if (state.step === 5) {
+          const dur = 7.0;
+          if (t >= dur) {
+            state.xNorm = -0.82;
+            state.mode = 'done';
+            state.rafId = null;
+            render();
+            return;
+          }
+          const frac = t / dur;
+          // Smooth sweep: -0.82 -> +0.82 -> -0.82
+          const phase = frac * 2;
+          const u = phase <= 1 ? phase : 2 - phase;
+          const eased = 0.5 - 0.5 * Math.cos(Math.PI * u);
+          state.xNorm = -0.82 + eased * 1.64;
+          render();
+          state.rafId = requestAnimationFrame(tick);
+        }
+      }
+
+      // Draw spike dot helper
+      function drawSpike(x, y, color, filterId, r) {
+        el('circle', { cx: x, cy: y, r: r + 3.2, fill: color, opacity: 0.2 }, circuitSpikesLayer);
+        el('circle', {
+          cx: x, cy: y, r, fill: color,
+          stroke: '#FFFFFF', 'stroke-width': 1.2,
+          filter: `url(#${filterId})`
+        }, circuitSpikesLayer);
+      }
+
+      function renderSpikeTrain(poly, startTime, interval, travelTime, color, filterId, r, tNow) {
+        if (tNow < startTime) return;
+        const nMax = Math.floor((tNow - startTime) / interval);
+        for (let i = Math.max(0, nMax - 12); i <= nMax; i++) {
+          const dt = tNow - (startTime + i * interval);
+          const frac = dt / travelTime;
+          if (frac >= 0 && frac <= 1) {
+            const pt = samplePolyline(poly, frac);
+            if (pt) drawSpike(pt.x, pt.y, color, filterId, r);
+          }
+        }
+      }
+
+      // Main render dispatcher
+      function render() {
+        const s = state.step;
+        const cfg = STEPS[s];
+
+        mainTitle.textContent = cfg.title;
+        helperCaption.textContent = cfg.helper;
+
+        // Top-right badges
+        badgeNodes.forEach(({ step, circle }) => {
+          circle.setAttribute('fill', step === s ? '#0D7A85' : '#B7D3D8');
+        });
+
+        // Control panel sync
+        stepTabs.forEach(tab => {
+          const active = parseInt(tab.dataset.step, 10) === s;
+          tab.classList.toggle('active', active);
+          tab.setAttribute('aria-selected', String(active));
+        });
+        btnPrev.disabled = (s === 1);
+        btnNext.disabled = (s === 5);
+
+        stripStep2.classList.toggle('visible', s === 2);
+        stripStep5.classList.toggle('visible', s === 5);
+
+        // Primary trigger button label
+        btnTrigger.classList.remove('is-running');
+        if (state.mode === 'running') {
+          btnTrigger.textContent = s === 2 || s === 5 ? '⏹ עצור' : '⏹ איפוס';
+          btnTrigger.classList.add('is-running');
+        } else if (state.mode === 'done') {
+          btnTrigger.textContent = '↻ הפעל שוב';
+        } else {
+          btnTrigger.textContent = s === 1 ? '▶ הפעל צליל' : '▶ הפעל הדגמה';
+        }
+
+        // Toggle active scene
+        sceneStep1.style.display = (s === 1) ? 'block' : 'none';
+        sceneCircuit.style.display = (s === 2 || s === 3 || s === 4) ? 'block' : 'none';
+        sceneStep5.style.display = (s === 5) ? 'block' : 'none';
+
+        if (s === 1) renderStep1();
+        else if (s === 2) renderStep2();
+        else if (s === 3 || s === 4) renderStep34(s);
+        else if (s === 5) renderStep5();
+      }
+
+      function renderStep1() {
+        s1WavesOutside.innerHTML = '';
+        s1WavesInside.innerHTML = '';
+        s1SpeakerIdleRing.style.display = (state.mode === 'idle') ? 'block' : 'none';
+
+        const t = state.mode === 'done' ? 2.6 : state.elapsed;
+        if (state.mode === 'idle') {
+          s1LeftBar.setAttribute('y', '545');
+          s1LeftBar.setAttribute('height', '0');
+          s1RightBar.setAttribute('y', '545');
+          s1RightBar.setAttribute('height', '0');
+          s1Callout.setAttribute('opacity', '1');
+          return;
+        }
+
+        // Closely spaced high-frequency concentric waves (spacing ~42px)
+        const vWave = 300;
+        const maxR = t * vWave;
+        const spacing = 42;
+        const startR = Math.max(24, maxR - 360);
+        for (let r = Math.floor(maxR / spacing) * spacing; r >= startR; r -= spacing) {
+          if (r <= 18) continue;
+          const fade = Math.max(0, 1 - r / 960);
+          el('circle', {
+            cx: 200, cy: 405, r,
+            fill: 'none', stroke: '#8BB3C7', 'stroke-width': 2.3,
+            opacity: (0.76 * fade).toFixed(3)
+          }, s1WavesOutside);
+          el('circle', {
+            cx: 200, cy: 405, r,
+            fill: 'none', stroke: '#8BB3C7', 'stroke-width': 2.1,
+            opacity: (0.14 * fade).toFixed(3)
+          }, s1WavesInside);
+        }
+
+        // Loudness bars animate up as wavefront crosses left (393px) and right (607px) ears
+        const pL = Math.max(0, Math.min(1, (maxR - 393) / 100));
+        const pR = Math.max(0, Math.min(1, (maxR - 607) / 100));
+        const hL = 105 * 0.78 * pL;
+        const hR = 105 * 0.24 * pR;
+        s1LeftBar.setAttribute('y', String(545 - hL));
+        s1LeftBar.setAttribute('height', String(hL));
+        s1RightBar.setAttribute('y', String(545 - hR));
+        s1RightBar.setAttribute('height', String(hR));
+        s1Callout.setAttribute('opacity', '1');
+      }
+
+      function renderStep2() {
+        circuitSpikesLayer.innerHTML = '';
+        circuitMeters.style.display = 'none';
+        step2Captions.style.display = 'block';
+        calloutLeft.setAttribute('opacity', '0');
+        calloutRight.setAttribute('opacity', '0');
+        leftLsoHalo.setAttribute('opacity', '0');
+        rightLsoHalo.setAttribute('opacity', '0');
+        leftLsoBody.setAttribute('fill', '#DFBE7A');
+        leftLsoBody.setAttribute('stroke', '#A88740');
+        rightLsoBody.setAttribute('fill', '#DFBE7A');
+        rightLsoBody.setAttribute('stroke', '#A88740');
+        outLeftGroup.setAttribute('opacity', '1');
+        outRightGroup.setAttribute('opacity', '1');
+
+        const m = state.s2Mode;
+        pathwayLeft.setAttribute('opacity', m === 'right' ? '0.2' : '1');
+        pathwayRight.setAttribute('opacity', m === 'left' ? '0.2' : '1');
+
+        s2Pills.forEach(pill => {
+          pill.classList.remove('active', 'active-red', 'active-blue');
+          if (pill.dataset.s2mode === m) {
+            if (m === 'left') pill.classList.add('active-red');
+            else if (m === 'right') pill.classList.add('active-blue');
+            else pill.classList.add('active');
+          }
+        });
+
+        if (m === 'left') {
+          s2CapLine1.textContent = 'left ear: excites the left LSO directly (+)';
+          s2CapLine1.setAttribute('fill', '#C93A5B');
+          s2CapLine2.textContent = 'and, through the right MNTB, inhibits the right LSO (−)';
+          s2CapLine2.setAttribute('fill', '#7E3CA3');
+        } else if (m === 'right') {
+          s2CapLine1.textContent = 'right ear: excites the right LSO directly (+)';
+          s2CapLine1.setAttribute('fill', '#236BB0');
+          s2CapLine2.textContent = 'and, through the left MNTB, inhibits the left LSO (−)';
+          s2CapLine2.setAttribute('fill', '#7E3CA3');
+        } else {
+          s2CapLine1.textContent = 'each LSO compares the two ears: same side (+) vs. other side (−)';
+          s2CapLine1.setAttribute('fill', '#1E2B30');
+          s2CapLine2.textContent = '';
+        }
+
+        // Gentle flowing signal dots during walkthrough
+        if (state.mode === 'running') {
+          const localT = state.elapsed % 2.6;
+          if (m === 'left' || m === 'both') {
+            renderSpikeTrain(PATH_L_DIRECT, 0, 0.55, 0.85, '#C93A5B', 'glowRed', 4.4, localT);
+            renderSpikeTrain(PATH_L_CROSS, 0, 0.55, 1.25, '#C93A5B', 'glowRed', 4.4, localT);
+            renderSpikeTrain(PATH_R_MNTB_TO_R_LSO, 1.15, 0.55, 0.45, '#7E3CA3', 'glowPurple', 4.4, localT);
+          }
+          if (m === 'right' || m === 'both') {
+            renderSpikeTrain(PATH_R_DIRECT, 0, 0.55, 0.85, '#236BB0', 'glowBlue', 4.4, localT);
+            renderSpikeTrain(PATH_R_CROSS, 0, 0.55, 1.25, '#236BB0', 'glowBlue', 4.4, localT);
+            renderSpikeTrain(PATH_L_MNTB_TO_L_LSO, 1.15, 0.55, 0.45, '#7E3CA3', 'glowPurple', 4.4, localT);
+          }
+        }
+      }
+
+      function renderStep34(stepNum) {
+        const isLeftLoud = (stepNum === 3);
+        circuitSpikesLayer.innerHTML = '';
+        pathwayLeft.setAttribute('opacity', '1');
+        pathwayRight.setAttribute('opacity', '1');
+        step2Captions.style.display = 'none';
+        circuitMeters.style.display = 'block';
+
+        // Outer meter heights
+        const hL = 125 * (isLeftLoud ? 0.85 : 0.25);
+        const hR = 125 * (isLeftLoud ? 0.25 : 0.85);
+        cLeftBar.setAttribute('y', String(445 - hL));
+        cLeftBar.setAttribute('height', String(hL));
+        cRightBar.setAttribute('y', String(445 - hR));
+        cRightBar.setAttribute('height', String(hR));
+
+        // Reset callouts & halos if idle
+        leftLsoHalo.setAttribute('opacity', '0');
+        rightLsoHalo.setAttribute('opacity', '0');
+        leftLsoBody.setAttribute('fill', '#DFBE7A');
+        leftLsoBody.setAttribute('stroke', '#A88740');
+        rightLsoBody.setAttribute('fill', '#DFBE7A');
+        rightLsoBody.setAttribute('stroke', '#A88740');
+        outLeftGroup.setAttribute('opacity', '1');
+        outRightGroup.setAttribute('opacity', '1');
+        calloutLeft.setAttribute('opacity', '0');
+        calloutRight.setAttribute('opacity', '0');
+
+        if (state.mode === 'idle') return;
+
+        // Snapshot time for 'done' state keeps peak firing scene visible
+        const t = state.mode === 'done' ? 3.2 : state.elapsed;
+
+        const fastInt = 0.19;
+        const slowInt = 0.62;
+
+        if (isLeftLoud) {
+          renderSpikeTrain(PATH_L_DIRECT, 0, fastInt, 0.9, '#C93A5B', 'glowRed', 4.8, t);
+          renderSpikeTrain(PATH_L_CROSS, 0, fastInt, 1.35, '#C93A5B', 'glowRed', 4.8, t);
+          renderSpikeTrain(PATH_R_MNTB_TO_R_LSO, 1.28, fastInt, 0.45, '#7E3CA3', 'glowPurple', 4.6, t);
+
+          renderSpikeTrain(PATH_R_DIRECT, 0, slowInt, 0.9, '#236BB0', 'glowBlue', 4.2, t);
+          renderSpikeTrain(PATH_R_CROSS, 0, slowInt, 1.35, '#236BB0', 'glowBlue', 4.2, t);
+          renderSpikeTrain(PATH_L_MNTB_TO_L_LSO, 1.28, slowInt, 0.45, '#7E3CA3', 'glowPurple', 4.2, t);
+
+          if (t >= 1.55) {
+            const ramp = state.mode === 'done' ? 1 : Math.min(1, (t - 1.55) / 0.25);
+            leftLsoHalo.setAttribute('opacity', ramp.toFixed(3));
+            leftLsoBody.setAttribute('fill', '#F0A929');
+            leftLsoBody.setAttribute('stroke', '#C67E0F');
+            outRightGroup.setAttribute('opacity', '0.35');
+
+            calloutLeftRect.setAttribute('fill', '#FFF4DC');
+            calloutLeftRect.setAttribute('stroke', '#E5C072');
+            calloutLeftText.setAttribute('fill', '#C67E0F');
+            calloutLeftText.textContent = 'net excitation → output';
+            calloutLeft.setAttribute('opacity', ramp.toFixed(3));
+
+            calloutRightRect.setAttribute('fill', '#F2E8FA');
+            calloutRightRect.setAttribute('stroke', '#BFA0DC');
+            calloutRightText.setAttribute('fill', '#7E3CA3');
+            calloutRightText.textContent = 'net inhibition → silent';
+            calloutRight.setAttribute('opacity', ramp.toFixed(3));
+
+            renderSpikeTrain(PATH_OUT_LEFT, 1.55, 0.24, 0.55, '#F0A929', 'glowAmber', 4.8, t);
+          }
+        } else {
+          renderSpikeTrain(PATH_R_DIRECT, 0, fastInt, 0.9, '#236BB0', 'glowBlue', 4.8, t);
+          renderSpikeTrain(PATH_R_CROSS, 0, fastInt, 1.35, '#236BB0', 'glowBlue', 4.8, t);
+          renderSpikeTrain(PATH_L_MNTB_TO_L_LSO, 1.28, fastInt, 0.45, '#7E3CA3', 'glowPurple', 4.6, t);
+
+          renderSpikeTrain(PATH_L_DIRECT, 0, slowInt, 0.9, '#C93A5B', 'glowRed', 4.2, t);
+          renderSpikeTrain(PATH_L_CROSS, 0, slowInt, 1.35, '#C93A5B', 'glowRed', 4.2, t);
+          renderSpikeTrain(PATH_R_MNTB_TO_R_LSO, 1.28, slowInt, 0.45, '#7E3CA3', 'glowPurple', 4.2, t);
+
+          if (t >= 1.55) {
+            const ramp = state.mode === 'done' ? 1 : Math.min(1, (t - 1.55) / 0.25);
+            rightLsoHalo.setAttribute('opacity', ramp.toFixed(3));
+            rightLsoBody.setAttribute('fill', '#F0A929');
+            rightLsoBody.setAttribute('stroke', '#C67E0F');
+            outLeftGroup.setAttribute('opacity', '0.35');
+
+            calloutLeftRect.setAttribute('fill', '#F2E8FA');
+            calloutLeftRect.setAttribute('stroke', '#BFA0DC');
+            calloutLeftText.setAttribute('fill', '#7E3CA3');
+            calloutLeftText.textContent = 'net inhibition → silent';
+            calloutLeft.setAttribute('opacity', ramp.toFixed(3));
+
+            calloutRightRect.setAttribute('fill', '#FFF4DC');
+            calloutRightRect.setAttribute('stroke', '#E5C072');
+            calloutRightText.setAttribute('fill', '#C67E0F');
+            calloutRightText.textContent = 'net excitation → output';
+            calloutRight.setAttribute('opacity', ramp.toFixed(3));
+
+            renderSpikeTrain(PATH_OUT_RIGHT, 1.55, 0.24, 0.55, '#F0A929', 'glowAmber', 4.8, t);
+          }
+        }
+      }
+
+      function renderStep5() {
+        const x = Math.max(-1, Math.min(1, state.xNorm));
+        const lOut = leftOutput(x);
+        const rOut = rightOutput(x);
+
+        // Speaker on semicircle arc centered at (280, 395), radius 195
+        const angleRad = Math.PI * (0.5 - x * 0.5); // -1 -> PI (left), 0 -> PI/2 (top), +1 -> 0 (right)
+        const sx = 280 + 195 * Math.cos(angleRad);
+        const sy = 395 - 195 * Math.sin(angleRad);
+        const degToHead = Math.atan2(395 - sy, 280 - sx) * (180 / Math.PI);
+        s5Speaker.setAttribute('transform', `translate(${sx.toFixed(1)}, ${sy.toFixed(1)})`);
+        s5SpeakerIcon.setAttribute('transform', `rotate(${degToHead.toFixed(1)})`);
+
+        // LSO glow interpolation
+        s5LeftLsoHalo.setAttribute('opacity', (lOut * 0.95).toFixed(3));
+        s5LeftLsoBody.setAttribute('fill', lerpColor('#DFBE7A', '#F0A929', lOut));
+        s5LeftLsoBody.setAttribute('stroke', lerpColor('#A88740', '#C67E0F', lOut));
+
+        s5RightLsoHalo.setAttribute('opacity', (rOut * 0.95).toFixed(3));
+        s5RightLsoBody.setAttribute('fill', lerpColor('#DFBE7A', '#F0A929', rOut));
+        s5RightLsoBody.setAttribute('stroke', lerpColor('#A88740', '#C67E0F', rOut));
+
+        // Graph cursor
+        const gx = 895 + x * 310;
+        const gyL = 535 - lOut * 350;
+        const gyR = 535 - rOut * 350;
+        s5GuideLine.setAttribute('x1', gx.toFixed(1));
+        s5GuideLine.setAttribute('x2', gx.toFixed(1));
+        s5DotLeft.setAttribute('cx', gx.toFixed(1));
+        s5DotLeft.setAttribute('cy', gyL.toFixed(1));
+        s5DotRight.setAttribute('cx', gx.toFixed(1));
+        s5DotRight.setAttribute('cy', gyR.toFixed(1));
+
+        // Preset pills highlight
+        s5Pills.forEach(pill => {
+          pill.classList.remove('active', 'active-red', 'active-blue');
+          const target = parseFloat(pill.dataset.xnorm);
+          if (Math.abs(x - target) < 0.14) {
+            if (target < 0) pill.classList.add('active-red');
+            else if (target > 0) pill.classList.add('active-blue');
+            else pill.classList.add('active');
+          }
+        });
+      }
+
+      // Pointer drag helpers for Step 5
+      function clientToSvg(clientX, clientY) {
+        const pt = svg.createSVGPoint();
+        pt.x = clientX;
+        pt.y = clientY;
+        const ctm = svg.getScreenCTM();
+        if (!ctm) return { x: 0, y: 0 };
+        return pt.matrixTransform(ctm.inverse());
+      }
+
+      let draggingSpeaker = false;
+      let draggingGraph = false;
+
+      s5Speaker.addEventListener('pointerdown', e => {
+        if (state.step !== 5) return;
+        e.preventDefault();
+        stopAnimation();
+        draggingSpeaker = true;
+        s5Speaker.setPointerCapture(e.pointerId);
+        updateFromSpeaker(e.clientX, e.clientY);
+      });
+      s5Speaker.addEventListener('pointermove', e => {
+        if (!draggingSpeaker) return;
+        updateFromSpeaker(e.clientX, e.clientY);
+      });
+      s5Speaker.addEventListener('pointerup', e => {
+        draggingSpeaker = false;
+        try { s5Speaker.releasePointerCapture(e.pointerId); } catch (_) {}
+      });
+
+      function updateFromSpeaker(cx, cy) {
+        const p = clientToSvg(cx, cy);
+        const ang = Math.atan2(395 - p.y, p.x - 280);
+        const clamped = Math.max(0, Math.min(Math.PI, ang));
+        state.xNorm = 1 - (2 * clamped) / Math.PI;
+        render();
+      }
+
+      s5GraphHit.addEventListener('pointerdown', e => {
+        if (state.step !== 5) return;
+        e.preventDefault();
+        stopAnimation();
+        draggingGraph = true;
+        s5GraphHit.setPointerCapture(e.pointerId);
+        updateFromGraph(e.clientX);
+      });
+      s5GraphHit.addEventListener('pointermove', e => {
+        if (!draggingGraph) return;
+        updateFromGraph(e.clientX);
+      });
+      s5GraphHit.addEventListener('pointerup', e => {
+        draggingGraph = false;
+        try { s5GraphHit.releasePointerCapture(e.pointerId); } catch (_) {}
+      });
+
+      function updateFromGraph(cx) {
+        const p = clientToSvg(cx, 0);
+        state.xNorm = Math.max(-1, Math.min(1, (p.x - 895) / 310));
+        render();
+      }
+
+      // Wire up UI controls
+      stepTabs.forEach(tab => tab.addEventListener('click', () => goToStep(parseInt(tab.dataset.step, 10))));
+      btnPrev.addEventListener('click', () => { if (state.step > 1) goToStep(state.step - 1); });
+      btnNext.addEventListener('click', () => { if (state.step < 5) goToStep(state.step + 1); });
+      btnTrigger.addEventListener('click', triggerCurrentStep);
+
+      s1SpeakerBtn.addEventListener('click', () => {
+        if (state.step === 1) triggerCurrentStep();
+      });
+
+      // Step 2 direct ear / midline clicks
+      circuitLeftEar.addEventListener('click', () => {
+        if (state.step !== 2) return;
+        stopAnimation();
+        state.s2Mode = 'left';
+        playStereoTone(440, -0.7, 0.04, 0.18);
+        render();
+      });
+      circuitRightEar.addEventListener('click', () => {
+        if (state.step !== 2) return;
+        stopAnimation();
+        state.s2Mode = 'right';
+        playStereoTone(523.25, 0.7, 0.04, 0.18);
+        render();
+      });
+      midlineHit.addEventListener('click', () => {
+        if (state.step !== 2) return;
+        stopAnimation();
+        state.s2Mode = 'both';
+        playStereoTone(494, 0, 0.04, 0.18);
+        render();
+      });
+
+      s2Pills.forEach(pill => {
+        pill.addEventListener('click', () => {
+          if (state.step !== 2) return;
+          stopAnimation();
+          state.s2Mode = pill.dataset.s2mode;
+          playStereoTone(state.s2Mode === 'left' ? 440 : state.s2Mode === 'right' ? 523.25 : 494,
+            state.s2Mode === 'left' ? -0.7 : state.s2Mode === 'right' ? 0.7 : 0, 0.04, 0.18);
+          render();
+        });
+      });
+
+      s5Pills.forEach(pill => {
+        pill.addEventListener('click', () => {
+          if (state.step !== 5) return;
+          stopAnimation();
+          state.xNorm = parseFloat(pill.dataset.xnorm);
+          playStereoTone(620, state.xNorm * 0.85, 0.04, 0.16);
+          render();
+        });
+      });
+
+      speedBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.speed = parseFloat(btn.dataset.speed);
+          speedBtns.forEach(b => b.classList.toggle('active', b === btn));
+        });
+      });
+
+      btnAudio.addEventListener('click', () => {
+        state.soundOn = !state.soundOn;
+        btnAudio.classList.toggle('active', state.soundOn);
+        iconSoundOn.style.display = state.soundOn ? 'block' : 'none';
+        iconSoundOff.style.display = state.soundOn ? 'none' : 'block';
+        if (state.soundOn) ensureAudio();
+      });
+
+      // Keyboard shortcuts (Space, ArrowRight/ArrowLeft, keys 1–5)
+      window.addEventListener('keydown', e => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          triggerCurrentStep();
+        } else if (e.code === 'ArrowRight') {
+          e.preventDefault();
+          if (state.step < 5) goToStep(state.step + 1);
+        } else if (e.code === 'ArrowLeft') {
+          e.preventDefault();
+          if (state.step > 1) goToStep(state.step - 1);
+        } else if (['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].includes(e.code)) {
+          e.preventDefault();
+          goToStep(parseInt(e.code.replace('Digit', ''), 10));
+        }
+      });
+
+      // Initial render (Step 1 ready state, no autoplay)
+      render();
+    })();
+  </script>
+</body>
+</html>
