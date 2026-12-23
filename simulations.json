@@ -107,6 +107,11 @@
           "description": ""
         }
       ]
+    },
+    {
+      "id": "course-my0ki06t",
+      "name": "אימונולוגיה",
+      "simulations": []
     }
   ]
 }
