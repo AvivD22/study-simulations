@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>הדוגמה המרכזית באאוקריוטים</title>
+<style>
+:root{--bg:#eef1f9;--ink:#1b2440;--t:#0a7d8c}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121829;--ink:#e8ecf7;--t:#4cc3d1}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Arial,sans-serif}
+main{max-width:1200px;margin:auto;padding:16px}
+h1{font-size:1.4rem;margin:8px 0}
+canvas{display:block;width:100%;direction:ltr;background:#f6f8fd;border-radius:8px}
+p{min-height:3.2em;text-align:center;color:var(--t);font-weight:600;font-size:1.1rem}
+nav{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+button,select{font:inherit;padding:6px 12px;border:1px solid var(--t);border-radius:6px;background:none;color:inherit;cursor:pointer}
+button[aria-current]{background:var(--t);color:var(--bg)}
+.bar{display:flex;align-items:center;gap:10px;margin-top:10px;padding:8px 12px;background:#fff;color:#1b2440;border:1px solid #d5dbe8;border-radius:12px}
+.bar button{font:bold 15px monospace;min-width:34px;padding:6px;border:0;border-radius:8px;background:none;color:inherit;cursor:pointer}
+.bar .sp{border:1px solid #d5dbe8;background:#f0f4fb;min-width:52px}
+.tr{position:relative;flex:1;min-width:60px;height:24px}
+.tr input{-webkit-appearance:none;appearance:none;width:100%;height:24px;margin:0;background:linear-gradient(#dbe3f0,#dbe3f0) center/100% 6px no-repeat;cursor:pointer}
+.tr input::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid #1b2440}
+.tr input::-moz-range-thumb{width:10px;height:10px;border-radius:50%;background:#fff;border:2px solid #1b2440}
+.tr i{position:absolute;top:6px;width:1.5px;height:12px;background:#9aa6bd;pointer-events:none}
+.tm{font:13px monospace;white-space:nowrap}
+</style></head><body><main>
+<h1 id="h"></h1>
+<canvas id="v" width="1200" height="520"></canvas>
+<p id="p"></p>
+<div class="bar" dir="ltr"><button class="pp" aria-label="הפעל או עצור"></button><button class="rs" aria-label="התחל מחדש">↺</button><div class="tr"><input type="range" min="0" step="0.05" value="0" aria-label="ציר זמן"></div><span class="tm"></span><button class="sp" aria-label="מהירות">1×</button></div>
+</main>
+<script>
+const $=i=>document.getElementById(i),c=$('v').getContext('2d');
+const INK='#1b2440',TEAL='#0a7d8c',GREY='#8b93a7',RED='#c0392b',GOLD='#d4a017',PUR='#7a52b3';
+const R=[['Promoter (TATA box)','TATAAA','#d98324'],["5' UTR (Kozak)",'CCAC','#5b6fd6'],['Exon 1','ATGGTT','#2f9e6e'],['Intron 1','GTAG','#8b93a7'],['Exon 2','TCTTGG','#0a7d8c'],['Intron 2','GCAG','#8b93a7'],['Exon 3','GGCTGA','#4a7c2f'],["3' UTR (AAUAAA)",'AATAAA','#b5527a'],['Terminator','TTTT','#c0392b']];
+const cl=v=>Math.max(0,Math.min(1,v)),e=(u,a,b)=>{const x=cl((u-a)/(b-a));return x*x*(3-2*x)},L=(a,b,u)=>a+(b-a)*u;
+function A(a){c.globalAlpha=cl(a)}
+function box(x,y,w,h,col,a=1,r=5){A(a);c.fillStyle=col;c.beginPath();c.roundRect(x,y,w,h,r);c.fill();A(1)}
+function oval(x,y,rx,ry,col,a=1){A(a);c.fillStyle=col;c.beginPath();c.ellipse(x,y,rx,ry,0,0,7);c.fill();A(1)}
+function txt(s,x,y,size=15,col=INK,a=1){A(a);c.fillStyle=col;c.font=`bold ${size}px Arial`;c.textAlign='center';c.textBaseline='middle';c.fillText(s,x,y);A(1)}
+function tile(ch,x,y,col,a=1,w=24){box(x,y,w-2,28,col,a);txt(ch,x+w/2-1,y+15,Math.min(16,w-4),'#fff',a)}
+const rna=s=>s.replace(/T/g,'U'),comp=s=>s.replace(/./g,b=>({A:'T',T:'A',C:'G',G:'C'})[b]);
+function seg(i,x,y,w=24,a=1,str=rna(R[i][1]),lab=true,ly=46){[...str].forEach((b,k)=>tile(b,x+k*w,y,R[i][2],a,w));if(lab)txt(R[i][0],x+str.length*w/2,y+ly,13,R[i][2],a)}
+function place(ids,w=24){let x=600-ids.reduce((s,i)=>s+R[i][1].length*w,0)/2,m={};ids.forEach(i=>{m[i]=x;x+=R[i][1].length*w});m.end=x;return m}
+function cap(x,y,a=1){oval(x-17,y+14,15,15,GOLD,a);txt('Cap',x-17,y+14,12,'#fff',a)}
+function tail(x,y,n,w=24){for(let k=0;k<n;k++)tile('A',x+k*w,y,GOLD,1,w)}
+function room(name){box(12,12,1176,496,'#e7e3f4',.5,40);txt(name,110,42,18,PUR)}
+function dna(u){const m=place([0,1,2,3,4,5,6,7,8]);R.forEach((r,i)=>{const a=u==null?1:e(u,i*.07,i*.07+.12);seg(i,m[i],200,24,a,r[1],false);seg(i,m[i],232,24,a,comp(r[1]),false);txt(r[0],m[i]+r[1].length*12,i%2?172:150,13,r[2],a)});
+ txt("5'",m[0]-18,214);txt("3'",m.end+16,214);txt("3'",m[0]-18,246);txt("5'",m.end+16,246);txt('+1 ↓',m[1]+10,120,14,TEAL);return m}
+// translation
+const M='CCACAUGGUUUCUUGGGGCUGAAAUAAAAAAAAA',AA=['Met','Val','Ser','Trp','Gly'],AC=['UAC','CAA','AGA','ACC','CCG'];
+const ix=i=>95+i*30,cen=k=>ix(4+3*k)+44;
+function mrna(){[...M].forEach((b,i)=>tile(b,ix(i),390,i<4?R[1][2]:i<10?R[2][2]:i<16?R[4][2]:i<22?R[6][2]:i<28?R[7][2]:GOLD,1,30));cap(95,390);txt("5'",45,425);txt("3'",1135,405)}
+function large(x,y=0,a=1){oval(x,285+y,150,100,PUR,.18*a);txt('60S',x+125,215+y,14,PUR,a);['E','P','A'].forEach((s,i)=>txt(s,x+(i-1)*90,200+y,20,PUR,a))}
+function small(x,y=0,a=1){oval(x,448+y,150,32,PUR,.35*a);txt('40S',x,462+y,14,INK,a)}
+function trna(k,dy=0,a=1){const x=cen(k);box(x-6,305+dy,12,50,GREY,a);[...AC[k]].forEach((b,i)=>tile(b,x-44+i*30,355+dy,i==2?GOLD:'#59627a',a,30))}
+function chain(x,n,y=290,a=1){for(let i=0;i<n;i++){const d=n-1-i,px=x-d*38,py=y-d*14;oval(px,py,21,21,TEAL,a);txt(AA[i],px,py,13,'#fff',a)}}
+const S=[
+['מבנה הגן ב-DNA',9,['בגרעין: DNA דו-גדילי. למעלה הגדיל המקודד (Sense) 5′→3′, למטה גדיל התבנית (Anti-sense) 3′→5′','הפרומוטור הוא אזור בקרה לפני +1 ואינו מתועתק. אחריו: UTR, אקסונים, אינטרונים וטרמינטור'],u=>{room('Nucleus');dna(u)}],
+['שעתוק: DNA ← pre-mRNA',12,['פקטורי שעתוק נקשרים ל-TATA box ומגייסים את RNA Polymerase II','הפולימראז קורא את התבנית 3′→5′ ובונה RNA בכיוון 5′→3′','ה-pre-mRNA זהה לגדיל המקודד, עם U במקום T. כולל אינטרונים ורצף הטרמינטור'],u=>{room('Nucleus');const m=dna();const f=e(u,.18,.95)*40,n=Math.floor(f);
+ oval(m[0]+50,186,30,20,'#d98324',e(u,.02,.1));oval(m[0]+100,186,26,20,'#d98324',e(u,.06,.14));txt('TFs',m[0]+72,100,14,'#d98324',e(u,.05,.15));
+ const px=m[1]+Math.min(f,39)*24;oval(px,240,55,75,TEAL,.3*e(u,.1,.18));txt('RNA Pol II',px,330,15,TEAL,e(u,.1,.18));
+ const s=R.slice(1).flatMap(r=>[...rna(r[1])].map(b=>[b,r[2]]));for(let k=0;k<n;k++)tile(s[k][0],m[1]+k*24,380,s[k][1]);txt('pre-mRNA',m[1]+40,430)}],
+["עיבוד: 5′ Cap, חיתוך וזנב Poly-A",10,['בקצה 5′ מתווסף 7-methylguanosine Cap: מגן מפירוק ומגייס את 40S','איתות AAUAAA מזוהה, ואנזים חיתוך מסיר את מקטע הטרמינטור','Poly-A polymerase מוסיף זנב אדנינים. (בתא, העיבוד חופף בחלקו לשעתוק)'],u=>{room('Nucleus');const m=place([1,2,3,4,5,6,7,8]),g=e(u,.42,.62);
+ for(let i=1;i<8;i++)seg(i,m[i],260);seg(8,m[8]+g*40,260+g*150+(u>.65?0:0),24,1-g);cap(m[1],260,e(u,.08,.25));
+ txt('✂ cleavage',m[8],215,18,RED,e(u,.35,.42)*(1-e(u,.6,.66)));tail(m[8],260,Math.floor(e(u,.66,.95)*6));txt('Poly-A tail',m[8]+72,306,13,GOLD,e(u,.7,.8))}],
+['שחבור (Splicing)',9,['ה-Spliceosome מזהה כל אינטרון: מתחיל ב-GU ומסתיים ב-AG','האינטרונים נחתכים החוצה והאקסונים מתחברים: נוצר mRNA בוגר'],u=>{room('Nucleus');const a=place([1,2,3,4,5,6,7]),b=place([1,2,4,6,7]),g=e(u,.55,.85),o=e(u,.4,.62);
+ [1,2,4,6,7].forEach(i=>seg(i,L(a[i],b[i],g),300));[3,5].forEach(i=>{oval(a[i]+48,314-o*130,70,42,PUR,.3*e(u,.08,.22)*(1-o));seg(i,a[i],300-o*130,24,1-e(u,.55,.7))});
+ txt('Spliceosome',600,240,17,PUR,e(u,.1,.22)*(1-o));cap(L(a[1],b[1],g),300);tail(L(a.end,b.end,g),300,6)}],
+['שחבור חלופי',8,['מאותו pre-mRNA אפשר לדלג על אקסון 2','שתי איזופורמות: חלבונים באורך שונה ואולי בתפקוד שונה, מאותו גן'],u=>{room('Nucleus');const a=place([1,2,4,6,7]),b=place([1,2,6,7]),o=e(u,.2,.45),g=e(u,.45,.7);
+ [1,2,4,6,7].forEach(i=>seg(i,a[i],130));cap(a[1],130);tail(a.end,130,6);txt('Met – Val – Ser – Trp – Gly',600,215,20,TEAL);
+ [1,2,6,7].forEach(i=>seg(i,L(a[i],b[i],g),330));seg(4,a[4],330+o*100,24,1-o);cap(L(a[1],b[1],g),330);tail(L(a.end,b.end,g),330,6);txt('Met – Val – Gly',600,420,20,TEAL,e(u,.7,.85))}],
+['יצוא מהגרעין',7,['רק mRNA עם Cap, שחבור מלא וזנב Poly-A עובר דרך נקבוביות הגרעין (Nuclear pore)','שעתוק בגרעין ותרגום בציטוזול: הפרדה במרחב ובזמן'],u=>{box(12,12,575,496,'#e7e3f4',.6,40);txt('Nucleus',110,42,18,PUR);txt('Cytosol',1090,42,18,TEAL);box(590,12,14,240,PUR);box(590,325,14,183,PUR);txt('Nuclear pore',597,345+30,14,PUR);
+ let x=L(70,660,e(u,.15,.85));cap(x,272);[1,2,4,6,7].forEach(i=>{seg(i,x,272,16,1,rna(R[i][1]),false);x+=R[i][1].length*16});tail(x,272,6,16)}],
+['תחילת התרגום',9,["תת-היחידה 40S, עם tRNA של Met, נקשרת ל-5′ Cap",'היא סורקת את ה-5′ UTR עד AUG בהקשר Kozak','60S מצטרפת ונוצר ריבוזום 80S. קודון ההתחלה נמצא באתר P'],u=>{txt('Cytosol',110,42,18,TEAL);mrna();const x=L(190,cen(0),e(u,.25,.68)),a=e(u,0,.15),g=e(u,.72,.92);small(x,0,a);
+ c.save();c.translate(x-cen(0),0);trna(0,0,a);chain(cen(0),1,290,a);c.restore();large(x,-90*(1-g),g)}],
+['הארכה: אתרי E, P, A',20,['Aminoacyl-tRNA נכנס לאתר A. האנטיקודון שלו (3′→5′) מזדווג לקודון','נוצר קשר פפטידי: השרשרת עוברת מה-tRNA שב-P ל-tRNA שב-A','טרנסלוקציה: הריבוזום זז קודון אחד. ה-tRNA הריק עובר ל-E ויוצא','Wobble (זהב): בעמדה 3 של הקודון הזיווג גמיש, ולכן tRNA אחד יכול לזהות כמה קודונים'],u=>{txt('Cytosol',110,42,18,TEAL);mrna();const t=u*4,k=Math.min(3,Math.floor(t)),f=t-k,x=L(cen(k),cen(k+1),e(f,.6,1));small(x);large(x);
+ if(k){const o=e(f,0,.4);trna(k-1,-90*o,1-o)}trna(k);trna(k+1,-150*(1-e(f,0,.4)),e(f,0,.2));
+ const g=e(f,.4,.6),y=290-150*(1-e(f,0,.4)),a=e(f,0,.2);
+ if(g<1){chain(L(cen(k),cen(k+1)-38,g),k+1,290-14*g);oval(cen(k+1),y,21,21,TEAL,a);txt(AA[k+1],cen(k+1),y,13,'#fff',a)}else chain(cen(k+1),k+2)}],
+['סיום התרגום',9,['קודון הסיום UGA נמצא באתר A. אין לו tRNA (גם UAA ו-UAG הם קודוני סיום)','Release Factor נכנס ל-A ומשחרר את הפוליפפטיד','תת-היחידות נפרדות. התקבל החלבון Met-Val-Ser-Trp-Gly'],u=>{txt('Cytosol',110,42,18,TEAL);mrna();const g=e(u,.72,1),x=cen(4);small(x,30*g,1-g);large(x,-80*g,1-g);trna(3,-90*e(u,0,.25),1-e(u,0,.25));trna(4,-60*g,1-g);
+ const d=e(u,.08,.32);box(cen(5)-32,300-160*(1-d),64,80,RED,d*(1-g),20);txt('RF',cen(5),340-160*(1-d),18,'#fff',d*(1-g));const o=e(u,.42,.7);chain(x-o*40,5,290-o*130)}]];
+function mkBar(total,marks,p){const q=s=>document.querySelector('.bar '+s),r=q('input'),f=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'),R=[1,1.5,2,.5];let k=0;
+r.max=total;r.oninput=()=>p.seek(+r.value);q('.pp').onclick=p.toggle;q('.rs').onclick=p.restart;q('.sp').onclick=()=>{k=(k+1)%R.length;p.rate(R[k]);q('.sp').textContent=R[k]+'×'};
+marks.forEach(m=>{const i=document.createElement('i');i.style.left=`calc(7px + (100% - 14px) * ${m/total})`;q('.tr').append(i)});
+return()=>{const t=p.t();r.value=t;q('.tm').textContent=f(t)+' / '+f(total);const s=p.on()?'❚❚':'▶\uFE0E';if(q('.pp').textContent!=s)q('.pp').textContent=s}}
+const starts=[];let TOT=0;S.forEach(q=>{starts.push(TOT);TOT+=q[1]});
+let T=0,on=!matchMedia('(prefers-reduced-motion:reduce)').matches,rate=1,last;
+const sync=mkBar(TOT,starts.slice(1),{t:()=>T,seek:x=>T=x,on:()=>on,toggle:()=>{if(!on&&T>=TOT)T=0;on=!on},restart:()=>{T=0;on=true},rate:x=>rate=x});
+function loop(t){const dt=Math.min(.1,(t-(last||t))/1000);last=t;if(on){T+=dt*rate;if(T>=TOT){T=TOT;on=false}}
+ let s=S.length-1;while(starts[s]>T)s--;const u=cl((T-starts[s])/S[s][1]),h=`${s+1}. ${S[s][0]}`;if($('h').textContent!=h)$('h').textContent=h;
+ c.clearRect(0,0,1200,520);S[s][3](u);const n=S[s][2],q=n[Math.min(n.length-1,Math.floor(u*n.length))];if($('p').textContent!=q)$('p').textContent=q;sync();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script></body></html>
