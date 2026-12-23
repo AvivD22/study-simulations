@@ -111,13 +111,7 @@
     {
       "id": "course-my0ki06t",
       "name": "אימונולוגיה",
-      "simulations": [
-        {
-          "title": "VDJ",
-          "file": "course-my0ki06t/sim-my0kihgq.html",
-          "description": ""
-        }
-      ]
+      "simulations": []
     }
   ]
 }
