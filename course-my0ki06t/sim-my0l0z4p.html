@@ -1,0 +1,1499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Immunology: V(D)J Recombination</title>
+  <style>
+    :root {
+      --outer-bg: #e7eef3;
+      --stage-bg: #f4f8fb;
+      --ink: #0f2230;
+      --muted: #5b7080;
+      --teal: #197d97;
+      --teal-soft: #9ac0cd;
+      --pill-off: #c8d9e3;
+      --bar-bg: #ffffff;
+      --bar-border: #d2e0e8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--outer-bg);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: var(--ink);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .app {
+      width: min(100vw - 24px, calc((100vh - 80px) * 16 / 9));
+      max-width: 1120px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .stage-wrap {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: var(--stage-bg);
+      border-radius: 12px;
+      border: 1px solid var(--bar-border);
+      box-shadow: 0 12px 34px rgba(15, 34, 48, 0.08);
+      overflow: hidden;
+      position: relative;
+      cursor: pointer;
+    }
+
+    svg#stage {
+      width: 100%;
+      height: 100%;
+      display: block;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* IMPORTANT: No CSS transitions on animated SVG elements to guarantee 60fps */
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    .step-pill {
+      cursor: pointer;
+    }
+
+    /* Minimal control bar directly beneath stage */
+    .controls {
+      height: 48px;
+      background: var(--bar-bg);
+      border: 1px solid var(--bar-border);
+      border-radius: 11px;
+      box-shadow: 0 6px 18px rgba(15, 34, 48, 0.06);
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .ctrl-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease;
+      flex-shrink: 0;
+    }
+
+    .ctrl-btn:hover {
+      background: #edf4f8;
+      color: var(--teal);
+    }
+
+    .ctrl-btn svg {
+      width: 18px;
+      height: 18px;
+      fill: currentColor;
+    }
+
+    .progress-wrap {
+      flex: 1;
+      height: 28px;
+      display: flex;
+      align-items: center;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: #dce7ee;
+      border-radius: 999px;
+      position: relative;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--teal);
+      border-radius: 999px;
+    }
+
+    .progress-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2.5px solid var(--teal);
+      box-shadow: 0 2px 6px rgba(15, 34, 48, 0.18);
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      left: 0%;
+      pointer-events: none;
+    }
+
+    .tick {
+      position: absolute;
+      top: -3px;
+      width: 1.5px;
+      height: 12px;
+      background: rgba(15, 34, 48, 0.2);
+      pointer-events: none;
+    }
+
+    .tooltip {
+      position: absolute;
+      bottom: 32px;
+      transform: translateX(-50%);
+      background: var(--ink);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.12s ease;
+      box-shadow: 0 4px 12px rgba(15, 34, 48, 0.22);
+    }
+
+    .progress-wrap:hover .tooltip {
+      opacity: 1;
+    }
+
+    .time-readout {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      min-width: 90px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .speed-btn {
+      min-width: 48px;
+      height: 30px;
+      padding: 0 8px;
+      border-radius: 7px;
+      border: 1px solid var(--bar-border);
+      background: #f4f8fb;
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease;
+      flex-shrink: 0;
+    }
+
+    .speed-btn:hover {
+      background: #e6f0f5;
+      border-color: var(--teal-soft);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="stage-wrap" id="stageWrap" title="Click to Play / Pause">
+      <svg id="stage" viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <filter id="softShadow" x="-12%" y="-12%" width="124%" height="134%">
+            <feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#0f2230" flood-opacity="0.08" />
+          </filter>
+        </defs>
+
+        <!-- Clean icy stage background -->
+        <rect x="0" y="0" width="1280" height="720" fill="#f4f8fb" />
+
+        <!-- Persistent Header -->
+        <g id="header">
+          <text x="48" y="36" font-size="13" font-weight="600" fill="#4e7083" letter-spacing="0.2">
+            Immunology: V(D)J recombination
+          </text>
+          <text id="stepTitle" x="48" y="66" font-size="25" font-weight="700" fill="#0f2230">
+            1. The starting point: genes in pieces
+          </text>
+          <g id="stepPills"></g>
+        </g>
+
+        <!-- Persistent pooled chapter layers (never innerHTML-wiped per frame) -->
+        <g id="scene1" opacity="0"></g>
+        <g id="scene2" opacity="0"></g>
+        <g id="scene3" opacity="0"></g>
+        <g id="scene4" opacity="0"></g>
+        <g id="scene5" opacity="0"></g>
+        <g id="scene6" opacity="0"></g>
+        <g id="scene7" opacity="0"></g>
+
+        <!-- Reusable high-detail Asymmetric RAG Ring overlay -->
+        <g id="ringLayer" opacity="0" visibility="hidden"></g>
+
+        <!-- Persistent Bottom Caption -->
+        <text id="captionText" x="640" y="668" text-anchor="middle" font-size="16" font-weight="600" fill="#247a94"></text>
+      </svg>
+    </div>
+
+    <div class="controls" aria-label="Video player controls">
+      <button class="ctrl-btn" id="playPauseBtn" aria-label="Play or pause" title="Play / Pause (Space)">
+        <svg id="playIcon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+      </button>
+      <button class="ctrl-btn" id="restartBtn" aria-label="Restart" title="Restart">
+        <svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>
+      </button>
+
+      <div class="progress-wrap" id="progressWrap">
+        <div class="tooltip" id="progressTooltip">1. Genes in pieces</div>
+        <div class="progress-track" id="progressTrack">
+          <div class="progress-fill" id="progressFill"></div>
+          <div class="progress-thumb" id="progressThumb"></div>
+        </div>
+      </div>
+
+      <div class="time-readout" id="timeReadout">0:00 / 2:09</div>
+      <button class="speed-btn" id="speedBtn" title="Playback speed">1×</button>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const NS = 'http://www.w3.org/2000/svg';
+      const DURATION = 129.0;
+      const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
+
+      const CHAPTERS = [
+        { num: 1, start: 0.0,   end: 12.0,  short: 'Genes in pieces',        title: '1. The starting point: genes in pieces' },
+        { num: 2, start: 12.0,  end: 28.5,  short: 'The 12/23 rule',         title: '2. Signals next to each segment: the 12/23 rule' },
+        { num: 3, start: 28.5,  end: 51.5,  short: 'Heavy chain: D joins J', title: '3. Heavy chain, step one: D joins J' },
+        { num: 4, start: 51.5,  end: 78.5,  short: 'Heavy chain: V joins DJ',title: '4. Heavy chain, step two: V joins DJ' },
+        { num: 5, start: 78.5,  end: 98.0,  short: 'Junctional diversity',   title: '5. At the junction: extra diversity' },
+        { num: 6, start: 98.0,  end: 113.5, short: 'Light chain (κ): V–J',   title: '6. Light chain (κ): V joins J' },
+        { num: 7, start: 113.5, end: 129.0, short: 'From DNA to antibody',   title: '7. From DNA to antibody' }
+      ];
+
+      const C = {
+        V: '#df5258',
+        D: '#26986d',
+        J: '#f2bf26', JText: '#2a2614',
+        C: '#2d74b7',
+        CLight: '#5b8fb9',
+        L: '#8ea0ad',
+        RSS12: '#ea8a1e',
+        RSS23: '#7c5ab8',
+        HEP: '#c8373e',
+        NON: '#4b5c73',
+        RAGFill: 'rgba(155, 128, 204, 0.25)',
+        RAGText: '#7e62b5',
+        DNAOuter: '#7d8f9c',
+        DNAInner: '#eef3f6',
+        Focus: '#197d97',
+        Valid: '#1e7e90',
+        Invalid: '#d85763',
+        P: '#2b7fc2',
+        N: '#8d52c4',
+        Fill: '#5da2b3',
+        mRNA: '#df9f3a',
+        Ink: '#0f2230',
+        Muted: '#5e7485'
+      };
+
+      // ---- Math & Silky Easing Functions ----
+      const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+      const seg = (t, a, b) => clamp01((t - a) / (b - a));
+      const lerp = (a, b, p) => a + (b - a) * p;
+      const easeOutCubic = (p) => 1 - Math.pow(1 - p, 3);
+      const easeInOutCubic = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+      const easeInOutQuint = (p) => (p < 0.5 ? 16 * p * p * p * p * p : 1 - Math.pow(-2 * p + 2, 5) / 2);
+      const smootherstep = (p) => {
+        const x = clamp01(p);
+        return x * x * x * (x * (x * 6 - 15) + 10);
+      };
+      const fadeWin = (t, a, b, fi = 0.4, fo = 0.4) => {
+        if (t <= a || t >= b) return 0;
+        const i = fi > 0 ? clamp01((t - a) / fi) : 1;
+        const o = fo > 0 ? clamp01((b - t) / fo) : 1;
+        return Math.min(i, o);
+      };
+
+      function formatTime(sec) {
+        const s = Math.max(0, Math.floor(sec));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return `${m}:${r < 10 ? '0' : ''}${r}`;
+      }
+
+      // ---- Exact Constant-Length Circular Arc DNA Loop Solver ----
+      function solveLoopArc(w, S) {
+        if (w >= S - 0.05) {
+          return { straight: true, theta: 0, R: 0, cx: 0, cy: 0 };
+        }
+        const ratio = Math.min(0.999999, Math.max(0.0001, w / S));
+        let lo = 0.0001;
+        let hi = Math.PI - 0.01;
+        for (let i = 0; i < 14; i++) {
+          const mid = (lo + hi) * 0.5;
+          if (Math.sin(mid) / mid > ratio) lo = mid;
+          else hi = mid;
+        }
+        const theta = (lo + hi) * 0.5;
+        const R = S / (2 * theta);
+        return { straight: false, theta, R };
+      }
+
+      // ---- Minimal SVG DOM Factory ----
+      function el(tag, attrs = {}, parent = null) {
+        const node = document.createElementNS(NS, tag);
+        for (const [k, v] of Object.entries(attrs)) {
+          node.setAttribute(k, String(v));
+        }
+        if (parent) parent.appendChild(node);
+        return node;
+      }
+
+      function setOp(node, op) {
+        const c = clamp01(op);
+        node.setAttribute('opacity', c.toFixed(3));
+        node.setAttribute('visibility', c > 0.004 ? 'visible' : 'hidden');
+      }
+
+      function createDoubleStrand(parent) {
+        const outer = el('path', {
+          fill: 'none', stroke: C.DNAOuter, 'stroke-width': 9,
+          'stroke-linecap': 'round', 'stroke-linejoin': 'round'
+        }, parent);
+        const inner = el('path', {
+          fill: 'none', stroke: C.DNAInner, 'stroke-width': 5,
+          'stroke-linecap': 'round', 'stroke-linejoin': 'round'
+        }, parent);
+        return {
+          setD(d) {
+            outer.setAttribute('d', d);
+            inner.setAttribute('d', d);
+          }
+        };
+      }
+
+      function createGeneBlock(parent, w, h, label, type, opts = {}) {
+        const g = el('g', {}, parent);
+        const fill = opts.fill || { V: C.V, D: C.D, J: C.J, C: C.C, L: C.L }[type];
+        const tFill = opts.textColor || (type === 'J' ? C.JText : '#ffffff');
+        const sel = el('rect', {
+          x: -w / 2 - 5, y: -h / 2 - 5, width: w + 10, height: h + 10, rx: 10,
+          fill: 'none', stroke: C.Focus, 'stroke-width': 3.5, opacity: 0
+        }, g);
+        const rect = el('rect', {
+          x: -w / 2, y: -h / 2, width: w, height: h, rx: opts.rx ?? 6,
+          fill, filter: 'url(#softShadow)'
+        }, g);
+        const text = el('text', {
+          x: 0, y: (opts.fontSize ?? 14) * 0.36, 'text-anchor': 'middle',
+          'font-size': opts.fontSize ?? 14, 'font-weight': 700, fill: tFill
+        }, g);
+        text.textContent = label;
+        return { g, sel, rect, text, w, h };
+      }
+
+      function createRssTri(parent, x, y, bp) {
+        const col = bp === 12 ? C.RSS12 : C.RSS23;
+        const g = el('g', { transform: `translate(${x}, ${y})` }, parent);
+        el('polygon', { points: '-6,-12 6,-12 0,0', fill: col }, g);
+        const lbl = el('text', {
+          x: 0, y: -15, 'text-anchor': 'middle',
+          'font-size': 10, 'font-weight': 700, fill: col
+        }, g);
+        lbl.textContent = String(bp);
+        return g;
+      }
+
+      function createRssLegend(parent) {
+        const g = el('g', { transform: 'translate(48, 108)' }, parent);
+        el('polygon', { points: '0,0 11,0 5.5,10', fill: C.RSS12 }, g);
+        const t1 = el('text', { x: 18, y: 9, 'font-size': 12.5, 'font-weight': 600, fill: C.Muted }, g);
+        t1.textContent = 'RSS with 12 bp spacer';
+        el('polygon', { points: '0,21 11,21 5.5,31', fill: C.RSS23 }, g);
+        const t2 = el('text', { x: 18, y: 30, 'font-size': 12.5, 'font-weight': 600, fill: C.Muted }, g);
+        t2.textContent = 'RSS with 23 bp spacer';
+        return g;
+      }
+
+      // ---- DOM Refs ----
+      const stageWrap = document.getElementById('stageWrap');
+      const stepTitleEl = document.getElementById('stepTitle');
+      const stepPillsEl = document.getElementById('stepPills');
+      const captionEl = document.getElementById('captionText');
+      const playPauseBtn = document.getElementById('playPauseBtn');
+      const playIcon = document.getElementById('playIcon');
+      const restartBtn = document.getElementById('restartBtn');
+      const progressWrap = document.getElementById('progressWrap');
+      const progressTrack = document.getElementById('progressTrack');
+      const progressFill = document.getElementById('progressFill');
+      const progressThumb = document.getElementById('progressThumb');
+      const progressTooltip = document.getElementById('progressTooltip');
+      const timeReadout = document.getElementById('timeReadout');
+      const speedBtn = document.getElementById('speedBtn');
+
+      const scenes = [1,2,3,4,5,6,7].map((i) => document.getElementById(`scene${i}`));
+      const ringLayer = document.getElementById('ringLayer');
+
+      // ---- Build Top-Right Chapter Pills ----
+      const pillNodes = CHAPTERS.map((ch, idx) => {
+        const cx = 1004 + idx * 38;
+        const g = el('g', { class: 'step-pill' }, stepPillsEl);
+        const circle = el('circle', { cx, cy: 44, r: 14, fill: '#c8d9e3' }, g);
+        const txt = el('text', {
+          x: cx, y: 49, 'text-anchor': 'middle',
+          'font-size': 13, 'font-weight': 700, fill: '#ffffff'
+        }, g);
+        txt.textContent = String(ch.num);
+        g.addEventListener('click', (e) => {
+          e.stopPropagation();
+          seekTo(ch.start + 0.01);
+        });
+        return { circle, txt };
+      });
+
+      // Chapter tick marks on scrub bar
+      CHAPTERS.forEach((ch, idx) => {
+        if (idx === 0) return;
+        const tick = document.createElement('div');
+        tick.className = 'tick';
+        tick.style.left = `${(ch.start / DURATION) * 100}%`;
+        progressTrack.appendChild(tick);
+      });
+
+      // ================================================================
+      // SCENE 1: Genes in pieces (0.0 – 12.0s)
+      // ================================================================
+      const s1 = (() => {
+        const root = scenes[0];
+        const yH = 225, yK = 435;
+        const gH = el('g', {}, root);
+        const lblH = el('text', { x: 82, y: yH - 42, 'font-size': 17, 'font-weight': 700, fill: C.Ink }, gH);
+        lblH.textContent = 'Heavy-chain locus (germline DNA)';
+        const dsH = createDoubleStrand(gH);
+        dsH.setD(`M 82 ${yH} L 1198 ${yH}`);
+
+        const gHV = el('g', {}, gH);
+        createGeneBlock(gHV, 64, 42, 'V1', 'V').g.setAttribute('transform', `translate(142,${yH})`);
+        createGeneBlock(gHV, 64, 42, 'V2', 'V').g.setAttribute('transform', `translate(234,${yH})`);
+        el('text', { x: 300, y: yH + 6, 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700, fill: C.Muted }, gHV).textContent = '···';
+        createGeneBlock(gHV, 64, 42, 'Vn', 'V').g.setAttribute('transform', `translate(366,${yH})`);
+        el('text', { x: 254, y: yH + 48, 'text-anchor': 'middle', 'font-size': 14.5, 'font-weight': 700, fill: C.V }, gHV).textContent = 'V: ~65 segments';
+
+        const gHD = el('g', {}, gH);
+        createGeneBlock(gHD, 52, 42, 'D1', 'D').g.setAttribute('transform', `translate(490,${yH})`);
+        createGeneBlock(gHD, 52, 42, 'D2', 'D').g.setAttribute('transform', `translate(564,${yH})`);
+        createGeneBlock(gHD, 52, 42, 'D3', 'D').g.setAttribute('transform', `translate(638,${yH})`);
+        el('text', { x: 564, y: yH + 48, 'text-anchor': 'middle', 'font-size': 14.5, 'font-weight': 700, fill: C.D }, gHD).textContent = 'D: 27 segments';
+
+        const gHJ = el('g', {}, gH);
+        createGeneBlock(gHJ, 50, 42, 'J1', 'J').g.setAttribute('transform', `translate(768,${yH})`);
+        createGeneBlock(gHJ, 50, 42, 'J2', 'J').g.setAttribute('transform', `translate(838,${yH})`);
+        createGeneBlock(gHJ, 50, 42, 'J3', 'J').g.setAttribute('transform', `translate(908,${yH})`);
+        el('text', { x: 838, y: yH + 48, 'text-anchor': 'middle', 'font-size': 14.5, 'font-weight': 700, fill: '#b88b0b' }, gHJ).textContent = 'J: 6 segments';
+
+        const gHC = el('g', {}, gH);
+        createGeneBlock(gHC, 118, 46, 'Cμ', 'C', { fontSize: 17 }).g.setAttribute('transform', `translate(1078,${yH})`);
+        el('text', { x: 1078, y: yH + 48, 'text-anchor': 'middle', 'font-size': 14.5, 'font-weight': 700, fill: C.C }, gHC).textContent = 'constant region';
+
+        const gK = el('g', {}, root);
+        el('text', { x: 82, y: yK - 42, 'font-size': 17, 'font-weight': 700, fill: C.Ink }, gK).textContent = 'κ light-chain locus';
+        createDoubleStrand(gK).setD(`M 82 ${yK} L 1198 ${yK}`);
+        createGeneBlock(gK, 62, 42, 'V1', 'V').g.setAttribute('transform', `translate(142,${yK})`);
+        createGeneBlock(gK, 62, 42, 'V2', 'V').g.setAttribute('transform', `translate(226,${yK})`);
+        createGeneBlock(gK, 62, 42, 'V3', 'V').g.setAttribute('transform', `translate(310,${yK})`);
+        el('text', { x: 374, y: yK + 6, 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700, fill: C.Muted }, gK).textContent = '···';
+        createGeneBlock(gK, 64, 42, 'V40', 'V').g.setAttribute('transform', `translate(436,${yK})`);
+        el('text', { x: 288, y: yK + 48, 'text-anchor': 'middle', 'font-size': 14.5, 'font-weight': 700, fill: C.V }, gK).textContent = 'V: ~40 segments';
+
+        [626, 694, 762, 830, 898].forEach((jx, i) => {
+          createGeneBlock(gK, 48, 42, `J${i + 1}`, 'J').g.setAttribute('transform', `translate(${jx},${yK})`);
+        });
+        el('text', { x: 762, y: yK + 48, 'text-anchor': 'middle', 'font-size': 14.5, 'font-weight': 700, fill: '#b88b0b' }, gK).textContent = 'J: 5 segments';
+        createGeneBlock(gK, 118, 46, 'Cκ', 'C', { fontSize: 17 }).g.setAttribute('transform', `translate(1078,${yK})`);
+        el('text', { x: 1078, y: yK + 48, 'text-anchor': 'middle', 'font-size': 14.5, 'font-weight': 600, fill: C.Muted }, gK).textContent = 'no D segments!';
+
+        return {
+          update(t) {
+            setOp(gH, easeOutCubic(seg(t, 0.0, 0.9)));
+            setOp(gHV, easeOutCubic(seg(t, 0.4, 1.8)));
+            setOp(gHD, easeOutCubic(seg(t, 2.0, 3.2)));
+            setOp(gHJ, easeOutCubic(seg(t, 3.3, 4.5)));
+            setOp(gHC, easeOutCubic(seg(t, 4.6, 5.8)));
+            const pk = easeOutCubic(seg(t, 6.2, 7.6));
+            setOp(gK, pk);
+            gK.setAttribute('transform', `translate(0, ${(1 - pk) * 14})`);
+            return t < 6.0
+              ? 'In germline DNA the antibody gene is split into separate segments'
+              : 'Each B cell picks one segment of each type and joins them';
+          }
+        };
+      })();
+
+      // ================================================================
+      // SCENE 2: Signals & the 12/23 rule (12.0 – 28.5s)
+      // ================================================================
+      const s2 = (() => {
+        const root = scenes[1];
+        const y = 305;
+        const gBase = el('g', {}, root);
+        createDoubleStrand(gBase).setD(`M 60 ${y} L 1220 ${y}`);
+        const bV = createGeneBlock(gBase, 84, 52, 'V', 'V', { fontSize: 18 });
+        bV.g.setAttribute('transform', `translate(105,${y})`);
+        const bD = createGeneBlock(gBase, 84, 52, 'D', 'D', { fontSize: 18 });
+        bD.g.setAttribute('transform', `translate(640,${y})`);
+        const bJ = createGeneBlock(gBase, 84, 52, 'J', 'J', { fontSize: 18 });
+        bJ.g.setAttribute('transform', `translate(1175,${y})`);
+
+        const gHep = el('g', {}, root);
+        const make7 = (x) => {
+          const g = el('g', {}, gHep);
+          el('rect', { x: -16, y: -17, width: 32, height: 34, rx: 5, fill: C.HEP }, g);
+          el('text', { x: 0, y: 5, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 800, fill: '#fff' }, g).textContent = '7';
+          return g;
+        };
+        const h1 = make7(0), h2 = make7(0), h3 = make7(0), h4 = make7(0);
+        const tHep = el('text', { x: 205, y: 422, 'font-size': 16.5, 'font-weight': 700, fill: C.HEP }, gHep);
+        tHep.innerHTML = 'heptamer (7):  <tspan class="mono">CACAGTG</tspan>';
+
+        const gNon = el('g', {}, root);
+        const sp1 = el('rect', { x: 188, y: y - 5, width: 0, height: 10, rx: 3, fill: C.RSS23 }, gNon);
+        const sp2 = el('rect', { x: 560, y: y - 5, width: 0, height: 10, rx: 3, fill: C.RSS12 }, gNon);
+        const sp3 = el('rect', { x: 720, y: y - 5, width: 0, height: 10, rx: 3, fill: C.RSS12 }, gNon);
+        const sp4 = el('rect', { x: 1092, y: y - 5, width: 0, height: 10, rx: 3, fill: C.RSS23 }, gNon);
+
+        const make9 = () => {
+          const g = el('g', {}, gNon);
+          el('rect', { x: -22, y: -17, width: 44, height: 34, rx: 5, fill: C.NON }, g);
+          el('text', { x: 0, y: 5, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 800, fill: '#fff' }, g).textContent = '9';
+          return g;
+        };
+        const n1 = make9(), n2 = make9(), n3 = make9(), n4 = make9();
+
+        const lb1 = el('text', { x: 244, y: y + 40, 'text-anchor': 'middle', 'font-size': 13.5, 'font-weight': 700, fill: C.RSS23 }, gNon);
+        lb1.textContent = '23 bp spacer';
+        const lb2 = el('text', { x: 525, y: y + 40, 'text-anchor': 'middle', 'font-size': 13.5, 'font-weight': 700, fill: C.RSS12 }, gNon);
+        lb2.textContent = '12 bp spacer';
+        const lb3 = el('text', { x: 755, y: y + 40, 'text-anchor': 'middle', 'font-size': 13.5, 'font-weight': 700, fill: C.RSS12 }, gNon);
+        lb3.textContent = '12 bp spacer';
+        const lb4 = el('text', { x: 1036, y: y + 40, 'text-anchor': 'middle', 'font-size': 13.5, 'font-weight': 700, fill: C.RSS23 }, gNon);
+        lb4.textContent = '23 bp spacer';
+
+        el('text', { x: 785, y: 422, 'font-size': 16.5, 'font-weight': 700, fill: C.NON }, gNon).innerHTML = 'nonamer (9):  <tspan class="mono">ACAAAAACC</tspan>';
+        el('text', { x: 640, y: 468, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 600, fill: C.Muted }, gNon).textContent = 'RSS = recombination signal sequence: 7 + spacer + 9, next to every segment';
+        el('text', { x: 640, y: 494, 'text-anchor': 'middle', 'font-size': 13.5, 'font-weight': 500, fill: C.Muted }, gNon).textContent = '12 bp ≈ one turn of the helix,  23 bp ≈ two turns';
+
+        const arcDJ = el('path', { d: 'M 755 276 C 755 178, 1036 178, 1036 276', fill: 'none', stroke: C.Valid, 'stroke-width': 3.5, 'stroke-dasharray': 440, 'stroke-dashoffset': 440 }, root);
+        const lblDJ = el('text', { x: 895, y: 186, 'text-anchor': 'middle', 'font-size': 16.5, 'font-weight': 800, fill: C.Valid }, root);
+        lblDJ.textContent = '✓ 12 + 23';
+
+        const arcVD = el('path', { d: 'M 244 276 C 244 178, 525 178, 525 276', fill: 'none', stroke: C.Valid, 'stroke-width': 3.5, 'stroke-dasharray': 440, 'stroke-dashoffset': 440 }, root);
+        const lblVD = el('text', { x: 384, y: 186, 'text-anchor': 'middle', 'font-size': 16.5, 'font-weight': 800, fill: C.Valid }, root);
+        lblVD.textContent = '✓ 23 + 12';
+
+        const arcVJ = el('path', { d: 'M 244 274 C 244 96, 1036 96, 1036 274', fill: 'none', stroke: C.Invalid, 'stroke-width': 3.5, 'stroke-dasharray': 940, 'stroke-dashoffset': 940 }, root);
+        const lblVJ = el('text', { x: 640, y: 120, 'text-anchor': 'middle', 'font-size': 17.5, 'font-weight': 800, fill: C.Invalid }, root);
+        lblVJ.textContent = '✗ 23 + 23: V cannot join J directly';
+
+        return {
+          update(t) {
+            const pH = easeOutCubic(seg(t, 12.2, 14.2));
+            setOp(gHep, pH);
+            h1.setAttribute('transform', `translate(${lerp(148, 170, pH)},${y})`);
+            h2.setAttribute('transform', `translate(${lerp(600, 578, pH)},${y})`);
+            h3.setAttribute('transform', `translate(${lerp(680, 702, pH)},${y})`);
+            h4.setAttribute('transform', `translate(${lerp(1132, 1110, pH)},${y})`);
+
+            const pN = easeOutCubic(seg(t, 14.5, 17.0));
+            setOp(gNon, pN);
+            sp1.setAttribute('width', (112 * pN).toFixed(1));
+            const w2 = 70 * pN;
+            sp2.setAttribute('x', (560 - w2).toFixed(1));
+            sp2.setAttribute('width', w2.toFixed(1));
+            sp3.setAttribute('width', w2.toFixed(1));
+            const w4 = 112 * pN;
+            sp4.setAttribute('x', (1092 - w4).toFixed(1));
+            sp4.setAttribute('width', w4.toFixed(1));
+
+            n1.setAttribute('transform', `translate(${lerp(192, 322, pN)},${y})`);
+            n2.setAttribute('transform', `translate(${lerp(558, 468, pN)},${y})`);
+            n3.setAttribute('transform', `translate(${lerp(722, 812, pN)},${y})`);
+            n4.setAttribute('transform', `translate(${lerp(1088, 958, pN)},${y})`);
+
+            const pDJ = easeInOutCubic(seg(t, 17.5, 20.2));
+            const pVD = easeInOutCubic(seg(t, 20.8, 23.4));
+            const pVJ = easeInOutCubic(seg(t, 24.0, 26.8));
+            const dimInner = lerp(1, 0.4, easeOutCubic(seg(t, 24.2, 25.4)));
+
+            arcDJ.setAttribute('stroke-dashoffset', (440 * (1 - pDJ)).toFixed(1));
+            setOp(arcDJ, pDJ > 0 ? dimInner : 0);
+            setOp(lblDJ, seg(pDJ, 0.65, 1) * dimInner);
+
+            arcVD.setAttribute('stroke-dashoffset', (440 * (1 - pVD)).toFixed(1));
+            setOp(arcVD, pVD > 0 ? dimInner : 0);
+            setOp(lblVD, seg(pVD, 0.65, 1) * dimInner);
+
+            arcVJ.setAttribute('stroke-dashoffset', (940 * (1 - pVJ)).toFixed(1));
+            setOp(arcVJ, pVJ);
+            setOp(lblVJ, seg(pVJ, 0.65, 1));
+
+            setOp(gBase, lerp(1, 0.85, easeOutCubic(seg(t, 24.2, 25.4))));
+
+            if (t < 17.5) return 'Every segment is flanked by a signal that says: cut here';
+            if (t < 22.5) return 'The 12/23 rule: a 12 bp RSS pairs only with a 23 bp RSS';
+            return 'So in the heavy chain, D cannot be skipped';
+          }
+        };
+      })();
+
+      // ================================================================
+      // REUSABLE ASYMMETRIC RING DETAIL LAYER (mirrored in Step 4)
+      // ================================================================
+      const ring = (() => {
+        const outer = el('g', {}, ringLayer);
+        const capsule = el('rect', {
+          x: 492, y: 158, width: 296, height: 328, rx: 96,
+          fill: C.RAGFill, stroke: '#9f87c7', 'stroke-width': 1.5, opacity: 0
+        }, outer);
+        const ragLbl = el('text', {
+          x: 438, y: 318, 'text-anchor': 'end', 'font-size': 16.5, 'font-weight': 800, fill: C.RAGText, opacity: 0
+        }, outer);
+        ragLbl.textContent = 'RAG1 + RAG2';
+        const innerLbl = el('text', {
+          x: 640, y: 326, 'text-anchor': 'middle', 'font-size': 13.5, 'font-weight': 700, fill: C.RAGText, opacity: 0
+        }, outer);
+        innerLbl.textContent = 'asymmetric ring';
+
+        // Flippable geometry group (text stays upright outside!)
+        const geo = el('g', { transform: 'translate(640,0) scale(1,1) translate(-640,0)' }, outer);
+
+        // Top coding stems
+        el('path', { d: 'M 520 162 L 595 162 L 595 175', fill: 'none', stroke: C.DNAOuter, 'stroke-width': 6, 'stroke-linejoin': 'round' }, geo);
+        el('path', { d: 'M 760 162 L 685 162 L 685 175', fill: 'none', stroke: C.DNAOuter, 'stroke-width': 6, 'stroke-linejoin': 'round' }, geo);
+
+        // Heptamer 7 rungs
+        el('line', { x1: 595, y1: 175, x2: 595, y2: 245, stroke: C.HEP, 'stroke-width': 3.5 }, geo);
+        el('line', { x1: 685, y1: 175, x2: 685, y2: 245, stroke: C.HEP, 'stroke-width': 3.5 }, geo);
+        for (let i = 0; i < 7; i++) {
+          const yy = 180 + i * 10;
+          el('line', { x1: 595, y1: yy, x2: 640, y2: yy, stroke: C.HEP, 'stroke-width': 2.5 }, geo);
+          el('line', { x1: 640, y1: yy, x2: 685, y2: yy, stroke: '#e89ba0', 'stroke-width': 2.5 }, geo);
+        }
+
+        // Bulge helper
+        function buildBulge(x0, c1x, c2x, bp, col) {
+          const y0 = 245, y1 = 395;
+          el('path', { d: `M ${x0} ${y0} C ${c1x} 265, ${c2x} 375, ${x0} ${y1}`, fill: 'none', stroke: col, 'stroke-width': 4, 'stroke-linecap': 'round' }, geo);
+          const sign = c1x < x0 ? -1 : 1;
+          for (let i = 1; i <= bp; i++) {
+            const u = i / (bp + 1);
+            const om = 1 - u;
+            const px = om*om*om*x0 + 3*om*om*u*c1x + 3*om*u*u*c2x + u*u*u*x0;
+            const py = om*om*om*y0 + 3*om*om*u*265 + 3*om*u*u*375 + u*u*u*y1;
+            const dx = 3*om*om*(c1x - x0) + 6*om*u*(c2x - c1x) + 3*u*u*(x0 - c2x);
+            const dy = 3*om*om*(265 - y0) + 6*om*u*(375 - 265) + 3*u*u*(y1 - 375);
+            const len = Math.hypot(dx, dy) || 1;
+            let nx = -dy / len, ny = dx / len;
+            if (nx * sign < 0) { nx = -nx; ny = -ny; }
+            el('line', { x1: px.toFixed(1), y1: py.toFixed(1), x2: (px + nx * 9).toFixed(1), y2: (py + ny * 9).toFixed(1), stroke: col, 'stroke-width': 2 }, geo);
+          }
+        }
+        buildBulge(595, 488, 488, 12, C.RSS12); // Left 12
+        buildBulge(685, 842, 842, 23, C.RSS23); // Right 23
+
+        // Nonamer 9 rungs
+        el('line', { x1: 595, y1: 395, x2: 595, y2: 468, stroke: C.NON, 'stroke-width': 3.5 }, geo);
+        el('line', { x1: 685, y1: 395, x2: 685, y2: 468, stroke: C.NON, 'stroke-width': 3.5 }, geo);
+        for (let i = 0; i < 9; i++) {
+          const yy = 399 + i * 8;
+          el('line', { x1: 595, y1: yy, x2: 640, y2: yy, stroke: C.NON, 'stroke-width': 2.3 }, geo);
+          el('line', { x1: 640, y1: yy, x2: 685, y2: yy, stroke: '#b8a9cc', 'stroke-width': 2.3 }, geo);
+        }
+
+        // Bottom teardrop loop
+        el('path', { d: 'M 595 468 C 520 562, 760 562, 685 468', fill: 'none', stroke: C.DNAOuter, 'stroke-width': 5 }, geo);
+
+        // Upright labels
+        el('text', { x: 822, y: 215, 'font-size': 15.5, 'font-weight': 700, fill: C.HEP }, outer).textContent = 'heptamer (7)';
+        el('text', { x: 822, y: 436, 'font-size': 15.5, 'font-weight': 700, fill: C.NON }, outer).textContent = 'nonamer (9)';
+        const lblLeft = el('text', { x: 468, y: 326, 'text-anchor': 'end', 'font-size': 21, 'font-weight': 800, fill: C.RSS12 }, outer);
+        const lblRight = el('text', { x: 830, y: 326, 'text-anchor': 'start', 'font-size': 21, 'font-weight': 800, fill: C.RSS23 }, outer);
+
+        // Coding boxes at top
+        const leftBoxD2 = createGeneBlock(outer, 64, 34, 'D2', 'D', { fontSize: 15 });
+        leftBoxD2.g.setAttribute('transform', 'translate(507, 162)');
+        const leftBoxV2 = createGeneBlock(outer, 64, 34, 'V2', 'V', { fontSize: 15 });
+        leftBoxV2.g.setAttribute('transform', 'translate(507, 162)');
+
+        const rightBoxJ2 = createGeneBlock(outer, 64, 34, 'J2', 'J', { fontSize: 15 });
+        rightBoxJ2.g.setAttribute('transform', 'translate(773, 162)');
+        const rightBoxDJ = el('g', { transform: 'translate(741, 162)' }, outer);
+        createGeneBlock(rightBoxDJ, 44, 34, 'D2', 'D', { fontSize: 13 }).g.setAttribute('transform', 'translate(22, 0)');
+        createGeneBlock(rightBoxDJ, 44, 34, 'J2', 'J', { fontSize: 13 }).g.setAttribute('transform', 'translate(66, 0)');
+
+        // Cut marks group
+        const cutG = el('g', { opacity: 0 }, outer);
+        el('line', { x1: 556, y1: 136, x2: 556, y2: 188, stroke: C.HEP, 'stroke-width': 3, 'stroke-dasharray': '5 4' }, cutG);
+        el('line', { x1: 724, y1: 136, x2: 724, y2: 188, stroke: C.HEP, 'stroke-width': 3, 'stroke-dasharray': '5 4' }, cutG);
+        el('path', { d: 'M 640 112 L 556 135 M 640 112 L 724 135', fill: 'none', stroke: C.HEP, 'stroke-width': 2 }, cutG);
+        el('text', { x: 640, y: 106, 'text-anchor': 'middle', 'font-size': 16.5, 'font-weight': 800, fill: C.HEP }, cutG).textContent = 'RAG cuts here';
+
+        return {
+          update(opts) {
+            const { alpha, scale, mirrored, ragOp, cutOp } = opts;
+            setOp(ringLayer, alpha);
+            outer.setAttribute('transform', `translate(640,290) scale(${scale.toFixed(4)}) translate(-640,-290)`);
+            geo.setAttribute('transform', mirrored ? 'translate(640,0) scale(-1,1) translate(-640,0)' : 'translate(640,0) scale(1,1) translate(-640,0)');
+            lblLeft.textContent = mirrored ? '23' : '12';
+            lblLeft.setAttribute('fill', mirrored ? C.RSS23 : C.RSS12);
+            lblRight.textContent = mirrored ? '12' : '23';
+            lblRight.setAttribute('fill', mirrored ? C.RSS12 : C.RSS23);
+            setOp(leftBoxD2.g, mirrored ? 0 : 1);
+            setOp(leftBoxV2.g, mirrored ? 1 : 0);
+            setOp(rightBoxJ2.g, mirrored ? 0 : 1);
+            setOp(rightBoxDJ, mirrored ? 1 : 0);
+            setOp(capsule, ragOp);
+            setOp(ragLbl, ragOp);
+            setOp(innerLbl, ragOp);
+            setOp(cutG, cutOp);
+          }
+        };
+      })();
+
+      // ================================================================
+      // SHARED HELPER FOR SILKY LOOPING SCENES (Chapters 3, 4, 6)
+      // ================================================================
+      function buildLoopScene(root, cfg) {
+        const { BASE_Y, origL, origR, targetS, gapFinal, leftFixed, rightFixed, loopItems, leftPair, rightPair, leftRSS, rightRSS, excRSS } = cfg;
+        const origChord = origR - origL;
+        const junctionX = (origL + origR) * 0.5;
+
+        createRssLegend(root);
+        const wide = el('g', {}, root);
+
+        const strandLeft = createDoubleStrand(wide);
+        const strandRight = createDoubleStrand(wide);
+        const strandLoop = createDoubleStrand(wide);
+
+        // Excised circle group (drops smoothly downward after cut)
+        const excG = el('g', {}, wide);
+        const excCircle = createDoubleStrand(excG);
+        const excNodes = loopItems.map((it) => {
+          const g = el('g', {}, excG);
+          createGeneBlock(g, it.w, 42, it.label, it.type, { fontSize: 13.5 });
+          if (it.lRss) createRssTri(g, -it.w / 2 - 4, -22, it.lRss);
+          if (it.rRss) createRssTri(g, it.w / 2 + 4, -22, it.rRss);
+          return { g, u: (it.cx - origL) / origChord };
+        });
+        const excJoint = el('g', {}, excG);
+        createRssTri(excJoint, -10, 0, excRSS[0]);
+        createRssTri(excJoint, 10, 0, excRSS[1]);
+        const excLbl = el('text', { x: junctionX, y: BASE_Y + 200, 'text-anchor': 'middle', 'font-size': 13.5, 'font-weight': 600, fill: C.Muted, opacity: 0 }, wide);
+        excLbl.textContent = 'excised DNA circle (with the signal joint) is lost';
+
+        // Fixed left/right groups
+        const gLFixed = el('g', {}, wide);
+        leftFixed.forEach((it) => {
+          if (it.dots) {
+            el('text', { x: it.cx, y: BASE_Y + 6, 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700, fill: C.Muted }, gLFixed).textContent = '···';
+          } else {
+            createGeneBlock(gLFixed, it.w, 42, it.label, it.type).g.setAttribute('transform', `translate(${it.cx},${BASE_Y})`);
+            if (it.rRss) createRssTri(gLFixed, it.cx + it.w / 2 + 5, BASE_Y - 22, it.rRss);
+            if (it.lRss) createRssTri(gLFixed, it.cx - it.w / 2 - 5, BASE_Y - 22, it.lRss);
+          }
+        });
+
+        const gRFixed = el('g', {}, wide);
+        rightFixed.forEach((it) => {
+          createGeneBlock(gRFixed, it.w, it.type === 'C' ? 46 : 42, it.label, it.type, { fontSize: it.type === 'C' ? 17 : 14 }).g.setAttribute('transform', `translate(${it.cx},${BASE_Y})`);
+          if (it.lRss) createRssTri(gRFixed, it.cx - it.w / 2 - 5, BASE_Y - 22, it.lRss);
+        });
+
+        // Partner edge blocks
+        const gLPartner = el('g', {}, wide);
+        const lBoxes = leftPair.map((it) => {
+          const b = createGeneBlock(gLPartner, it.w, 42, it.label, it.type);
+          b.g.setAttribute('transform', `translate(${it.cx},${BASE_Y})`);
+          return b;
+        });
+        const lTri = createRssTri(gLPartner, origL + 5, BASE_Y - 22, leftRSS);
+
+        const gRPartner = el('g', {}, wide);
+        const rBoxes = rightPair.map((it) => {
+          const b = createGeneBlock(gRPartner, it.w, 42, it.label, it.type);
+          b.g.setAttribute('transform', `translate(${it.cx},${BASE_Y})`);
+          return b;
+        });
+        const rTri = createRssTri(gRPartner, origR - 5, BASE_Y - 22, rightRSS);
+
+        // Soft RAG clouds
+        const ragG = el('g', { opacity: 0 }, wide);
+        const ragL = el('ellipse', { cx: origL, cy: 190, rx: 32, ry: 25, fill: C.RAGFill }, ragG);
+        const ragR = el('ellipse', { cx: origR, cy: 190, rx: 32, ry: 25, fill: C.RAGFill }, ragG);
+        const ragText = el('text', { x: junctionX, y: BASE_Y - 62, 'text-anchor': 'middle', 'font-size': 13.5, 'font-weight': 800, fill: C.RAGText }, ragG);
+        ragText.textContent = 'RAG1 + RAG2';
+
+        // Zoom focus box
+        const zoomBox = el('g', { opacity: 0 }, wide);
+        el('rect', { x: junctionX - 46, y: BASE_Y - 38, width: 92, height: 74, rx: 10, fill: 'none', stroke: C.Focus, 'stroke-width': 2.5 }, zoomBox);
+        el('text', { x: junctionX, y: BASE_Y + 54, 'text-anchor': 'middle', 'font-size': 13, 'font-style': 'italic', 'font-weight': 700, fill: C.Focus }, zoomBox).textContent = 'zoom in';
+
+        // Cut ripple + joined label
+        const cutG = el('g', { opacity: 0 }, wide);
+        const rip1 = el('circle', { cx: junctionX, cy: BASE_Y, r: 8, fill: 'none', stroke: C.Invalid, 'stroke-width': 3 }, cutG);
+        const rip2 = el('circle', { cx: junctionX, cy: BASE_Y, r: 8, fill: 'none', stroke: C.Invalid, 'stroke-width': 2 }, cutG);
+        el('text', { x: junctionX, y: BASE_Y - 58, 'text-anchor': 'middle', 'font-size': 18, 'font-weight': 800, fill: C.HEP }, cutG).textContent = 'cut!';
+
+        const joinedLbl = el('text', { x: junctionX, y: BASE_Y - 40, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 700, fill: C.Valid, opacity: 0 }, wide);
+        joinedLbl.textContent = 'joined (NHEJ)';
+
+        return {
+          renderState({ selOp, ragOp, ragDescend, loopP, zoomZ, zoomBoxOp, cutP, cutOp, dropP, joinedOp }) {
+            const wFinal = gapFinal;
+            const w = lerp(origChord, wFinal, loopP);
+            const S = lerp(origChord, targetS, loopP);
+            const lAnchor = junctionX - w * 0.5;
+            const rAnchor = junctionX + w * 0.5;
+            const dL = lAnchor - origL;
+            const dR = rAnchor - origR;
+
+            gLFixed.setAttribute('transform', `translate(${dL.toFixed(2)},0)`);
+            gRFixed.setAttribute('transform', `translate(${dR.toFixed(2)},0)`);
+            gLPartner.setAttribute('transform', `translate(${dL.toFixed(2)},0)`);
+            gRPartner.setAttribute('transform', `translate(${dR.toFixed(2)},0)`);
+
+            strandLeft.setD(`M 60 ${BASE_Y} L ${lAnchor.toFixed(2)} ${BASE_Y}`);
+            strandRight.setD(`M ${rAnchor.toFixed(2)} ${BASE_Y} L 1220 ${BASE_Y}`);
+
+            lBoxes.forEach((b) => b.sel.setAttribute('opacity', selOp.toFixed(3)));
+            rBoxes.forEach((b) => b.sel.setAttribute('opacity', selOp.toFixed(3)));
+            setOp(lTri, 1 - dropP);
+            setOp(rTri, 1 - dropP);
+
+            // Live constant-length circular arc loop
+            const sol = solveLoopArc(w, S);
+            if (dropP > 0.01) {
+              const rEnd = targetS / (2 * Math.PI);
+              const cyEnd = BASE_Y + rEnd + 8;
+              setOp(strandLoop.setD ? root : wide, 1);
+              strandLoop.setD('');
+              excCircle.setD(`M ${junctionX} ${cyEnd - rEnd} A ${rEnd.toFixed(2)} ${rEnd.toFixed(2)} 0 1 0 ${junctionX} ${(cyEnd + rEnd).toFixed(2)} A ${rEnd.toFixed(2)} ${rEnd.toFixed(2)} 0 1 0 ${junctionX} ${cyEnd - rEnd}`);
+              excNodes.forEach(({ g, u }) => {
+                const phi = (Math.PI * 0.5 + Math.PI) - u * (2 * Math.PI);
+                const bx = junctionX + rEnd * Math.cos(phi);
+                const by = cyEnd + rEnd * Math.sin(phi);
+                g.setAttribute('transform', `translate(${bx.toFixed(1)},${by.toFixed(1)})`);
+              });
+              excJoint.setAttribute('transform', `translate(${junctionX},${(cyEnd - rEnd).toFixed(1)})`);
+              setOp(excJoint, 1);
+              excG.setAttribute('transform', `translate(0,${(dropP * 92).toFixed(2)})`);
+              setOp(excG, lerp(1, 0.38, dropP));
+              setOp(excLbl, seg(dropP, 0.25, 0.85));
+              excLbl.setAttribute('y', (cyEnd + rEnd + 34 + dropP * 92).toFixed(1));
+            } else {
+              excCircle.setD('');
+              setOp(excJoint, 0);
+              excG.setAttribute('transform', 'translate(0,0)');
+              setOp(excG, 1);
+              setOp(excLbl, 0);
+              if (sol.straight) {
+                strandLoop.setD(`M ${lAnchor.toFixed(2)} ${BASE_Y} L ${rAnchor.toFixed(2)} ${BASE_Y}`);
+                excNodes.forEach(({ g, u }) => {
+                  const bx = lerp(lAnchor, rAnchor, u);
+                  g.setAttribute('transform', `translate(${bx.toFixed(1)},${BASE_Y})`);
+                });
+              } else {
+                const { theta, R } = sol;
+                const cy = BASE_Y - R * Math.cos(theta);
+                const largeArc = 2 * theta > Math.PI ? 1 : 0;
+                strandLoop.setD(`M ${lAnchor.toFixed(2)} ${BASE_Y} A ${R.toFixed(2)} ${R.toFixed(2)} 0 ${largeArc} 0 ${rAnchor.toFixed(2)} ${BASE_Y}`);
+                excNodes.forEach(({ g, u }) => {
+                  const phi = (Math.PI * 0.5 + theta) - u * (2 * theta);
+                  const bx = junctionX + R * Math.cos(phi);
+                  const by = cy + R * Math.sin(phi);
+                  g.setAttribute('transform', `translate(${bx.toFixed(1)},${by.toFixed(1)})`);
+                });
+              }
+            }
+
+            // RAG clouds tracking anchor edges
+            setOp(ragG, ragOp);
+            const ry = lerp(190, BASE_Y - 22, ragDescend);
+            ragL.setAttribute('cx', (lAnchor + 6).toFixed(1));
+            ragL.setAttribute('cy', ry.toFixed(1));
+            ragR.setAttribute('cx', (rAnchor - 6).toFixed(1));
+            ragR.setAttribute('cy', ry.toFixed(1));
+
+            setOp(zoomBox, zoomBoxOp);
+
+            // Cut ripple
+            setOp(cutG, cutOp);
+            rip1.setAttribute('r', (12 + cutP * 38).toFixed(1));
+            rip2.setAttribute('r', (6 + cutP * 58).toFixed(1));
+
+            setOp(joinedLbl, joinedOp);
+
+            // Continuous exponential camera zoom
+            const scale = Math.exp(Math.log(6.2) * zoomZ);
+            const tx = lerp(junctionX, 640, zoomZ);
+            const ty = lerp(BASE_Y, 290, zoomZ);
+            wide.setAttribute('transform', `translate(${tx.toFixed(2)},${ty.toFixed(2)}) scale(${scale.toFixed(4)}) translate(${-junctionX},${-BASE_Y})`);
+            setOp(wide, 1 - seg(zoomZ, 0.25, 0.85));
+          }
+        };
+      }
+
+      // ================================================================
+      // SCENE 3: Heavy chain step one — D2 joins J2 (28.5 – 51.5s)
+      // ================================================================
+      const s3 = buildLoopScene(scenes[2], {
+        BASE_Y: 265, origL: 596, origR: 810, targetS: 385, gapFinal: 10,
+        leftRSS: 12, rightRSS: 23, excRSS: [12, 23],
+        leftFixed: [
+          { cx: 138, w: 56, label: 'V1', type: 'V', rRss: 23 },
+          { cx: 246, w: 56, label: 'V2', type: 'V', rRss: 23 },
+          { cx: 320, dots: true },
+          { cx: 382, w: 56, label: 'Vn', type: 'V', rRss: 23 },
+          { cx: 486, w: 48, label: 'D1', type: 'D', lRss: 12, rRss: 12 }
+        ],
+        leftPair: [{ cx: 572, w: 48, label: 'D2', type: 'D' }],
+        loopItems: [
+          { cx: 658, w: 48, label: 'D3', type: 'D', lRss: 12, rRss: 12 },
+          { cx: 760, w: 44, label: 'J1', type: 'J', lRss: 23 }
+        ],
+        rightPair: [{ cx: 832, w: 44, label: 'J2', type: 'J' }],
+        rightFixed: [
+          { cx: 904, w: 44, label: 'J3', type: 'J', lRss: 23 },
+          { cx: 1053, w: 86, label: 'Cμ', type: 'C' }
+        ]
+      });
+
+      // ================================================================
+      // SCENE 4: Heavy chain step two — V2 joins D2J2 (51.5 – 78.5s)
+      // ================================================================
+      const s4 = buildLoopScene(scenes[3], {
+        BASE_Y: 265, origL: 375, origR: 649, targetS: 415, gapFinal: 10,
+        leftRSS: 23, rightRSS: 12, excRSS: [23, 12],
+        leftFixed: [
+          { cx: 239, w: 56, label: 'V1', type: 'V', rRss: 23 }
+        ],
+        leftPair: [{ cx: 347, w: 56, label: 'V2', type: 'V' }],
+        loopItems: [
+          { cx: 483, w: 56, label: 'Vn', type: 'V', rRss: 23 },
+          { cx: 587, w: 48, label: 'D1', type: 'D', lRss: 12, rRss: 12 }
+        ],
+        rightPair: [
+          { cx: 673, w: 48, label: 'D2', type: 'D' },
+          { cx: 721, w: 44, label: 'J2', type: 'J' }
+        ],
+        rightFixed: [
+          { cx: 799, w: 44, label: 'J3', type: 'J', lRss: 23 },
+          { cx: 948, w: 86, label: 'Cμ', type: 'C' }
+        ]
+      });
+
+      // ================================================================
+      // SCENE 5: Junctional diversity (78.5 – 98.0s)
+      // ================================================================
+      const s5 = (() => {
+        const root = scenes[4];
+        const yT = 265, yB = 335, step = 52, sx = 330;
+        const gx = (col) => sx + (col - 1) * step;
+
+        const heading = el('text', { x: 640, y: 196, 'text-anchor': 'middle', 'font-size': 16.5, 'font-weight': 700, fill: C.Muted }, root);
+        const lblD = el('text', { x: gx(2) + 22, y: 232, 'text-anchor': 'middle', 'font-size': 15.5, 'font-weight': 800, fill: C.D }, root);
+        lblD.textContent = 'D end';
+        const lblJ = el('text', { x: gx(11) + 22, y: 232, 'text-anchor': 'middle', 'font-size': 15.5, 'font-weight': 800, fill: '#b88b0b' }, root);
+        lblJ.textContent = 'J end';
+
+        const makeTile = (parent, x, y, ch, fill) => {
+          const g = el('g', { transform: `translate(${x},${y})` }, parent);
+          el('rect', { width: 46, height: 46, rx: 7, fill, filter: 'url(#softShadow)' }, g);
+          el('text', { x: 23, y: 30, 'text-anchor': 'middle', class: 'mono', 'font-size': 21, 'font-weight': 800, fill: '#fff' }, g).textContent = ch;
+          return g;
+        };
+
+        const gL = el('g', {}, root);
+        const lBackT = el('line', { x1: gx(1) - 24, y1: yT - 8, x2: gx(3) + 52, y2: yT - 8, stroke: C.DNAOuter, 'stroke-width': 4 }, gL);
+        const lBackB = el('line', { x1: gx(1) - 24, y1: yB + 54, x2: gx(3) + 52, y2: yB + 54, stroke: C.DNAOuter, 'stroke-width': 4 }, gL);
+        makeTile(gL, gx(1), yT, 'G', C.D); makeTile(gL, gx(2), yT, 'A', C.D); makeTile(gL, gx(3), yT, 'C', C.D);
+        makeTile(gL, gx(1), yB, 'C', C.D);
+        const hpL = el('path', { d: `M ${gx(3) + 52} ${yT - 8} C ${gx(3) + 96} ${yT - 8}, ${gx(3) + 96} ${yB + 54}, ${gx(3) + 52} ${yB + 54}`, fill: 'none', stroke: C.DNAOuter, 'stroke-width': 4 }, gL);
+        const hpLT = makeTile(gL, gx(2), yB, 'T', C.D);
+        const hpLG = makeTile(gL, gx(3), yB, 'G', C.D);
+        const pLG = makeTile(gL, gx(4), yT, 'G', C.P);
+        const pLT = makeTile(gL, gx(5), yT, 'T', C.P);
+        const pLblL = el('text', { x: gx(4) + 48, y: yT - 18, 'text-anchor': 'middle', 'font-size': 13.5, 'font-weight': 800, fill: C.P }, gL);
+        pLblL.textContent = 'P';
+        const nLC = makeTile(gL, gx(6), yT, 'C', C.N);
+        const nLA = makeTile(gL, gx(7), yT, 'A', C.N);
+
+        const gR = el('g', {}, root);
+        const rBackT = el('line', { x1: gx(10) - 6, y1: yT - 8, x2: gx(12) + 70, y2: yT - 8, stroke: C.DNAOuter, 'stroke-width': 4 }, gR);
+        const rBackB = el('line', { x1: gx(10) - 6, y1: yB + 54, x2: gx(12) + 70, y2: yB + 54, stroke: C.DNAOuter, 'stroke-width': 4 }, gR);
+        makeTile(gR, gx(12), yT, 'A', C.J);
+        makeTile(gR, gx(10), yB, 'A', C.J); makeTile(gR, gx(11), yB, 'G', C.J); makeTile(gR, gx(12), yB, 'T', C.J);
+        const hpR = el('path', { d: `M ${gx(10) - 6} ${yT - 8} C ${gx(10) - 50} ${yT - 8}, ${gx(10) - 50} ${yB + 54}, ${gx(10) - 6} ${yB + 54}`, fill: 'none', stroke: C.DNAOuter, 'stroke-width': 4 }, gR);
+        const hpRT = makeTile(gR, gx(10), yT, 'T', C.J);
+        const hpRC = makeTile(gR, gx(11), yT, 'C', C.J);
+        const pRC = makeTile(gR, gx(8), yB, 'C', C.P);
+        const pRT = makeTile(gR, gx(9), yB, 'T', C.P);
+        const pLblR = el('text', { x: gx(8) + 48, y: yB + 74, 'text-anchor': 'middle', 'font-size': 13.5, 'font-weight': 800, fill: C.P }, gR);
+        pLblR.textContent = 'P';
+        const nRG = makeTile(gR, gx(6), yB, 'G', C.N);
+        const nRT = makeTile(gR, gx(7), yB, 'T', C.N);
+
+        // Filled slate-teal Watson-Crick tiles (top 8–11: GATC, bottom 2–5: TGCA)
+        const fillsB = [
+          makeTile(root, gx(2), yB, 'T', C.Fill),
+          makeTile(root, gx(3), yB, 'G', C.Fill),
+          makeTile(root, gx(4), yB, 'C', C.Fill),
+          makeTile(root, gx(5), yB, 'A', C.Fill)
+        ];
+        const fillsT = [
+          makeTile(root, gx(8), yT, 'G', C.Fill),
+          makeTile(root, gx(9), yT, 'A', C.Fill),
+          makeTile(root, gx(10), yT, 'T', C.Fill),
+          makeTile(root, gx(11), yT, 'C', C.Fill)
+        ];
+
+        const brkG = el('g', { opacity: 0 }, root);
+        const bx1 = gx(4), bx2 = gx(11) + 46;
+        el('path', { d: `M ${bx1} 422 L ${bx1} 436 L ${bx2} 436 L ${bx2} 422`, fill: 'none', stroke: C.N, 'stroke-width': 2.5 }, brkG);
+        el('text', { x: (bx1 + bx2) / 2, y: 468, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: C.N }, brkG).textContent = 'new sequence, not written in the germline (part of CDR3)';
+        el('text', { x: 640, y: 506, 'text-anchor': 'middle', 'font-size': 13.5, 'font-weight': 500, fill: C.Muted }, brkG).textContent = 'Ends can also be trimmed.  Price: about 2 of 3 joins shift the reading frame.';
+
+        return {
+          update(t) {
+            const pOpen = easeInOutCubic(seg(t, 81.5, 84.2));
+            const pP = easeOutCubic(seg(t, 84.2, 85.4));
+            const pN = easeOutCubic(seg(t, 87.2, 90.4));
+            const pSlide = easeInOutCubic(seg(t, 90.8, 93.4));
+            const pFill = easeOutCubic(seg(t, 93.8, 96.4));
+
+            const lx = lerp(-56, 0, pSlide);
+            const rx = lerp(56, 0, pSlide);
+            gL.setAttribute('transform', `translate(${lx.toFixed(1)},0)`);
+            gR.setAttribute('transform', `translate(${rx.toFixed(1)},0)`);
+            lblD.setAttribute('x', (gx(2) + 22 + lx).toFixed(1));
+            lblJ.setAttribute('x', (gx(11) + 22 + rx).toFixed(1));
+
+            setOp(hpL, 1 - pOpen); setOp(hpLT, 1 - pOpen); setOp(hpLG, 1 - pOpen);
+            setOp(hpR, 1 - pOpen); setOp(hpRT, 1 - pOpen); setOp(hpRC, 1 - pOpen);
+
+            setOp(pLG, pP); setOp(pLT, pP); setOp(pLblL, pP * (1 - pSlide * 0.7));
+            setOp(pRC, pP); setOp(pRT, pP); setOp(pLblR, pP * (1 - pSlide * 0.7));
+
+            setOp(nLC, seg(pN, 0.0, 0.5)); setOp(nLA, seg(pN, 0.35, 0.9));
+            setOp(nRG, seg(pN, 0.1, 0.6)); setOp(nRT, seg(pN, 0.45, 1.0));
+
+            lBackT.setAttribute('x2', (pSlide > 0.5 ? gx(12) + 70 : pN > 0.2 ? gx(7) + 50 : pOpen > 0.3 ? gx(5) + 50 : gx(3) + 52).toFixed(1));
+            lBackB.setAttribute('x2', (pSlide > 0.5 ? gx(12) + 70 : pOpen > 0.3 ? gx(1) + 50 : gx(3) + 52).toFixed(1));
+            rBackT.setAttribute('x1', (pOpen > 0.3 ? gx(12) - 4 : gx(10) - 6).toFixed(1));
+            rBackB.setAttribute('x1', (pN > 0.2 ? gx(6) - 4 : pOpen > 0.3 ? gx(8) - 4 : gx(10) - 6).toFixed(1));
+
+            fillsB.forEach((f, i) => setOp(f, seg(pFill, i * 0.12, i * 0.12 + 0.5)));
+            fillsT.forEach((f, i) => setOp(f, seg(pFill, i * 0.12, i * 0.12 + 0.5)));
+            setOp(brkG, seg(pFill, 0.6, 1.0));
+
+            if (t < 81.5) {
+              heading.textContent = 'hairpins: both strands sealed together'; heading.setAttribute('fill', C.Muted);
+              return 'Zoom in on the cut: the coding ends are not joined as they are';
+            }
+            if (t < 84.2) {
+              heading.textContent = 'Artemis nicks each hairpin off-center'; heading.setAttribute('fill', C.HEP);
+              return 'Opening the hairpin';
+            }
+            if (t < 87.2) {
+              heading.textContent = 'P nucleotides: palindromic overhangs from the hairpin'; heading.setAttribute('fill', C.P);
+              return 'Palindromic (P) nucleotides form from the opened hairpin';
+            }
+            if (t < 90.8) {
+              heading.textContent = "TdT adds random N nucleotides to the 3' ends (no template!)"; heading.setAttribute('fill', C.N);
+              return 'Junctional diversity';
+            }
+            if (t < 93.8) {
+              heading.textContent = 'gaps filled in, then ligated (NHEJ)'; heading.setAttribute('fill', C.Valid);
+              return 'Junctional diversity';
+            }
+            heading.textContent = 'gaps filled in, then ligated (NHEJ)'; heading.setAttribute('fill', C.Valid);
+            return 'Same V, D, J segments can still give different antibodies';
+          }
+        };
+      })();
+
+      // ================================================================
+      // SCENE 6: Light chain (κ): V2 joins J2 (98.0 – 113.5s)
+      // ================================================================
+      const s6 = buildLoopScene(scenes[5], {
+        BASE_Y: 265, origL: 268, origR: 688, targetS: 445, gapFinal: 10,
+        leftRSS: 12, rightRSS: 23, excRSS: [12, 23],
+        leftFixed: [{ cx: 133, w: 56, label: 'V1', type: 'V', rRss: 12 }],
+        leftPair: [{ cx: 240, w: 56, label: 'V2', type: 'V' }],
+        loopItems: [
+          { cx: 350, w: 56, label: 'V3', type: 'V', rRss: 12 },
+          { cx: 456, w: 56, label: 'V40', type: 'V', rRss: 12 },
+          { cx: 631, w: 42, label: 'J1', type: 'J', lRss: 23 }
+        ],
+        rightPair: [{ cx: 709, w: 42, label: 'J2', type: 'J' }],
+        rightFixed: [
+          { cx: 787, w: 42, label: 'J3', type: 'J', lRss: 23 },
+          { cx: 865, w: 42, label: 'J4', type: 'J', lRss: 23 },
+          { cx: 943, w: 42, label: 'J5', type: 'J', lRss: 23 },
+          { cx: 1063, w: 82, label: 'Cκ', type: 'C' }
+        ]
+      });
+
+      // ================================================================
+      // SCENE 7: From DNA to antibody (113.5 – 129.0s)
+      // ================================================================
+      const s7 = (() => {
+        const root = scenes[6];
+        const y1 = 145, y2 = 235, y3 = 325;
+
+        const r1 = el('g', {}, root);
+        el('text', { x: 240, y: y1 + 5, 'text-anchor': 'end', 'font-size': 15, 'font-weight': 700, fill: C.Ink }, r1).textContent = 'rearranged DNA';
+        createDoubleStrand(r1).setD(`M 268 ${y1} L 1080 ${y1}`);
+        createGeneBlock(r1, 42, 34, 'L', 'L', { fontSize: 13 }).g.setAttribute('transform', `translate(302,${y1})`);
+        createGeneBlock(r1, 52, 34, 'V', 'V', { fontSize: 14 }).g.setAttribute('transform', `translate(362,${y1})`);
+        createGeneBlock(r1, 46, 34, 'D', 'D', { fontSize: 14 }).g.setAttribute('transform', `translate(414,${y1})`);
+        createGeneBlock(r1, 46, 34, 'J', 'J', { fontSize: 14 }).g.setAttribute('transform', `translate(462,${y1})`);
+        createGeneBlock(r1, 46, 34, 'J3', 'J', { fontSize: 13 }).g.setAttribute('transform', `translate(526,${y1})`);
+        el('text', { x: 720, y: y1 - 12, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 600, fill: C.Muted }, r1).textContent = 'intron';
+        createGeneBlock(r1, 146, 38, 'Cμ', 'C', { fontSize: 16 }).g.setAttribute('transform', `translate(946,${y1})`);
+
+        const r2 = el('g', {}, root);
+        el('line', { x1: 640, y1: y1 + 24, x2: 640, y2: y2 - 26, stroke: C.Valid, 'stroke-width': 2.5 }, r2);
+        el('polygon', { points: `634,${y2 - 30} 646,${y2 - 30} 640,${y2 - 20}`, fill: C.Valid }, r2);
+        el('text', { x: 654, y: (y1 + y2) / 2 + 5, 'font-size': 13.5, 'font-weight': 700, fill: C.Valid }, r2).textContent = 'transcription';
+        el('text', { x: 240, y: y2 + 5, 'text-anchor': 'end', 'font-size': 15, 'font-weight': 700, fill: C.Ink }, r2).textContent = 'pre-mRNA';
+        el('line', { x1: 268, y1: y2, x2: 1080, y2: y2, stroke: C.mRNA, 'stroke-width': 4 }, r2);
+        createGeneBlock(r2, 42, 34, 'L', 'L', { fontSize: 13 }).g.setAttribute('transform', `translate(302,${y2})`);
+        createGeneBlock(r2, 52, 34, 'V', 'V', { fontSize: 14 }).g.setAttribute('transform', `translate(362,${y2})`);
+        createGeneBlock(r2, 46, 34, 'D', 'D', { fontSize: 14 }).g.setAttribute('transform', `translate(414,${y2})`);
+        createGeneBlock(r2, 46, 34, 'J', 'J', { fontSize: 14 }).g.setAttribute('transform', `translate(462,${y2})`);
+        const preJ3 = createGeneBlock(r2, 46, 34, 'J3', 'J', { fontSize: 13 }).g;
+        preJ3.setAttribute('transform', `translate(526,${y2})`);
+        const preInt = el('text', { x: 720, y: y2 - 12, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 600, fill: C.Muted }, r2);
+        preInt.textContent = 'intron';
+        createGeneBlock(r2, 146, 38, 'Cμ', 'C', { fontSize: 16 }).g.setAttribute('transform', `translate(946,${y2})`);
+
+        const r3 = el('g', {}, root);
+        el('line', { x1: 640, y1: y2 + 24, x2: 640, y2: y3 - 26, stroke: C.Valid, 'stroke-width': 2.5 }, r3);
+        el('polygon', { points: `634,${y3 - 30} 646,${y3 - 30} 640,${y3 - 20}`, fill: C.Valid }, r3);
+        el('text', { x: 654, y: (y2 + y3) / 2 + 5, 'font-size': 13.5, 'font-weight': 700, fill: C.Valid }, r3).textContent = 'splicing';
+        el('text', { x: 240, y: y3 + 5, 'text-anchor': 'end', 'font-size': 15, 'font-weight': 700, fill: C.Ink }, r3).textContent = 'mRNA';
+        el('line', { x1: 268, y1: y3, x2: 700, y2: y3, stroke: C.mRNA, 'stroke-width': 4 }, r3);
+        createGeneBlock(r3, 42, 34, 'L', 'L', { fontSize: 13 }).g.setAttribute('transform', `translate(302,${y3})`);
+        createGeneBlock(r3, 52, 34, 'V', 'V', { fontSize: 14 }).g.setAttribute('transform', `translate(350,${y3})`);
+        createGeneBlock(r3, 46, 34, 'D', 'D', { fontSize: 14 }).g.setAttribute('transform', `translate(400,${y3})`);
+        createGeneBlock(r3, 46, 34, 'J', 'J', { fontSize: 14 }).g.setAttribute('transform', `translate(448,${y3})`);
+        const mrnaC = createGeneBlock(r3, 146, 38, 'Cμ', 'C', { fontSize: 16 }).g;
+
+        // IgM antibody assembly
+        const gAb = el('g', {}, root);
+        el('line', { x1: 640, y1: 350, x2: 640, y2: 392, stroke: C.Valid, 'stroke-width': 2.5 }, gAb);
+        el('polygon', { points: '634,386 646,386 640,396', fill: C.Valid }, gAb);
+        el('text', { x: 654, y: 376, 'font-size': 13, 'font-weight': 700, fill: C.Valid }, gAb).textContent = 'translation + pairing of heavy and light chains';
+
+        // Heavy stem + hinge disulfide links
+        el('rect', { x: 615, y: 506, width: 17, height: 102, rx: 8.5, fill: C.C }, gAb);
+        el('rect', { x: 648, y: 506, width: 17, height: 102, rx: 8.5, fill: C.C }, gAb);
+        el('line', { x1: 632, y1: 528, x2: 648, y2: 528, stroke: C.Ink, 'stroke-width': 3 }, gAb);
+        el('line', { x1: 632, y1: 540, x2: 648, y2: 540, stroke: C.Ink, 'stroke-width': 3 }, gAb);
+
+        const buildArm = (cx, deg, side) => {
+          const arm = el('g', { transform: `translate(${cx},512) rotate(${deg})` }, gAb);
+          el('rect', { x: -8.5, y: -64, width: 17, height: 64, rx: 8.5, fill: C.C }, arm);
+          el('rect', { x: -8.5, y: -86, width: 17, height: 24, rx: 4, fill: C.D }, arm);
+          el('rect', { x: -8.5, y: -108, width: 17, height: 24, rx: 4, fill: C.J }, arm);
+          el('rect', { x: -8.5, y: -136, width: 17, height: 30, rx: 7, fill: C.V }, arm);
+          const lx = side < 0 ? -34 : 17;
+          el('line', { x1: side < 0 ? -17 : 8.5, y1: -48, x2: side < 0 ? -8.5 : 17, y2: -48, stroke: C.Ink, 'stroke-width': 2.5 }, arm);
+          el('rect', { x: lx, y: -84, width: 17, height: 56, rx: 8.5, fill: C.CLight }, arm);
+          el('rect', { x: lx, y: -108, width: 17, height: 24, rx: 4, fill: C.J }, arm);
+          el('rect', { x: lx, y: -136, width: 17, height: 30, rx: 7, fill: C.V }, arm);
+        };
+        buildArm(623.5, -38, -1);
+        buildArm(656.5, 38, 1);
+
+        el('text', { x: 424, y: 416, 'text-anchor': 'end', 'font-size': 14, 'font-weight': 700, fill: C.HEP }, gAb).textContent = 'antigen-binding site';
+        el('line', { x1: 432, y1: 412, x2: 510, y2: 406, stroke: C.HEP, 'stroke-width': 1.6, 'stroke-dasharray': '4 3' }, gAb);
+        el('text', { x: 856, y: 416, 'font-size': 14, 'font-weight': 700, fill: C.HEP }, gAb).textContent = 'antigen-binding site';
+        el('line', { x1: 848, y1: 412, x2: 770, y2: 406, stroke: C.HEP, 'stroke-width': 1.6, 'stroke-dasharray': '4 3' }, gAb);
+        el('text', { x: 856, y: 486, 'font-size': 14, 'font-weight': 700, fill: C.CLight }, gAb).textContent = 'light chain: V-J + Cκ';
+        el('text', { x: 856, y: 556, 'font-size': 14, 'font-weight': 700, fill: C.C }, gAb).textContent = 'heavy chain: V-D-J + Cμ';
+
+        return {
+          update(t) {
+            setOp(r1, easeOutCubic(seg(t, 113.5, 114.6)));
+            setOp(r2, easeOutCubic(seg(t, 114.5, 116.5)));
+            const p3 = easeOutCubic(seg(t, 118.0, 120.2));
+            setOp(r3, p3);
+            setOp(preJ3, lerp(1, 0.35, p3));
+            setOp(preInt, lerp(1, 0.35, p3));
+            mrnaC.setAttribute('transform', `translate(${lerp(620, 546, easeOutCubic(seg(t, 118.5, 120.8))).toFixed(1)},${y3})`);
+            setOp(gAb, easeOutCubic(seg(t, 121.0, 123.0)));
+            return t < 123.5
+              ? 'The leftover J segments and introns are removed only at the RNA level'
+              : 'Result: IgM, the first antibody of the B cell';
+          }
+        };
+      })();
+
+      // ================================================================
+      // MASTER DETERMINISTIC RENDER(t) & RAF LOOP
+      // ================================================================
+      let currentTime = 0;
+      let isPlaying = true;
+      let speedIdx = 1; // 1×
+      let lastTs = null;
+      let isScrubbing = false;
+
+      function getChapterAt(t) {
+        for (let i = CHAPTERS.length - 1; i >= 0; i--) {
+          if (t >= CHAPTERS[i].start) return CHAPTERS[i];
+        }
+        return CHAPTERS[0];
+      }
+
+      function updatePlayIcon() {
+        playIcon.innerHTML = isPlaying
+          ? '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>'
+          : '<path d="M8 5v14l11-7z"/>';
+      }
+
+      function render(tRaw) {
+        const t = Math.max(0, Math.min(DURATION, tRaw));
+        currentTime = t;
+        const ch = getChapterAt(t);
+
+        stepTitleEl.textContent = ch.title;
+        pillNodes.forEach(({ circle, txt }, idx) => {
+          const num = idx + 1;
+          if (num === ch.num) {
+            circle.setAttribute('fill', C.Focus);
+            txt.setAttribute('fill', '#ffffff');
+          } else {
+            circle.setAttribute('fill', '#c8d9e3');
+            txt.setAttribute('fill', '#ffffff');
+          }
+        });
+
+        // Visibility for each chapter scene
+        const vis = (idx) => (ch.num === idx ? 1 : 0);
+        scenes.forEach((sc, i) => setOp(sc, vis(i + 1)));
+
+        let caption = '';
+        let ringActive = false;
+
+        if (ch.num === 1) {
+          caption = s1.update(t);
+        } else if (ch.num === 2) {
+          caption = s2.update(t);
+        } else if (ch.num === 3) {
+          const zoomIn = easeInOutCubic(seg(t, 36.2, 37.6));
+          const zoomOut = easeInOutCubic(seg(t, 45.8, 47.1));
+          const zoomZ = t < 45.8 ? zoomIn : 1 - zoomOut;
+          const loopP = smootherstep(seg(t, 32.7, 35.6));
+          const dropP = easeOutCubic(seg(t, 48.2, 50.2));
+          s3.renderState({
+            selOp: fadeWin(t, 28.6, 35.5, 0.35, 0.35),
+            ragOp: fadeWin(t, 30.5, 48.2, 0.45, 0.35),
+            ragDescend: easeInOutCubic(seg(t, 30.5, 32.5)),
+            loopP,
+            zoomZ,
+            zoomBoxOp: fadeWin(t, 35.6, 36.3, 0.2, 0.2),
+            cutP: seg(t, 47.1, 48.2),
+            cutOp: fadeWin(t, 47.1, 48.3, 0.12, 0.25),
+            dropP,
+            joinedOp: easeOutCubic(seg(t, 48.6, 49.4))
+          });
+          if (zoomZ > 0.18) {
+            ringActive = true;
+            ring.update({
+              alpha: seg(zoomZ, 0.18, 0.85),
+              scale: lerp(0.2, 1.0, zoomZ),
+              mirrored: false,
+              ragOp: easeOutCubic(seg(t, 39.2, 40.4)),
+              cutOp: easeOutCubic(seg(t, 42.5, 43.4))
+            });
+          }
+          if (t < 30.5) caption = 'A developing B cell picks one D and one J (here D2 and J2)';
+          else if (t < 32.7) caption = 'RAG1/RAG2 bind the two signals: one 12 and one 23';
+          else if (t < 37.6) caption = 'The DNA between them loops out';
+          else if (t < 39.2) caption = 'Inside RAG: 7 lines up with 7, and 9 with 9';
+          else if (t < 42.5) caption = 'The spacers bulge out: 12 next to D, 23 next to J';
+          else if (t < 47.1) caption = 'The cut is just before each heptamer, not inside the ring';
+          else if (t < 48.2) caption = 'RAG cuts exactly between each segment and its heptamer';
+          else caption = "D2 and J2 are now neighbors: permanent change in this cell's DNA";
+        } else if (ch.num === 4) {
+          const zoomIn = easeInOutCubic(seg(t, 60.0, 61.5));
+          const zoomOut = easeInOutCubic(seg(t, 70.2, 71.6));
+          const zoomZ = t < 70.2 ? zoomIn : 1 - zoomOut;
+          const loopP = smootherstep(seg(t, 56.0, 59.2));
+          const dropP = easeOutCubic(seg(t, 73.0, 75.5));
+          s4.renderState({
+            selOp: fadeWin(t, 51.7, 59.0, 0.35, 0.35),
+            ragOp: fadeWin(t, 53.8, 72.8, 0.45, 0.35),
+            ragDescend: easeInOutCubic(seg(t, 53.8, 55.8)),
+            loopP,
+            zoomZ,
+            zoomBoxOp: fadeWin(t, 59.2, 60.0, 0.2, 0.2),
+            cutP: seg(t, 71.6, 72.9),
+            cutOp: fadeWin(t, 71.6, 73.0, 0.12, 0.25),
+            dropP,
+            joinedOp: easeOutCubic(seg(t, 73.2, 74.2))
+          });
+          if (zoomZ > 0.18) {
+            ringActive = true;
+            ring.update({
+              alpha: seg(zoomZ, 0.18, 0.85),
+              scale: lerp(0.2, 1.0, zoomZ),
+              mirrored: true,
+              ragOp: easeOutCubic(seg(t, 64.0, 65.2)),
+              cutOp: easeOutCubic(seg(t, 67.0, 68.0))
+            });
+          }
+          if (t < 53.8) caption = 'Only then: one V is chosen to join the DJ unit';
+          else if (t < 56.0) caption = 'Again RAG pairs a 23 (V) with a 12 (D)';
+          else if (t < 61.5) caption = 'Everything between V2 and DJ loops out';
+          else if (t < 64.0) caption = 'Same mechanism: 7 with 7, and 9 with 9';
+          else if (t < 67.0) caption = 'Now the ring is mirrored: 23 next to V, 12 next to D';
+          else if (t < 71.6) caption = 'Again the cut is just before each heptamer';
+          else caption = 'V-D-J is complete: it encodes the heavy-chain variable region';
+        } else if (ch.num === 5) {
+          caption = s5.update(t);
+        } else if (ch.num === 6) {
+          const loopP = smootherstep(seg(t, 102.8, 106.5));
+          const dropP = easeOutCubic(seg(t, 108.5, 111.0));
+          s6.renderState({
+            selOp: fadeWin(t, 98.2, 106.0, 0.35, 0.35),
+            ragOp: fadeWin(t, 100.5, 108.4, 0.45, 0.35),
+            ragDescend: easeInOutCubic(seg(t, 100.5, 102.6)),
+            loopP,
+            zoomZ: 0,
+            zoomBoxOp: 0,
+            cutP: seg(t, 106.5, 108.2),
+            cutOp: fadeWin(t, 106.5, 108.4, 0.15, 0.25),
+            dropP,
+            joinedOp: easeOutCubic(seg(t, 108.8, 109.8))
+          });
+          if (t < 100.5) caption = 'After a working heavy chain: the light chain. No D here, only V and J';
+          else if (t < 106.5) caption = 'One step only';
+          else if (t < 108.5) caption = 'Cut';
+          else caption = 'V-J encodes the light-chain variable region';
+        } else {
+          caption = s7.update(t);
+        }
+
+        if (!ringActive) setOp(ringLayer, 0);
+        captionEl.textContent = caption;
+
+        const pct = (t / DURATION) * 100;
+        progressFill.style.width = `${pct}%`;
+        progressThumb.style.left = `${pct}%`;
+        timeReadout.textContent = `${formatTime(t)} / ${formatTime(DURATION)}`;
+      }
+
+      function seekTo(t) {
+        lastTs = null;
+        render(t);
+      }
+
+      function togglePlay() {
+        if (!isPlaying && currentTime >= DURATION - 0.05) currentTime = 0;
+        isPlaying = !isPlaying;
+        lastTs = null;
+        updatePlayIcon();
+      }
+
+      function tick(ts) {
+        if (isPlaying && !isScrubbing) {
+          if (lastTs === null) lastTs = ts;
+          const dt = Math.min((ts - lastTs) / 1000, 0.05) * SPEEDS[speedIdx];
+          lastTs = ts;
+          const next = currentTime + dt;
+          if (next >= DURATION) {
+            render(DURATION);
+            isPlaying = false;
+            updatePlayIcon();
+          } else {
+            render(next);
+          }
+        } else {
+          lastTs = ts;
+        }
+        requestAnimationFrame(tick);
+      }
+
+      // Controls & Shortcuts
+      playPauseBtn.addEventListener('click', togglePlay);
+      stageWrap.addEventListener('click', togglePlay);
+      restartBtn.addEventListener('click', () => {
+        currentTime = 0; isPlaying = true; lastTs = null; updatePlayIcon(); render(0);
+      });
+      speedBtn.addEventListener('click', () => {
+        speedIdx = (speedIdx + 1) % SPEEDS.length;
+        speedBtn.textContent = `${SPEEDS[speedIdx]}×`;
+      });
+
+      function scrubAt(clientX) {
+        const rect = progressTrack.getBoundingClientRect();
+        const r = clamp01((clientX - rect.left) / rect.width);
+        const t = r * DURATION;
+        const ch = getChapterAt(t);
+        progressTooltip.textContent = `${ch.num}. ${ch.short} (${formatTime(t)})`;
+        progressTooltip.style.left = `${r * 100}%`;
+        return t;
+      }
+
+      progressWrap.addEventListener('mousemove', (e) => {
+        const t = scrubAt(e.clientX);
+        if (isScrubbing) seekTo(t);
+      });
+      progressWrap.addEventListener('mousedown', (e) => {
+        isScrubbing = true;
+        seekTo(scrubAt(e.clientX));
+      });
+      window.addEventListener('mousemove', (e) => { if (isScrubbing) seekTo(scrubAt(e.clientX)); });
+      window.addEventListener('mouseup', () => { isScrubbing = false; });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.code === 'Space') {
+          e.preventDefault(); togglePlay();
+        } else if (e.code === 'ArrowRight') {
+          e.preventDefault(); seekTo(currentTime + (e.shiftKey ? 1 : 5));
+        } else if (e.code === 'ArrowLeft') {
+          e.preventDefault(); seekTo(currentTime - (e.shiftKey ? 1 : 5));
+        } else if (e.key >= '1' && e.key <= '7') {
+          const ch = CHAPTERS[Number(e.key) - 1];
+          if (ch) seekTo(ch.start + 0.01);
+        }
+      });
+
+      updatePlayIcon();
+      render(0);
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
