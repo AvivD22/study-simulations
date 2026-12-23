@@ -111,13 +111,7 @@
     {
       "id": "course-my0ki06t",
       "name": "אימונולוגיה",
-      "simulations": [
-        {
-          "title": "vdj_recombination",
-          "file": "course-my0ki06t/sim-my0kn2i0.html",
-          "description": ""
-        }
-      ]
+      "simulations": []
     }
   ]
 }
