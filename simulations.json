@@ -111,7 +111,13 @@
     {
       "id": "course-my0ki06t",
       "name": "אימונולוגיה",
-      "simulations": []
+      "simulations": [
+        {
+          "title": "V(D)J Recombination Explainer Player",
+          "file": "course-my0ki06t/sim-my0l0z4p.html",
+          "description": ""
+        }
+      ]
     }
   ]
 }
