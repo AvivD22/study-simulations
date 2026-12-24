@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PCR: שכפול מקטע DNA</title>
+<style>
+body{margin:0;background:#f6f9fc;color:#1b2440;font-family:"Segoe UI",Arial,sans-serif}
+main{max-width:1200px;margin:auto;padding:8px}
+canvas{display:block;width:100%;direction:ltr}
+.bar{display:flex;gap:10px;align-items:center;direction:ltr;padding:8px}
+button{font:inherit;min-width:44px;padding:6px 10px;border:1px solid #0a7d8c;border-radius:8px;background:#fff;color:#0a7d8c;cursor:pointer}
+input{flex:1;accent-color:#0a7d8c}
+</style></head><body><main>
+<canvas id="v" width="1200" height="675" role="img" aria-label="הדמיה מונפשת של PCR"></canvas>
+<div class="bar"><button id="pp" aria-label="הפעלה או עצירה">▶</button><button id="rs" aria-label="מההתחלה">↺</button><input id="r" type="range" min="0" step="0.05" value="0" aria-label="ציר זמן"><button id="sp" aria-label="מהירות">1×</button></div>
+</main>
+<script>
+const $=i=>document.getElementById(i),c=$('v').getContext('2d');
+const INK='#1b2440',TEAL='#0a7d8c',GREY='#8b93a7',RED='#d9485f',BLUE='#2f6db5',GREEN='#2f9e6e',PUR='#7a52b3',GOLD='#d4a017';
+const cl=v=>Math.max(0,Math.min(1,v)),E=(u,a,b)=>{const x=cl((u-a)/(b-a));return x*x*(3-2*x)},L=(a,b,u)=>a+(b-a)*u;
+function txt(s,x,y,size=18,col=INK,a=1,al='center'){c.globalAlpha=cl(a);c.fillStyle=col;c.font=`bold ${size}px "Segoe UI",Arial`;c.direction=/[\u0590-\u05ff]/.test(s)?'rtl':'ltr';c.textAlign=al;c.textBaseline='middle';c.fillText(s,x,y);c.globalAlpha=1}
+function oval(x,y,rx,ry,col,a=1){c.globalAlpha=cl(a);c.fillStyle=col;c.beginPath();c.ellipse(x,y,rx,ry,0,0,7);c.fill();c.globalAlpha=1}
+function line(x1,y1,x2,y2,col,w=2,a=1,dash=[]){c.globalAlpha=cl(a);c.strokeStyle=col;c.lineWidth=w;c.setLineDash(dash);c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();c.setLineDash([]);c.globalAlpha=1}
+const make=t=>t.top?{a:t.a,b:70,top:0}:{a:30,b:t.b,top:1};
+const mols=[[[{a:0,b:100,top:1},{a:0,b:100,top:0}]]];
+for(let n=1;n<=4;n++){const m=[];mols[n-1].flat().forEach(s=>{const d=make(s);m.push(s.top?[s,d]:[d,s])});mols.push(m)}
+const isT=s=>s.a==30&&s.b==70,color=s=>s.a==0&&s.b==100?GREY:isT(s)?GREEN:RED;
+function head(x,y,d,col,h){c.fillStyle=col;c.beginPath();c.moveTo(x,y-h);c.lineTo(x+d*h*1.6,y);c.lineTo(x,y+h);c.fill()}
+function primer(s,x,y,k,w,a=1){const p=s.top?30:62;line(x+p*k,y,x+(p+8)*k,y,PUR,w,a)}
+function strand(s,x,y,k,w,g=1){const col=color(s),x1=x+(s.top?s.a:s.b-(s.b-s.a)*g)*k,x2=x+(s.top?s.a+(s.b-s.a)*g:s.b)*k;line(x1,y,x2,y,col,w);if(col!=GREY)primer(s,x,y,k,w);head(s.top?x2:x1,y,s.top?1:-1,col,w)}
+const X0=250,K=7,px=p=>X0+p*K;
+function guides(a=1){[30,70].forEach(p=>line(px(p),150,px(p),540,GREY,2,a,[6,6]));txt('המקטע הרצוי',px(50),132,17,GREEN,a)}
+function temp(t,label){const col=t>90?RED:t>70?GOLD:BLUE,h=(t-20)*2.6;c.fillStyle='#e3e9f3';c.fillRect(70,180,18,260);c.fillStyle=col;c.fillRect(70,440-h,18,h);oval(79,450,19,19,col);txt(Math.round(t)+'°C',79,495,26,col);txt(label,79,530,17,col)}
+const msg=(s,col=TEAL,a=1)=>txt(s,600,625,24,col,a);
+const [OT,OB]=mols[0][0],NB=make(OT),NT=make(OB);
+function ends(yt,yb){txt("5'",px(0)-22,yt);txt("3'",px(100)+28,yt);txt("3'",px(0)-28,yb);txt("5'",px(100)+22,yb)}
+function rungs(yt,yb,a){for(let p=2;p<100;p+=3)line(px(p),yt+6,px(p),yb-6,'#c3cbdc',3,a)}
+function intro(u){const y=320;rungs(y,y+44,1);strand(OT,X0,y,K,10);strand(OB,X0,y+44,K,10);ends(y,y+44);txt('DNA תבנית',600,280,20);
+ const a=E(u,.15,.3);line(330,190,390,190,PUR,10,a);head(390,190,1,PUR,a?9:0);txt('2 פריימרים',360,218,18,PUR,a);
+ const b=E(u,.35,.5);[...'ATCG'].forEach((l,i)=>{oval(520+i*46,190,18,18,TEAL,b);txt(l,520+i*46,191,18,'#fff',b)});txt('dNTPs',590,228,18,TEAL,b);
+ const d=E(u,.55,.7);oval(810,190,62,36,GOLD,d);txt('Taq',810,190,22,'#fff',d);txt('פולימראז עמיד בחום',810,240,17,GOLD,d);
+ const m=E(u,.72,.85);oval(980,190,24,24,BLUE,m);txt('Mg²⁺',980,190,15,'#fff',m);msg('כל המרכיבים נמצאים יחד במבחנה אחת',TEAL,E(u,.8,.9))}
+function denat(u){const s=E(u,.3,.8),yt=L(320,240,s),yb=L(364,450,s);guides(E(u,0,.2));rungs(yt,yb,1-E(u,.25,.5));strand(OT,X0,yt,K,10);strand(OB,X0,yb,K,10);ends(yt,yb);temp(L(25,95,E(u,0,.3)),'דנטורציה');msg('החום שובר את קשרי המימן והגדילים נפרדים',RED,E(u,.4,.55))}
+function prim(yt,yb,s){primer(NB,X0,L(560,yt+34,s),K,10);head(px(62),L(560,yt+34,s),-1,PUR,9);primer(NT,X0,L(170,yb-34,s),K,10);head(px(38),L(170,yb-34,s),1,PUR,9)}
+function anneal(u){guides();strand(OT,X0,240,K,10);strand(OB,X0,450,K,10);ends(240,450);prim(240,450,E(u,.25,.7));temp(L(95,55,E(u,0,.25)),'חיבור פריימרים');msg("כל פריימר נקשר לאתר המשלים לו, בקצה 3' של המקטע הרצוי",BLUE,E(u,.65,.8))}
+function ext(u){guides();strand(OT,X0,240,K,10);strand(OB,X0,450,K,10);ends(240,450);const g=E(u,.2,.8);
+ [[NB,274],[NT,416]].forEach(([s,y])=>{strand(s,X0,y,K,10,Math.max(g,.12));const x=s.top?px(30+70*Math.max(g,.12)):px(70-70*Math.max(g,.12));oval(x,y,34,22,GOLD,.85*(1-E(u,.82,.9)));txt('Taq',x,y,15,'#fff',1-E(u,.82,.9));
+  for(let i=0;i<3;i++){const f=(u*7+i/3)%1;if(u>.2&&u<.8)oval(x+(1-f)*(s.top?60:-60),y+(1-f)*(s.top?-22:22),6,6,TEAL,f)}});
+ temp(L(55,72,E(u,0,.2)),'אלונגציה');msg("Taq מוסיף נוקלאוטידים מ-5' ל-3'. בסוף מחזור 1 שני התוצרים ארוכים מדי",RED,E(u,.8,.9))}
+const TX=n=>1200-(n+1)*232+30,TY=(n,i)=>{const m=2**(4-n);return 130+(i*m+(m-1)/2)*30},dy=s=>s.top?-6:6,TK=1.6;
+function tg(x,y){[30,70].forEach(p=>line(x+p*TK,y-13,x+p*TK,y+13,GREY,1.5,1,[3,3]))}
+function link(n,i,k){const x=TX(n)-14,y=TY(n,i),y2=TY(n+1,k),m=x-18;line(x,y,m,y,'#b9c2d4');line(m,y,m,y2,'#b9c2d4');line(m,y2,m-18,y2,'#b9c2d4')}
+function tree(n,u){for(let j=0;j<=4;j++)txt(j?'מחזור '+j:'התחלה',TX(j)+80,100,17,j==n?TEAL:GREY);
+ for(let j=0;j<n;j++)mols[j].forEach((m,i)=>{tg(TX(j),TY(j,i));m.forEach(s=>strand(s,TX(j),TY(j,i)+dy(s),TK,5));if(j<n-1){link(j,i,2*i);link(j,i,2*i+1)}});
+ const s1=E(u,.05,.3),p=E(u,.38,.52),g=E(u,.58,.82);
+ mols[n-1].forEach((m,i)=>m.forEach((s,j)=>{const k=2*i+j,d=make(s),x=L(TX(n-1),TX(n),s1),y=L(TY(n-1,i),TY(n,k),s1)+dy(s);
+  if(s1==1){link(n-1,i,k);tg(TX(n),TY(n,k))}strand(s,x,y,TK,5);
+  if(g>0)strand(d,TX(n),TY(n,k)+dy(d),TK,5,Math.max(g,.2));else if(p>0)primer(d,TX(n),TY(n,k)+dy(d),TK,5,p)}));
+ txt(u<.34?'95°C דנטורציה':u<.56?'55°C חיבור פריימרים':'72°C אלונגציה',200,70,22,u<.34?RED:u<.56?BLUE:GOLD);
+ msg(['מחזור 2: מופיעים לראשונה גדילים בודדים באורך הרצוי','מחזור 3: מופיעות 2 מולקולות דו-גדיליות באורך הרצוי','מחזור 4: 8 מתוך 16 המולקולות באורך הרצוי'][n-2],GREEN,E(u,.82,.9))}
+function sum(u){txt('תוצר רצוי לעומת מולקולות ארוכות',600,120,22);
+ [3,4,5,6,7,8].forEach((n,i)=>{const x=1050-i*180,t=2**n-2*n,l=2*n,a=E(u,i*.1,i*.1+.15),h=v=>v*1.55*a;c.fillStyle=GREEN;c.fillRect(x+4,500-h(t),50,h(t));c.fillStyle=RED;c.fillRect(x-54,500-h(l),50,h(l));txt(''+t,x+29,484-h(t),18,GREEN,a);txt(''+l,x-29,484-h(l),18,RED,a);txt('מחזור '+n,x,530,18)});
+ txt('ירוק: באורך הרצוי  2ⁿ − 2n',820,575,20,GREEN);txt('אדום: מכילות גדיל ארוך  2n',380,575,20,RED);msg('אחרי 30 מחזורים: כמיליארד עותקים, כמעט כולם באורך הרצוי',TEAL,E(u,.7,.85))}
+const S=[['מרכיבי התגובה',7,intro],['דנטורציה: הגדילים נפרדים',7,denat],['חיבור הפריימרים (Annealing)',7,anneal],['אלונגציה: בניית גדיל חדש',9,ext],['מחזור 2',9,u=>tree(2,u)],['מחזור 3',9,u=>tree(3,u)],['מחזור 4',10,u=>tree(4,u)],['גדילה אקספוננציאלית',8,sum]];
+const start=[];let TOT=0;S.forEach(s=>{start.push(TOT);TOT+=s[1]});
+let T=0,on=!matchMedia('(prefers-reduced-motion:reduce)').matches,rate=1,last,ri=0;
+$('r').max=TOT;$('r').oninput=()=>T=+$('r').value;
+$('pp').onclick=()=>{if(!on&&T>=TOT)T=0;on=!on};$('rs').onclick=()=>{T=0;on=true};
+$('sp').onclick=()=>{ri=(ri+1)%4;rate=[1,1.5,2,.5][ri];$('sp').textContent=rate+'×'};
+function loop(t){const dt=Math.min(.1,(t-(last||t))/1000);last=t;if(on){T+=dt*rate;if(T>=TOT){T=TOT;on=false}}
+ let n=S.length-1;while(start[n]>T)n--;c.clearRect(0,0,1200,675);
+ txt('ביולוגיה מולקולרית: שכפול DNA במבחנה (PCR)',1170,28,17,TEAL,1,'right');txt(`${n+1}. ${S[n][0]}`,1170,62,32,INK,1,'right');
+ S.forEach((_,i)=>{oval(40+i*34,32,13,13,i==n?TEAL:i<n?'#9fd0d6':'#d9e0ec');txt(''+(i+1),40+i*34,33,13,i<=n?'#fff':GREY)});
+ S[n][2](cl((T-start[n])/S[n][1]));
+ if(n){[['מקורי',GREY],['ארוך מדי',RED],['רצוי',GREEN],['פריימר',PUR]].forEach(([s,col],i)=>{const x=760-i*150;line(x,655,x+30,655,col,6);txt(s,x-8,655,15,col,1,'right')})}
+ $('r').value=T;$('pp').textContent=on?'❚❚':'▶';requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script></body></html>
