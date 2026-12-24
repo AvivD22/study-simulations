@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="he">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>אנימציה: Gibson Assembly</title>
+<meta name="claude:search" content="אנימציה בעברית של Gibson Assembly. כוללת PCR עם פריימרים בעלי זנבות (דנטורציה, חיבור פריימרים, אלונגציה ועץ מחזורים 2 עד 4) ולאחר מכן אקסונוקלאז, פולימראז, ליגאז ופלסמיד שלם. נגן עם פרקים ובקרת מהירות.">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--outer:#e7eef3;--stage:#f4f8fb;--ink:#0f2230;--muted:#5b7080;--teal:#197d97;--bar:#fff;--line:#d2e0e8;--vec:#c3ced6;--ins:#e4dcf2}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--outer:#09141c;--stage:#10202b;--ink:#e8f1f6;--muted:#9ab0bf;--teal:#4db6d0;--bar:#142733;--line:#27404f;--vec:#3d5261;--ins:#3d3458}}
+:root[data-theme="dark"]{color-scheme:dark;--outer:#09141c;--stage:#10202b;--ink:#e8f1f6;--muted:#9ab0bf;--teal:#4db6d0;--bar:#142733;--line:#27404f;--vec:#3d5261;--ins:#3d3458}
+*{box-sizing:border-box;margin:0}
+:root{padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+html,body{height:100%}
+body{background:var(--outer);color:var(--ink);font-family:Heebo,Arial,sans-serif;display:flex;align-items:center;justify-content:center}
+.app{width:min(100% - 16px,1120px,(100vh - 90px)*16/9);display:flex;flex-direction:column;gap:10px}
+svg{width:100%;display:block;background:var(--stage);border:1px solid var(--line);border-radius:12px;cursor:pointer}
+text{fill:var(--ink);font-weight:700;text-anchor:middle}
+.he{direction:rtl}
+.bar{direction:ltr;display:flex;gap:8px;align-items:center;background:var(--bar);border:1px solid var(--line);border-radius:11px;padding:7px 10px}
+button{font:700 14px Heebo,Arial;color:var(--ink);background:var(--stage);border:1px solid var(--line);border-radius:8px;min-width:38px;height:32px;cursor:pointer}
+input{flex:1;min-width:0;accent-color:var(--teal)}
+</style>
+</head>
+<body>
+<div class="app">
+<svg id="s" viewBox="0 0 1280 720"></svg>
+<div class="bar"><button id="play" aria-label="נגן או עצור">❚❚</button><button id="re" aria-label="מהתחלה">↺</button><input id="seek" type="range" min="0" max="95" step="0.01" value="0" aria-label="ציר זמן"><button id="spd">1×</button></div>
+</div>
+<script>
+
+const S=document.getElementById('s');
+const cl=v=>Math.max(0,Math.min(1,v)),ez=(t,a,b)=>{const u=cl((t-a)/(b-a));return u*u*(3-2*u)};
+const tx=(x,y,s,size,extra='')=>`<text x="${x}" y="${y}" font-size="${size}" ${extra}>${s}</text>`;
+const he=(x,y,s,size,fill='var(--ink)')=>tx(x,y,s,size,`class="he" style="fill:${fill}"`);
+
+const LB='#b23a4e',DB='#2f5294',OV='#e0a93c';
+const nb=(a,b,y,c)=>b>a?`<rect x="${a}" y="${y-15}" width="${b-a}" height="30" fill="${c}" fill-opacity=".4" stroke="${c}" stroke-width="3" stroke-dasharray="8 5"/>`:'';
+const bar=(a,b,y,c)=>b>a?`<rect x="${a}" y="${y-16}" width="${b-a}" height="32" fill="${c}"/>`:'';
+const blob=(x,y,c,l,o=1)=>`<g opacity="${o}"><ellipse cx="${x}" cy="${y}" rx="22" ry="34" fill="${c}"/>${he(x,y<360?y-45:y+62,l,20,c)}</g>`;
+const five=(x,y)=>tx(x,y+7,'5′',22);
+function junction(t){
+const e=170*ez(t,6,10),j=ez(t,11.5,14),g=70*ez(t,17,20),dy=110*(1-j),T=330,B=390;
+let o='';
+const a=T-dy,b=B-dy,c=T+dy,f=B+dy;
+o+=bar(100,590,a,LB)+bar(590,690,a,OV)+bar(100,Math.min(590,690-e),b,LB)+bar(590,690-e,b,OV);
+o+=bar(590+e,690,c,OV)+bar(Math.max(690,590+e),1180,c,DB)+bar(590,690,f,OV)+bar(690,1180,f,DB);
+o+=bar(100,180,a,PINK)+bar(100,180,b,PINK)+bar(1100,1180,c,GRN)+bar(1100,1180,f,GRN)+he(345,a-30,'מקטע 1',24,LB)+he(935,f+48,'מקטע 2',24,DB);
+o+=five(75,a)+five(690-e+25,b)+five(590+e-25,c)+five(1205,f);
+if(t>=14){for(let x=600;x<690;x+=16)o+=`<path d="M${x} ${T+16}V${B-16}" stroke="var(--muted)" stroke-width="4" opacity="${ez(t,14,15)}"/>`}
+o+=nb(690,690+g,T,DB)+nb(590-g,590,B,LB);
+if(t>=6&&t<11)o+=blob(690-e,b,'#7b3fb5','אקסונוקלאז')+blob(590+e,c,'#7b3fb5','אקסונוקלאז');
+if(t>=16&&t<21)o+=blob(690+g,T,'#197d97','פולימראז',ez(t,16,16.8))+blob(590-g,B,'#197d97','פולימראז',ez(t,16,16.8));
+if(t>=21){const k=ez(t,21,22);o+=blob(760,T,'#8a9aa5','ליגאז',1-ez(t,23,24))+blob(520,B,'#8a9aa5','ליגאז',1-ez(t,23,24));
+if(t<23)o+=`<path d="M760 ${T-16}v32M520 ${B-16}v32" stroke="var(--stage)" stroke-width="5" opacity="${k}"/>`}
+return o}
+const arc=(r,a,b,c)=>{const p=d=>[640+r*Math.sin(d*Math.PI/180),375-r*Math.cos(d*Math.PI/180)].join(' ');return `<path d="M${p(a)}A${r} ${r} 0 ${b-a>180?1:0} 1 ${p(b)}" fill="none" stroke="${c}" stroke-width="32"/>`};
+const PINK='#c9a2b6',YEL='#e0a93c',GRN='#8fbc8f',RED='#b23a4e',BLU='#2f5294';
+function circle(t){const m=1-ez(t,27,30),part=(mid,inner)=>{const q=mid*Math.PI/180;return `<g transform="translate(${90*m*Math.sin(q)} ${-90*m*Math.cos(q)})">${inner}</g>`},R=170;
+return part(180,arc(R,95,265,'#777f84')+arc(R,83,95,GRN)+arc(R,265,277,PINK))
++part(-41,arc(R,277,289,PINK)+arc(R,289,354,RED)+arc(R,354,366,YEL)+he(405,230,'מקטע 1',26,RED))
++part(41,arc(R,-6,6,YEL)+arc(R,6,71,BLU)+arc(R,71,83,GRN)+he(875,230,'מקטע 2',26,BLU))
++he(640,385,'וקטור + 2 מקטעים',26)}
+const PCR=(()=>{
+let O='';
+const IN='var(--ink)',GREY='#8b93a7',GL='#bcc4d3',PUR='#7a52b3',TAQ='#0a7d8c',GLD='#d4a017',YD='#a8730a',GD='#2f7d4f',TLc='var(--teal)',BLc='#2f6db5',RDc='#d9485f',DN='#6c7a96';
+const L=(a,b,u)=>a+(b-a)*u,hb=s=>/[\u0590-\u05ff]/.test(s),f1=v=>(+v).toFixed(1),al=a=>cl(a).toFixed(2);
+const txt=(s,x,y,size=18,col=IN,a=1)=>{if(a>.01)O+=`<text x="${f1(x)}" y="${f1(y+size*.35)}" font-size="${size}"${hb(s)?' class="he"':''} style="fill:${col};opacity:${al(a)}">${s}</text>`};
+const oval=(x,y,rx,ry,col,a=1)=>{if(a>.01)O+=`<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${rx}" ry="${ry}" fill="${col}" opacity="${al(a)}"/>`};
+const line=(x1,y1,x2,y2,col,w=2,a=1,dash='')=>{if(a>.01&&(x1!=x2||y1!=y2))O+=`<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" stroke="${col}" stroke-width="${w}" opacity="${al(a)}"${dash?` stroke-dasharray="${dash}"`:''}/>`};
+const head=(x,y,d,col,h,a=1)=>{if(a>.01)O+=`<polygon points="${f1(x)},${f1(y-h)} ${f1(x+d*h*1.6)},${f1(y)} ${f1(x)},${f1(y+h)}" fill="${col}" opacity="${al(a)}"/>`};
+const rect=(x,y,w,h,col)=>{if(w>0&&h>0)O+=`<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" rx="4" style="fill:${col}"/>`};
+const box=(x,y,w,h,col,a)=>{if(a>.01)O+=`<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" rx="9" fill="none" stroke="${col}" stroke-width="3" stroke-dasharray="6 4" opacity="${al(a)}"/>`};
+const clip=(sg,lo,hi)=>sg.map(([a,b,c])=>[Math.max(a,lo),Math.min(b,hi),c]).filter(([a,b])=>b>a);
+const strand=(sg,y,d,w=10,a=1)=>{if(!sg.length)return;sg.forEach(([x1,x2,c])=>line(x1,y,x2,y,c,w,a));const e=sg.reduce((m,s)=>(d>0?s[1]>m[1]:s[0]<m[0])?s:m);head(d>0?e[1]:e[0],y,d,e[2],w,a)};
+const px=p=>250+p*7,x6=p=>640+(p-50)*10;
+const og=[[px(0),px(30),GREY],[px(30),px(70),DB],[px(70),px(100),GREY]];
+const sNT=[[px(30),px(38),PUR],[px(38),px(70),DB],[px(70),px(100),GL]];
+const sNB=[[px(62),px(70),PUR],[px(30),px(62),DB],[px(0),px(30),GL]];
+const sND=[[px(62),px(70),PUR],[px(30),px(62),DB],[px(22),px(30),YEL]];
+const tF=(y,b,a=1)=>line(px(30),y,px(30)-56+4*b,y-26*b,YEL,10,a);
+const tR=(y,b,a=1)=>line(px(70),y,px(70)+56-4*b,y+26*b,GRN,10,a);
+const ends=(yt,yb)=>{txt('5′',px(0)-22,yt);txt('3′',px(100)+28,yt);txt('3′',px(0)-28,yb);txt('5′',px(100)+22,yb)};
+const rungs=(yt,yb,a)=>{for(let p=2;p<100;p+=3)line(px(p),yt+6,px(p),yb-6,'#c3cbdc',3,a)};
+const guides=(a=1)=>{[30,70].forEach(p=>line(px(p),150,px(p),540,GREY,2,a,'6 6'));txt('המקטע הרצוי',px(50),132,17,DB,a)};
+const temp=(tv,label)=>{const col=tv>90?RDc:tv>70?GLD:BLc,h=(tv-20)*2.6;rect(70,180,18,260,'var(--line)');rect(70,440-h,18,h,col);oval(79,450,19,19,col);txt(Math.round(tv)+'°C',79,495,26,col);txt(label,79,530,17,col)};
+const taq=(x,y,a)=>{oval(x,y,34,22,TAQ,.9*a);txt('Taq',x,y,15,'#fff',a)};
+const dn=(x,y,top,u,a)=>{for(let i=0;i<3;i++){const f=(u*7+i/3)%1;oval(x+(1-f)*(top?60:-60),y+(1-f)*(top?-22:22),6,6,DN,f*a)}};
+const msg=(s,col,a=1)=>txt(s,600,625,24,col,a);
+const mseq=(ls,u)=>ls.forEach(([a,b,s,c])=>msg(s,c,ez(u,a,a+.04)*(b>=1?1:1-ez(u,b-.04,b))));
+const s1=u=>{const y=380;rungs(y,y+44,1);strand(og,y,1);strand(og,y+44,-1);ends(y,y+44);
+txt('DNA תבנית: מכיל את מקטע 2 (בכחול)',600,338,20);
+const a=ez(u,.12,.28);
+line(130,190,168,190,YEL,10,a);line(168,190,230,190,PUR,10,a);head(230,190,1,PUR,9,a);
+txt('פריימר קדמי',180,224,18,PUR,a);txt('זנב צהוב = הסוף של מקטע 1',180,248,16,YD,a);
+line(380,190,442,190,PUR,10,a);head(380,190,-1,PUR,9,a);line(442,190,480,190,GRN,10,a);
+txt('פריימר אחורי',430,224,18,PUR,a);txt('זנב ירוק = רצף מהווקטור',430,248,16,GD,a);
+const b=ez(u,.32,.46);[...'ATCG'].forEach((l,i)=>{oval(640+i*46,190,18,18,DN,b);txt(l,640+i*46,191,18,'#fff',b)});txt('dNTPs',709,228,18,DN,b);
+const d=ez(u,.5,.64);oval(920,190,62,36,TAQ,d);txt('Taq',920,190,22,'#fff',d);txt('פולימראז עמיד בחום',920,240,17,TAQ,d);
+const m=ez(u,.66,.78);oval(1080,190,24,24,'#4a6fa5',m);txt('Mg²⁺',1080,190,15,'#fff',m);
+msg('כל המרכיבים נמצאים יחד במבחנה אחת. לפריימרים יש זנבות',TLc,ez(u,.8,.92))};
+const s2=u=>{const s=ez(u,.3,.8),yt=L(380,240,s),yb=L(424,450,s);guides(ez(u,0,.2));rungs(yt,yb,1-ez(u,.25,.5));strand(og,yt,1);strand(og,yb,-1);ends(yt,yb);
+temp(L(25,95,ez(u,0,.3)),'דנטורציה');msg('החום שובר את קשרי המימן והגדילים נפרדים',RDc,ez(u,.4,.55))};
+const s3=u=>{guides();strand(og,240,1);strand(og,450,-1);ends(240,450);
+const s=ez(u,.25,.7),yr=L(560,274,s),yf=L(170,416,s),a=ez(u,.7,.85);
+strand([[px(62),px(70),PUR]],yr,-1);tR(yr,1);strand([[px(30),px(38),PUR]],yf,1);tF(yf,1);
+txt('פריימר קדמי',335,436,19,PUR,a);txt('הזנב לא נקשר',380,362,17,YD,a);txt('פריימר אחורי',890,284,19,PUR,a);txt('הזנב לא נקשר',850,332,17,GD,a);
+temp(L(95,55,ez(u,0,.25)),'חיבור פריימרים');
+msg('רק החלק הסגול נקשר לתבנית. הזנבות תלויים חופשי, כי אין להם רצף משלים',BLc,ez(u,.75,.9))};
+const s4=u=>{guides();strand(og,240,1);strand(og,450,-1);ends(240,450);
+const g=Math.max(ez(u,.2,.8),.12),xe=L(px(38),px(100),g),xs=L(px(62),px(0),g),a=1-ez(u,.82,.9);
+tF(416,1);strand(clip(sNT,0,xe),416,1);tR(274,1);strand(clip(sNB,xs,2000),274,-1);
+taq(xe,416,a);taq(xs,274,a);if(u>.2&&u<.8){dn(xe,416,true,u,1);dn(xs,274,false,u,1)}
+const la=ez(u,.86,.95);txt('גדיל חדש, עם זנב צהוב בקצה 5′',px(78),388,18,YD,la);txt('גדיל חדש, עם זנב ירוק בקצה 5′',px(18),304,18,GD,la);
+temp(L(55,72,ez(u,0,.2)),'אלונגציה');
+msg('Taq מוסיף נוקלאוטידים בכיוון 5′ ל־3′. הזנב נשאר בקצה 5′ של הגדיל החדש',TLc,ez(u,.8,.92))};
+const isO=q=>q.a==0&&q.b==100;
+const segsT=q=>isO(q)?[[0,30,GREY],[30,70,DB],[70,100,GREY]]:q.top?[[22,30,YEL],[30,38,PUR],[38,70,DB],q.b==100?[70,100,GL]:[70,78,GRN]]:[[70,78,GRN],[62,70,PUR],[30,62,DB],q.a==0?[0,30,GL]:[22,30,YEL]];
+const mk=q=>q.top?{a:q.a,b:78,top:0}:{a:22,b:q.b,top:1};
+const mols=[[[{a:0,b:100,top:1},{a:0,b:100,top:0}]]];
+for(let n=1;n<=4;n++){const m=[];mols[n-1].flat().forEach(q=>{const d=mk(q);m.push(q.top?[q,d]:[d,q])});mols.push(m)}
+const TX=n=>1200-(n+1)*232+30,TY=(n,i)=>{const m=2**(4-n);return 150+(i*m+(m-1)/2)*28},dy=q=>q.top?-6:6,TK=1.6;
+const sT=(q,x,y,g=1)=>{const sg=segsT(q).map(([p,r,c])=>[x+p*TK,x+r*TK,c]),lo=q.top?-9e3:x+(q.b-(q.b-q.a)*g)*TK,hi=q.top?x+(q.a+(q.b-q.a)*g)*TK:9e3;strand(clip(sg,lo,hi),y,q.top?1:-1,5)};
+const pT=(d,x,y,a)=>(d.top?[[22,30,YEL],[30,38,PUR]]:[[70,78,GRN],[62,70,PUR]]).forEach(([p,r,c])=>line(x+p*TK,y,x+r*TK,y,c,5,a));
+const tg=(x,y)=>[30,70].forEach(p=>line(x+p*TK,y-13,x+p*TK,y+13,GREY,1.5,1,'3 3'));
+const lk=(n,i,k)=>{const x=TX(n)-14,y=TY(n,i),y2=TY(n+1,k),m=x-18;line(x,y,m,y,'#b9c2d4');line(m,y,m,y2,'#b9c2d4');line(m,y2,m-18,y2,'#b9c2d4')};
+const TM=['מחזור 2: הזנב מועתק, ומופיעים גדילים באורך המקטע עם זנבות','מחזור 3: מופיעות 2 מולקולות דו־גדיליות באורך המקטע, עם הזנבות','מחזור 4: 8 מתוך 16 המולקולות הן באורך המקטע, עם הזנבות'];
+const tree=(n,u)=>{
+for(let j=0;j<=4;j++)txt(j?'מחזור '+j:'התחלה',TX(j)+80,122,17,j==n?TLc:GREY);
+for(let j=0;j<n;j++)mols[j].forEach((m,i)=>{tg(TX(j),TY(j,i));m.forEach(q=>sT(q,TX(j),TY(j,i)+dy(q)));if(j<n-1){lk(j,i,2*i);lk(j,i,2*i+1)}});
+const s1=ez(u,.05,.3),p=ez(u,.38,.52),g=ez(u,.58,.82);
+mols[n-1].forEach((m,i)=>m.forEach((q,j)=>{const k=2*i+j,d=mk(q),x=L(TX(n-1),TX(n),s1),y=L(TY(n-1,i),TY(n,k),s1)+dy(q);
+if(s1==1){lk(n-1,i,k);tg(TX(n),TY(n,k))}
+sT(q,x,y);
+if(g>0)sT(d,TX(n),TY(n,k)+dy(d),Math.max(g,.2));else if(p>0)pT(d,TX(n),TY(n,k)+dy(d),p);
+if(n==2&&d.a==22&&d.b==78)box(TX(n)+22*TK-5,TY(n,k)+dy(d)-9,56*TK+10,18,GD,ez(u,.84,.92))}));
+txt(u<.34?'95°C דנטורציה':u<.56?'55°C חיבור פריימרים':'72°C אלונגציה',600,625,24,u<.34?RDc:u<.56?BLc:GLD,1-ez(u,.8,.86));
+msg(TM[n-2],GD,ez(u,.84,.92))};
+const t2=u=>tree(2,u),t3=u=>tree(3,u),t4=u=>tree(4,u);
+const sg6=[[x6(22),x6(30),YEL],[x6(30),x6(70),DB],[x6(70),x6(78),GRN]];
+const rungs6=(y1,y2,a)=>{for(let x=x6(22)+6;x<x6(78);x+=14)line(x,y1+7,x,y2-7,'#c3cbdc',3,a)};
+const s6=u=>{const a=ez(u,0,.15),yt=290,yb=334;rungs6(yt,yb,a);strand(sg6,yt,1,10,a);strand(sg6,yb,-1,10,a);
+txt('5′',x6(22)-26,yt,18,IN,a);txt('3′',x6(78)+30,yt,18,IN,a);txt('3′',x6(22)-30,yb,18,IN,a);txt('5′',x6(78)+26,yb,18,IN,a);
+[30,70].forEach(p=>line(x6(p),225,x6(p),400,GREY,2,a,'6 6'));
+txt('זנב צהוב',(x6(22)+x6(30))/2,245,19,YD,a);txt('המקטע המקורי (מקטע 2)',x6(50),245,19,DB,a);txt('זנב ירוק',(x6(70)+x6(78))/2,245,19,GD,a);
+txt('התוצר דו־גדילי וארוך יותר מהמקטע המקורי, בזכות הזנבות',640,385,19,IN,a);
+mseq([[.05,1,'הזנבות הפכו לחלק דו־גדילי מהמקטע. אחרי עשרות מחזורים יש מיליארדי עותקים כאלה',GD]],u)};
+const s7=u=>{const y2=L(290,410,ez(u,0,.25)),f1a=ez(u,.25,.5),lk=ez(u,.6,.8);
+const frag=(y,c1,c2,c3,a)=>{const sg=[[x6(22),x6(30),c1],[x6(30),x6(70),c2],[x6(70),x6(78),c3]];rungs6(y,y+44,a);strand(sg,y,1,10,a);strand(sg,y+44,-1,10,a)};
+frag(y2,YEL,DB,GRN,1);txt('מקטע 2 אחרי PCR',640,y2+88,24,DB);
+frag(190,PINK,LB,YEL,f1a);txt('מקטע 1 אחרי PCR (באותה שיטה)',640,162,24,LB,f1a);
+line(x6(74),246,x6(26),y2-12,YEL,5,lk,'10 8');txt('אותו רצף',770,266,22,YD,lk);
+msg('הסוף של מקטע 1 והתחלה של מקטע 2 זהים: זו החפיפה שבזכותה הם יתחברו',TLc,ez(u,.8,.92))};
+const SC=[['מרכיבי התגובה: פריימרים עם זנבות',5,s1],['דנטורציה: הגדילים נפרדים',5,s2],['חיבור פריימרים: רק החלק הסגול נקשר',7,s3],['אלונגציה: נבנה גדיל חדש עם זנב',8,s4],['מחזור 2: הזנב מועתק',9,t2],['מחזור 3: התוצר מתרבה',8,t3],['מחזור 4: עוד מולקולות עם זנבות',9,t4],['התוצר: זנבות דו־גדיליים',5,s6],['אותו דבר למקטע 1: יש חפיפה',6,s7]];
+const start=[];let total=0;SC.forEach(x=>{start.push(total);total+=x[1]});
+const legend=()=>[['מקורי',GREY,GREY],['ארוך מדי',GL,GREY],['מקטע 2',DB,DB],['פריימר',PUR,PUR],['זנב קדמי',YEL,YD],['זנב אחורי',GRN,GD]].forEach(([q,c,tc],i)=>{const x=1070-i*170;line(x,655,x+30,655,c,6);txt(q,x-12-q.length*4,655,15,tc)});
+const render=t=>{let i=SC.length-1;while(start[i]>t)i--;O='';SC[i][2](cl((t-start[i])/SC[i][1]));if(i)legend();return `<g transform="scale(1.0667)">${O}</g>`};
+return {render,total,ch:SC.map((x,i)=>[start[i],(i+1)+'. '+x[0]])}})();
+const P=PCR.total;
+const GT=['מתחילים את תגובת Gibson','אקסונוקלאז ״אוכל״ מקצוות 5′','הקצוות המשלימים נצמדים','פולימראז ממלא את הרווחים','ליגאז סוגר את החתכים','ובפלסמיד השלם'],GO=[0,6,11,16,21,26];
+const CH=[...PCR.ch,...GT.map((x,i)=>[P+GO[i],(PCR.ch.length+1+i)+'. '+x])];
+const CAP=['בסוף מקטע 1 ובתחילת מקטע 2 יש אותו רצף (צהוב), שהוסף ב־PCR','נוצרות זנבות 3′ חד־גדיליים. זה קורה בכל הקצוות, כאן רואים חיבור אחד','הזנבות משלימים זה לזה ולכן מזדווגים','סינתזה בכיוון 5′ ל־3′, ה־DNA החדש בקו מקווקו','נסגרים קשרי הפוספודיאסטר, ומתקבל DNA רציף','לכל חיבור רצף חופף ייחודי, ולכן יש רק סדר אחד וכיוון אחד'];
+function draw(t){const k=CH.filter(c=>t>=c[0]).length-1;
+let o=he(640,45,t<P?'לפני Gibson: יוצרים קצוות חופפים בעזרת PCR':'Gibson Assembly: תגובה אחת, מבחנה אחת, 50°C',18,'var(--muted)')+he(640,85,CH[k][1],32);
+CH.forEach((c,i)=>o+=`<rect x="${640-((CH.length-1)*60+46)/2+(CH.length-1-i)*60}" y="104" width="46" height="7" rx="3" fill="${i==k?'var(--teal)':'var(--line)'}"/>`);
+if(t<P){S.innerHTML=o+PCR.render(t);return}
+const q=t-P;o+=q<26?junction(q):circle(q);
+S.innerHTML=o+he(640,665,CAP[k-PCR.ch.length],27,'var(--teal)')}
+let t=0,on=!matchMedia('(prefers-reduced-motion: reduce)').matches,sp=1,last=0;
+const $=id=>document.getElementById(id);
+const ui=()=>$('play').textContent=on?'❚❚':'▶';
+function toggle(){if(t>=95)t=0;on=!on;ui()}
+$('play').onclick=S.onclick=toggle;
+$('re').onclick=()=>{t=0;on=true;ui()};
+$('seek').oninput=e=>{t=+e.target.value;on=false;ui();draw(t)};
+$('spd').onclick=e=>{sp=sp==1?1.5:sp==1.5?.5:1;e.target.textContent=sp+'×'};
+addEventListener('keydown',e=>{if(e.code=='Space'&&e.target.tagName!='BUTTON'){e.preventDefault();toggle()}});
+function loop(n){if(on){t=Math.min(95,t+Math.min(.1,(n-last)/1000)*sp);$('seek').value=t;draw(t);if(t>=95){on=false;ui()}}last=n;requestAnimationFrame(loop)}
+ui();draw(0);requestAnimationFrame(loop);
+</script>
+</body>
+</html>
