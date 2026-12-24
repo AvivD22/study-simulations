@@ -1,0 +1,1408 @@
+<!DOCTYPE html>
+<html lang="he">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>שיבוט לפלסמיד: כיוון החדרת אינסרט</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --outer:#e7eef3;
+  --stage:#f4f8fb;
+  --card:#ffffff;
+  --ink:#0f2230;
+  --muted:#5b7080;
+  --teal:#197d97;
+  --teal-soft:#9ac0cd;
+  --pill-off:#c8d9e3;
+  --bar:#ffffff;
+  --line:#d2e0e8;
+  --dna-bg:#dfe7ee;
+  --dna-stroke:#7b8e9c;
+  --ok:#1e8765;
+  --bad:#d93e4f;
+  --sense:#d64557;
+  --anti:#2f6db5;
+  --eco:#d98218;
+  --xho:#7b52b5;
+  --slate:#647a89;
+  --slate-light:#7d93a2;
+  --track:#dce7ee;
+  --shadow:rgba(15,34,48,0.08);
+}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --outer:#09141c;
+    --stage:#10202b;
+    --card:#142733;
+    --ink:#e8f1f6;
+    --muted:#9ab0bf;
+    --teal:#4db6d0;
+    --teal-soft:#2d6a7c;
+    --pill-off:#2c4656;
+    --bar:#142733;
+    --line:#27404f;
+    --dna-bg:#1c313f;
+    --dna-stroke:#6c8698;
+    --ok:#38b88c;
+    --bad:#f06675;
+    --track:#213746;
+    --shadow:rgba(0,0,0,0.32);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --outer:#09141c;
+  --stage:#10202b;
+  --card:#142733;
+  --ink:#e8f1f6;
+  --muted:#9ab0bf;
+  --teal:#4db6d0;
+  --teal-soft:#2d6a7c;
+  --pill-off:#2c4656;
+  --bar:#142733;
+  --line:#27404f;
+  --dna-bg:#1c313f;
+  --dna-stroke:#6c8698;
+  --ok:#38b88c;
+  --bad:#f06675;
+  --track:#213746;
+  --shadow:rgba(0,0,0,0.32);
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden}
+body{
+  background:var(--outer);
+  color:var(--ink);
+  font-family:'Heebo',-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0);
+}
+
+.app{
+  width:min(100vw - 24px,calc((100vh - 82px) * 16 / 9));
+  max-width:1120px;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+
+.stage-wrap{
+  width:100%;
+  aspect-ratio:16 / 9;
+  background:var(--stage);
+  border-radius:12px;
+  border:1px solid var(--line);
+  box-shadow:0 12px 34px var(--shadow);
+  overflow:hidden;
+  position:relative;
+  cursor:pointer;
+}
+
+svg#stage{
+  width:100%;
+  height:100%;
+  display:block;
+  user-select:none;
+  -webkit-user-select:none;
+}
+
+/* ZERO CSS transitions on animated SVG nodes for locked 60fps scrubbing */
+.mono{
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+.step-pill{cursor:pointer}
+
+/* Minimal Player Control Bar */
+.controls{
+  direction:ltr;
+  height:48px;
+  background:var(--bar);
+  border:1px solid var(--line);
+  border-radius:11px;
+  box-shadow:0 6px 18px var(--shadow);
+  padding:0 12px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+
+.ctrl-btn{
+  width:34px;
+  height:34px;
+  border-radius:8px;
+  border:1px solid transparent;
+  background:transparent;
+  color:var(--ink);
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  flex-shrink:0;
+  transition:background .14s ease,color .14s ease;
+}
+.ctrl-btn:hover{background:var(--stage);color:var(--teal)}
+.ctrl-btn svg{width:18px;height:18px;fill:currentColor}
+
+.progress-wrap{
+  flex:1;
+  height:28px;
+  display:flex;
+  align-items:center;
+  position:relative;
+  cursor:pointer;
+}
+.progress-track{
+  width:100%;
+  height:6px;
+  background:var(--track);
+  border-radius:999px;
+  position:relative;
+}
+.progress-fill{
+  height:100%;
+  width:0%;
+  background:var(--teal);
+  border-radius:999px;
+}
+.progress-thumb{
+  width:14px;
+  height:14px;
+  border-radius:50%;
+  background:var(--bar);
+  border:2.5px solid var(--teal);
+  box-shadow:0 2px 6px rgba(15,34,48,0.22);
+  position:absolute;
+  top:50%;
+  transform:translate(-50%,-50%);
+  left:0%;
+  pointer-events:none;
+}
+.tick{
+  position:absolute;
+  top:-3px;
+  width:1.5px;
+  height:12px;
+  background:var(--muted);
+  opacity:0.35;
+  pointer-events:none;
+}
+.tooltip{
+  position:absolute;
+  bottom:32px;
+  transform:translateX(-50%);
+  background:var(--ink);
+  color:var(--bar);
+  font-size:12px;
+  font-weight:700;
+  padding:4px 9px;
+  border-radius:6px;
+  white-space:nowrap;
+  pointer-events:none;
+  opacity:0;
+  direction:rtl;
+  box-shadow:0 4px 12px rgba(15,34,48,0.24);
+  transition:opacity .12s ease;
+}
+.progress-wrap:hover .tooltip{opacity:1}
+
+.time-readout{
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  font-variant-numeric:tabular-nums;
+  font-size:12px;
+  font-weight:700;
+  color:var(--muted);
+  min-width:86px;
+  text-align:center;
+  flex-shrink:0;
+}
+.speed-btn{
+  min-width:48px;
+  height:30px;
+  padding:0 8px;
+  border-radius:7px;
+  border:1px solid var(--line);
+  background:var(--stage);
+  color:var(--ink);
+  font-family:'Heebo',sans-serif;
+  font-size:12px;
+  font-weight:700;
+  cursor:pointer;
+  flex-shrink:0;
+  transition:background .14s ease,border-color .14s ease;
+}
+.speed-btn:hover{border-color:var(--teal-soft);color:var(--teal)}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage-wrap" id="stageWrap" title="לחצו להפעלה / עצירה">
+    <svg id="stage" viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <filter id="softShadow" x="-14%" y="-14%" width="128%" height="136%">
+          <feDropShadow dx="0" dy="1.8" stdDeviation="2.4" flood-color="#0f2230" flood-opacity="0.10"/>
+        </filter>
+        <filter id="sealGlow" x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="5.5" result="blur"/>
+          <feMerge>
+            <feMergeNode in="blur"/>
+            <feMergeNode in="SourceGraphic"/>
+          </feMerge>
+        </filter>
+      </defs>
+
+      <!-- Stage Background -->
+      <rect x="0" y="0" width="1280" height="720" fill="var(--stage)"/>
+
+      <!-- Persistent Header -->
+      <g id="header">
+        <text x="1232" y="34" text-anchor="end" font-size="14" font-weight="600" fill="var(--muted)" direction="rtl">ביולוגיה מולקולרית: שיבוט לפלסמיד</text>
+        <text id="stepTitle" x="1232" y="68" text-anchor="end" font-size="27" font-weight="700" fill="var(--ink)" direction="rtl">1. למה הכיוון חשוב?</text>
+        <g id="stepPills"></g>
+      </g>
+      <line x1="48" y1="104" x2="1232" y2="104" stroke="var(--line)" stroke-width="1"/>
+
+      <!-- Pooled Chapter Layers (built once, mutated only by attributes) -->
+      <g id="scene1" opacity="0" visibility="hidden"></g>
+      <g id="scene2" opacity="0" visibility="hidden"></g>
+      <g id="scene3" opacity="0" visibility="hidden"></g>
+      <g id="scene4" opacity="0" visibility="hidden"></g>
+      <g id="scene5" opacity="0" visibility="hidden"></g>
+      <g id="scene6" opacity="0" visibility="hidden"></g>
+
+      <!-- Persistent Bottom Caption -->
+      <text id="captionText" x="640" y="668" text-anchor="middle" font-size="19.5" font-weight="700" fill="var(--teal)" direction="rtl"></text>
+    </svg>
+  </div>
+
+  <div class="controls" aria-label="פקדי נגן">
+    <button class="ctrl-btn" id="playPauseBtn" aria-label="נגן או עצור" title="נגן / עצור (Space)">
+      <svg id="playIcon" viewBox="0 0 24 24"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+    </button>
+    <button class="ctrl-btn" id="restartBtn" aria-label="מהתחלה" title="התחל מחדש">
+      <svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>
+    </button>
+
+    <div class="progress-wrap" id="progressWrap">
+      <div class="tooltip" id="progressTooltip">1. למה הכיוון חשוב?</div>
+      <div class="progress-track" id="progressTrack">
+        <div class="progress-fill" id="progressFill"></div>
+        <div class="progress-thumb" id="progressThumb"></div>
+      </div>
+    </div>
+
+    <div class="time-readout" id="timeReadout">0:00 / 1:24</div>
+    <button class="speed-btn" id="speedBtn" title="מהירות ניגון">1×</button>
+    <button class="ctrl-btn" id="themeBtn" aria-label="מצב תאורה" title="החלף מצב כהה/בהיר">
+      <svg id="themeIcon" viewBox="0 0 24 24"></svg>
+    </button>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const DURATION = 84.0;
+  const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
+
+  const CHAPTERS = [
+    { num: 1, start: 0.0,  end: 12.0, short: 'למה הכיוון חשוב?',         title: '1. למה הכיוון חשוב?' },
+    { num: 2, start: 12.0, end: 28.0, short: 'סיבוב 180° במרחב',         title: '2. הסוד: סיבוב 180° במרחב' },
+    { num: 3, start: 28.0, end: 46.5, short: 'אנזים יחיד (EcoRI)',       title: '3. אנזים יחיד (EcoRI): שני הכיוונים נכנסים' },
+    { num: 4, start: 46.5, end: 58.0, short: 'קצוות חלקים (EcoRV)',      title: '4. קצוות חלקים (EcoRV): ללא זנבות מסננים' },
+    { num: 5, start: 58.0, end: 74.0, short: 'שני אנזימים (כיווני)',     title: '5. שני אנזימים (EcoRI + XhoI): קלונינג כיווני' },
+    { num: 6, start: 74.0, end: 84.0, short: 'סיכום והשוואה',            title: '6. סיכום: השוואה בין שיטות החיתוך' }
+  ];
+
+  // Semantic colors
+  const COL = {
+    sense: '#d64557',
+    anti: '#2f6db5',
+    eco: '#d98218',
+    xho: '#7b52b5',
+    slate: '#647a89',
+    slateL: '#7d93a2',
+    ok: 'var(--ok)',
+    bad: 'var(--bad)',
+    teal: 'var(--teal)',
+    ink: 'var(--ink)',
+    muted: 'var(--muted)',
+    card: 'var(--card)',
+    line: 'var(--line)',
+    dnaBg: 'var(--dna-bg)',
+    dnaStroke: 'var(--dna-stroke)'
+  };
+
+  // Alignment grid constants (Scenes 3, 4, 5)
+  const PITCH = 50;
+  const TILE_W = 42;
+  const TILE_H = 38;
+  const colX = (c) => 680 + (c - 7) * PITCH; // col 0 = 330, col 7 = 680, col 14 = 1030
+  const Y_PLAS_TOP = 434;
+  const Y_PLAS_BOT = 492;
+  const Y_PLAS_MID = 463;
+  const Y_FLOAT_TOP = 224;
+  const Y_FLOAT_BOT = 282;
+  const Y_FLOAT_MID = 253;
+  const HALF_DY = (Y_FLOAT_BOT - Y_FLOAT_TOP) / 2; // 29
+
+  // ---- Pure Math & Silky Easing ----
+  const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+  const seg = (t, a, b) => clamp01((t - a) / (b - a));
+  const lerp = (a, b, p) => a + (b - a) * p;
+  const easeOutCubic = (p) => 1 - Math.pow(1 - p, 3);
+  const easeInOutCubic = (p) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+  const easeInOutQuint = (p) => (p < 0.5 ? 16 * p * p * p * p * p : 1 - Math.pow(-2 * p + 2, 5) / 2);
+  const smootherstep = (p) => {
+    const x = clamp01(p);
+    return x * x * x * (x * (x * 6 - 15) + 10);
+  };
+  const fadeWin = (t, a, b, fi = 0.35, fo = 0.35) => {
+    if (t <= a || t >= b) return 0;
+    const i = fi > 0 ? clamp01((t - a) / fi) : 1;
+    const o = fo > 0 ? clamp01((b - t) / fo) : 1;
+    return Math.min(i, o);
+  };
+  const fmt = (sec) => {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${m}:${r < 10 ? '0' : ''}${r}`;
+  };
+  const hbCount = (a, b) => ((a === 'G' && b === 'C') || (a === 'C' && b === 'G')) ? 3 : 2;
+
+  // ---- Minimal SVG DOM Factory ----
+  function el(tag, attrs = {}, parent = null) {
+    const n = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  function setOp(node, op) {
+    const c = clamp01(op);
+    node.setAttribute('opacity', c.toFixed(3));
+    node.setAttribute('visibility', c > 0.004 ? 'visible' : 'hidden');
+  }
+  function txtHE(parent, x, y, str, size, fill, opts = {}) {
+    const t = el('text', {
+      x, y,
+      'font-size': size,
+      'font-weight': opts.weight || 700,
+      'text-anchor': opts.anchor || 'middle',
+      fill,
+      direction: 'rtl'
+    }, parent);
+    t.textContent = str;
+    return t;
+  }
+  function txtLTR(parent, x, y, str, size, fill, opts = {}) {
+    const t = el('text', {
+      x, y,
+      'font-size': size,
+      'font-weight': opts.weight || 700,
+      'text-anchor': opts.anchor || 'middle',
+      fill,
+      direction: 'ltr',
+      class: opts.mono ? 'mono' : ''
+    }, parent);
+    t.textContent = str;
+    return t;
+  }
+
+  // ---- DOM Refs ----
+  const stageWrap = document.getElementById('stageWrap');
+  const stepTitleEl = document.getElementById('stepTitle');
+  const stepPillsEl = document.getElementById('stepPills');
+  const captionEl = document.getElementById('captionText');
+  const playPauseBtn = document.getElementById('playPauseBtn');
+  const playIcon = document.getElementById('playIcon');
+  const restartBtn = document.getElementById('restartBtn');
+  const progressWrap = document.getElementById('progressWrap');
+  const progressTrack = document.getElementById('progressTrack');
+  const progressFill = document.getElementById('progressFill');
+  const progressThumb = document.getElementById('progressThumb');
+  const progressTooltip = document.getElementById('progressTooltip');
+  const timeReadout = document.getElementById('timeReadout');
+  const speedBtn = document.getElementById('speedBtn');
+  const themeBtn = document.getElementById('themeBtn');
+  const themeIcon = document.getElementById('themeIcon');
+  const scenes = [1, 2, 3, 4, 5, 6].map((i) => document.getElementById(`scene${i}`));
+
+  // ---- Build Chapter Pills (left side of header) ----
+  const pillNodes = CHAPTERS.map((ch, idx) => {
+    const cx = 56 + idx * 38;
+    const g = el('g', { class: 'step-pill' }, stepPillsEl);
+    const circle = el('circle', { cx, cy: 48, r: 14, fill: 'var(--pill-off)' }, g);
+    const t = txtLTR(g, cx, 53, String(ch.num), 13.5, '#ffffff', { weight: 800 });
+    g.addEventListener('click', (e) => {
+      e.stopPropagation();
+      seekTo(ch.start + 0.01);
+    });
+    return { circle, t };
+  });
+
+  // Chapter tick marks on scrub track
+  CHAPTERS.forEach((ch, idx) => {
+    if (idx === 0) return;
+    const tick = document.createElement('div');
+    tick.className = 'tick';
+    tick.style.left = `${(ch.start / DURATION) * 100}%`;
+    progressTrack.appendChild(tick);
+  });
+
+  // ---- Helper: Status Pill Badge (pure Hebrew) ----
+  function createStatusBadge(parent, x, y, w, text, bgColor, fgColor = '#ffffff') {
+    const g = el('g', { transform: `translate(${x},${y})`, opacity: 0, visibility: 'hidden' }, parent);
+    el('rect', { x: -w / 2, y: -21, width: w, height: 42, rx: 21, fill: bgColor, filter: 'url(#softShadow)' }, g);
+    const label = txtHE(g, 0, 6.5, text, 17, fgColor, { weight: 700 });
+    return { g, label };
+  }
+
+  // ---- Helper: Top Enzyme Tag ----
+  function createEnzymeBadge(parent, x, y, w, parts) {
+    const g = el('g', { transform: `translate(${x},${y})` }, parent);
+    el('rect', {
+      x: -w / 2, y: -18, width: w, height: 36, rx: 18,
+      fill: COL.card, stroke: COL.line, 'stroke-width': 1.5, filter: 'url(#softShadow)'
+    }, g);
+    parts.forEach((p) => {
+      if (p.ltr) txtLTR(g, p.dx, 5.5, p.text, p.size || 14.5, p.color, { mono: p.mono, weight: 700 });
+      else txtHE(g, p.dx, 5.5, p.text, p.size || 14.5, p.color, { weight: 700 });
+    });
+    return g;
+  }
+
+  // ---- Helper: Open Plasmid Base for Scenes 3, 4, 5 ----
+  function buildPlasmidBase(parent, cfg) {
+    const g = el('g', {}, parent);
+    const yT = Y_PLAS_TOP;
+    const yB = Y_PLAS_BOT;
+    const leftStop = colX(cfg.leftEndCol) + TILE_W / 2;
+    const rightStart = colX(cfg.rightStartCol) - TILE_W / 2;
+
+    // Left plasmid arm (double-stranded sugar-phosphate backbone)
+    el('line', { x1: 118, y1: yT - 19, x2: leftStop, y2: yT - 19, stroke: COL.slate, 'stroke-width': 7, 'stroke-linecap': 'round' }, g);
+    el('line', { x1: 118, y1: yB + 19, x2: leftStop, y2: yB + 19, stroke: COL.slate, 'stroke-width': 7, 'stroke-linecap': 'round' }, g);
+    el('rect', { x: 118, y: yT - 15, width: Math.max(0, leftStop - 118), height: (yB - yT) + 30, fill: COL.dnaBg, opacity: 0.45 }, g);
+    for (let rx = 148; rx < leftStop - 18; rx += 28) {
+      el('line', { x1: rx, y1: yT - 15, x2: rx, y2: yB + 15, stroke: COL.dnaStroke, 'stroke-width': 2, opacity: 0.4 }, g);
+    }
+    txtLTR(g, 92, Y_PLAS_MID + 5, '•••', 18, COL.muted, { mono: true });
+
+    // Right plasmid arm
+    el('line', { x1: rightStart, y1: yT - 19, x2: 1162, y2: yT - 19, stroke: COL.slate, 'stroke-width': 7, 'stroke-linecap': 'round' }, g);
+    el('line', { x1: rightStart, y1: yB + 19, x2: 1162, y2: yB + 19, stroke: COL.slate, 'stroke-width': 7, 'stroke-linecap': 'round' }, g);
+    el('rect', { x: rightStart, y: yT - 15, width: Math.max(0, 1162 - rightStart), height: (yB - yT) + 30, fill: COL.dnaBg, opacity: 0.45 }, g);
+    for (let rx = rightStart + 26; rx < 1142; rx += 28) {
+      el('line', { x1: rx, y1: yT - 15, x2: rx, y2: yB + 15, stroke: COL.dnaStroke, 'stroke-width': 2, opacity: 0.4 }, g);
+    }
+    txtLTR(g, 1188, Y_PLAS_MID + 5, '•••', 18, COL.muted, { mono: true });
+
+    // Bent Teal Promoter arrow above left arm
+    el('path', {
+      d: `M 164 ${yT - 22} L 164 ${yT - 64} L 236 ${yT - 64}`,
+      fill: 'none', stroke: COL.teal, 'stroke-width': 5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
+    }, g);
+    el('polygon', { points: `232,${yT - 72} 248,${yT - 64} 232,${yT - 56}`, fill: COL.teal }, g);
+    txtHE(g, 200, yT - 80, 'פרומוטור', 15, COL.teal, { weight: 800 });
+
+    // Optional left overhang backbone bar
+    if (cfg.leftOverhang && cfg.leftOverhang.length) {
+      const endX = colX(cfg.leftOverhang[cfg.leftOverhang.length - 1].c) + TILE_W / 2;
+      el('line', { x1: leftStop, y1: yB + 19, x2: endX, y2: yB + 19, stroke: cfg.leftOHColor, 'stroke-width': 7, 'stroke-linecap': 'round' }, g);
+    }
+    // Optional right overhang backbone bar
+    if (cfg.rightOverhang && cfg.rightOverhang.length) {
+      const startX = colX(cfg.rightOverhang[0].c) - TILE_W / 2;
+      el('line', { x1: startX, y1: yT - 19, x2: rightStart, y2: yT - 19, stroke: cfg.rightOHColor, 'stroke-width': 7, 'stroke-linecap': 'round' }, g);
+    }
+
+    // Internal H-bonds for flanking dsDNA tiles
+    cfg.flankPairs.forEach((p) => {
+      const x = colX(p.c);
+      const n = hbCount(p.t, p.b);
+      const offsets = n === 3 ? [-6, 0, 6] : [-4, 4];
+      offsets.forEach((dx) => {
+        el('line', { x1: x + dx, y1: yT + TILE_H / 2 + 1, x2: x + dx, y2: yB - TILE_H / 2 - 1, stroke: COL.muted, 'stroke-width': 2, opacity: 0.55 }, g);
+      });
+    });
+
+    // Helper for tile + backbone stem
+    const addTile = (c, yCenter, base, fill, isTop) => {
+      const x = colX(c);
+      const stemY1 = isTop ? yCenter - TILE_H / 2 - 2 : yCenter + TILE_H / 2;
+      const stemY2 = isTop ? yCenter - TILE_H / 2 + 2 : yCenter + TILE_H / 2 + 2;
+      el('line', { x1: x, y1: stemY1, x2: x, y2: stemY2, stroke: fill, 'stroke-width': 4 }, g);
+      el('rect', {
+        x: x - TILE_W / 2, y: yCenter - TILE_H / 2, width: TILE_W, height: TILE_H, rx: 7,
+        fill, filter: 'url(#softShadow)'
+      }, g);
+      txtLTR(g, x, yCenter + 6, base, 19, '#ffffff', { mono: true, weight: 800 });
+    };
+
+    cfg.flankPairs.forEach((p) => {
+      addTile(p.c, yT, p.t, COL.slate, true);
+      addTile(p.c, yB, p.b, COL.slate, false);
+    });
+    if (cfg.leftOverhang) {
+      cfg.leftOverhang.forEach((t) => addTile(t.c, yB, t.b, cfg.leftOHColor, false));
+    }
+    if (cfg.rightOverhang) {
+      cfg.rightOverhang.forEach((t) => addTile(t.c, yT, t.b, cfg.rightOHColor, true));
+    }
+
+    // Polarity 5′ / 3′ labels on plasmid ends
+    const lFirstC = cfg.flankPairs[0].c;
+    const rLastC = cfg.flankPairs[cfg.flankPairs.length - 1].c;
+    txtLTR(g, colX(lFirstC) - 34, yT + 5, '5′', 15, COL.muted, { mono: true, weight: 800 });
+    txtLTR(g, colX(lFirstC) - 34, yB + 5, '3′', 15, COL.muted, { mono: true, weight: 800 });
+    txtLTR(g, colX(rLastC) + 34, yT + 5, '3′', 15, COL.muted, { mono: true, weight: 800 });
+    txtLTR(g, colX(rLastC) + 34, yB + 5, '5′', 15, COL.muted, { mono: true, weight: 800 });
+
+    if (cfg.leftOverhang && cfg.leftOverhang.length) {
+      const lastC = cfg.leftOverhang[cfg.leftOverhang.length - 1].c;
+      txtLTR(g, colX(lastC) + 32, yB + 5, '5′', 14.5, cfg.leftOHColor, { mono: true, weight: 800 });
+    }
+    if (cfg.rightOverhang && cfg.rightOverhang.length) {
+      const firstC = cfg.rightOverhang[0].c;
+      txtLTR(g, colX(firstC) - 32, yT + 5, '5′', 14.5, cfg.rightOHColor, { mono: true, weight: 800 });
+    }
+
+    // Optional blunt vertical dashed cut lines
+    if (cfg.bluntWalls) {
+      const wL = colX(cfg.leftEndCol) + TILE_W / 2 + 4;
+      const wR = colX(cfg.rightStartCol) - TILE_W / 2 - 4;
+      el('line', { x1: wL, y1: yT - 28, x2: wL, y2: yB + 28, stroke: COL.teal, 'stroke-width': 2, 'stroke-dasharray': '5 4', opacity: 0.55 }, g);
+      el('line', { x1: wR, y1: yT - 28, x2: wR, y2: yB + 28, stroke: COL.teal, 'stroke-width': 2, 'stroke-dasharray': '5 4', opacity: 0.55 }, g);
+    }
+
+    return g;
+  }
+
+  // ---- Helper: Rotatable Insert for Scenes 3, 4, 5 (with 3D foreshortening tilt during spin) ----
+  function buildRotatableInsert(parent, cfg) {
+    const g = el('g', {}, parent);
+    const topBack = el('line', { stroke: COL.sense, 'stroke-width': 7, 'stroke-linecap': 'round' }, g);
+    const botBack = el('line', { stroke: COL.anti, 'stroke-width': 7, 'stroke-linecap': 'round' }, g);
+
+    // Sense gene direction arrow on the Coral strand
+    const arrowLine = el('line', { stroke: COL.sense, 'stroke-width': 4, 'stroke-linecap': 'round' }, g);
+    const arrowHead = el('polygon', { fill: COL.sense }, g);
+
+    // Internal H-bonds between double-stranded core tiles of the insert
+    const coreHb = cfg.coreCols.map((c) => {
+      const lines = [];
+      const n = hbCount(
+        cfg.topTiles.find((t) => t.c === c).b,
+        cfg.botTiles.find((t) => t.c === c).b
+      );
+      for (let i = 0; i < n; i++) {
+        lines.push({
+          c,
+          dx: n === 3 ? (i - 1) * 6 : (i === 0 ? -4 : 4),
+          node: el('line', { stroke: COL.muted, 'stroke-width': 2, opacity: 0.5 }, g)
+        });
+      }
+      return lines;
+    }).flat();
+
+    // Tile factory (letter stays upright 0°!)
+    const mkTile = (t, isTop) => {
+      const lx = colX(t.c) - 680;
+      const ly = isTop ? -HALF_DY : HALF_DY;
+      const tg = el('g', {}, g);
+      const rect = el('rect', {
+        x: -TILE_W / 2, y: -TILE_H / 2, width: TILE_W, height: TILE_H, rx: 7,
+        fill: t.fill, filter: 'url(#softShadow)'
+      }, tg);
+      const txt = txtLTR(tg, 0, 6, t.b, 19, '#ffffff', { mono: true, weight: 800 });
+      return { lx, ly, tg, rect, txt, c: t.c };
+    };
+
+    const topItems = cfg.topTiles.map((t) => mkTile(t, true));
+    const botItems = cfg.botTiles.map((t) => mkTile(t, false));
+
+    // Polarity labels attached to ends of insert
+    const pTopL = { lx: colX(cfg.topRange[0]) - 680 - 33, ly: -HALF_DY, node: txtLTR(g, 0, 0, '5′', 15, COL.sense, { mono: true, weight: 800 }) };
+    const pTopR = { lx: colX(cfg.topRange[1]) - 680 + 33, ly: -HALF_DY, node: txtLTR(g, 0, 0, '3′', 15, COL.sense, { mono: true, weight: 800 }) };
+    const pBotL = { lx: colX(cfg.botRange[0]) - 680 - 33, ly: HALF_DY, node: txtLTR(g, 0, 0, '3′', 15, COL.anti, { mono: true, weight: 800 }) };
+    const pBotR = { lx: colX(cfg.botRange[1]) - 680 + 33, ly: HALF_DY, node: txtLTR(g, 0, 0, '5′', 15, COL.anti, { mono: true, weight: 800 }) };
+    const pols = [pTopL, pTopR, pBotL, pBotR];
+
+    const proj = (lx, ly, cx, cy, theta) => {
+      const s = Math.sin(theta);
+      const cs = Math.cos(theta);
+      const sx = 1 - 0.14 * s;
+      const sy = 1 - 0.68 * s;
+      return [cx + (lx * cs - ly * s) * sx, cy + (lx * s + ly * cs) * sy];
+    };
+
+    function update(cx, cy, theta) {
+      const offDir = Math.cos(theta) >= 0 ? -1 : 1;
+      const bbOff = 19;
+
+      // Project backbones
+      const t1 = proj(colX(cfg.topRange[0]) - 680 - TILE_W / 2, -HALF_DY + offDir * bbOff * Math.cos(theta), cx, cy, theta);
+      const t2 = proj(colX(cfg.topRange[1]) - 680 + TILE_W / 2, -HALF_DY + offDir * bbOff * Math.cos(theta), cx, cy, theta);
+      topBack.setAttribute('x1', t1[0].toFixed(1)); topBack.setAttribute('y1', t1[1].toFixed(1));
+      topBack.setAttribute('x2', t2[0].toFixed(1)); topBack.setAttribute('y2', t2[1].toFixed(1));
+
+      const b1 = proj(colX(cfg.botRange[0]) - 680 - TILE_W / 2, HALF_DY - offDir * bbOff * Math.cos(theta), cx, cy, theta);
+      const b2 = proj(colX(cfg.botRange[1]) - 680 + TILE_W / 2, HALF_DY - offDir * bbOff * Math.cos(theta), cx, cy, theta);
+      botBack.setAttribute('x1', b1[0].toFixed(1)); botBack.setAttribute('y1', b1[1].toFixed(1));
+      botBack.setAttribute('x2', b2[0].toFixed(1)); botBack.setAttribute('y2', b2[1].toFixed(1));
+
+      // Sense arrow on Coral strand
+      const aL = proj(colX(6) - 680 - 22, -HALF_DY - 32, cx, cy, theta);
+      const aR = proj(colX(8) - 680 + 22, -HALF_DY - 32, cx, cy, theta);
+      const dx = aR[0] - aL[0], dy = aR[1] - aL[1];
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len, uy = dy / len;
+      const px = -uy, py = ux;
+      arrowLine.setAttribute('x1', aL[0].toFixed(1)); arrowLine.setAttribute('y1', aL[1].toFixed(1));
+      arrowLine.setAttribute('x2', (aR[0] - ux * 10).toFixed(1)); arrowLine.setAttribute('y2', (aR[1] - uy * 10).toFixed(1));
+      arrowHead.setAttribute('points',
+        `${aR[0].toFixed(1)},${aR[1].toFixed(1)} ` +
+        `${(aR[0] - ux * 13 + px * 7).toFixed(1)},${(aR[1] - uy * 13 + py * 7).toFixed(1)} ` +
+        `${(aR[0] - ux * 13 - px * 7).toFixed(1)},${(aR[1] - uy * 13 - py * 7).toFixed(1)}`
+      );
+
+      // Core H-bonds
+      coreHb.forEach((h) => {
+        const p1 = proj(colX(h.c) - 680 + h.dx, -HALF_DY + TILE_H / 2 + 1, cx, cy, theta);
+        const p2 = proj(colX(h.c) - 680 + h.dx, HALF_DY - TILE_H / 2 - 1, cx, cy, theta);
+        h.node.setAttribute('x1', p1[0].toFixed(1)); h.node.setAttribute('y1', p1[1].toFixed(1));
+        h.node.setAttribute('x2', p2[0].toFixed(1)); h.node.setAttribute('y2', p2[1].toFixed(1));
+      });
+
+      // Project tiles (text always upright!)
+      const degTilt = Math.sin(theta) * 14;
+      topItems.forEach((it) => {
+        const p = proj(it.lx, it.ly, cx, cy, theta);
+        it.tg.setAttribute('transform', `translate(${p[0].toFixed(1)},${p[1].toFixed(1)})`);
+        it.rect.setAttribute('transform', `rotate(${degTilt.toFixed(1)})`);
+      });
+      botItems.forEach((it) => {
+        const p = proj(it.lx, it.ly, cx, cy, theta);
+        it.tg.setAttribute('transform', `translate(${p[0].toFixed(1)},${p[1].toFixed(1)})`);
+        it.rect.setAttribute('transform', `rotate(${degTilt.toFixed(1)})`);
+      });
+
+      // Project polarity markers
+      pols.forEach((pl) => {
+        const p = proj(pl.lx, pl.ly, cx, cy, theta);
+        pl.node.setAttribute('x', p[0].toFixed(1));
+        pl.node.setAttribute('y', (p[1] + 5).toFixed(1));
+      });
+    }
+
+    update(680, Y_FLOAT_MID, 0);
+    return { g, update };
+  }
+
+  // ---- Helper: Match H-bond bars / Clash × marks ----
+  function buildPairingOverlay(parent, pairs, okMode) {
+    const g = el('g', { opacity: 0, visibility: 'hidden' }, parent);
+    const y1 = Y_PLAS_TOP + TILE_H / 2 + 1;
+    const y2 = Y_PLAS_BOT - TILE_H / 2 - 1;
+    pairs.forEach((pr) => {
+      const x = colX(pr.c);
+      if (okMode) {
+        const n = hbCount(pr.a, pr.b);
+        const offsets = n === 3 ? [-6, 0, 6] : [-4, 4];
+        offsets.forEach((dx) => {
+          el('line', { x1: x + dx, y1, x2: x + dx, y2, stroke: COL.ok, 'stroke-width': 3, 'stroke-linecap': 'round' }, g);
+        });
+      } else {
+        const my = (y1 + y2) / 2;
+        el('rect', { x: x - TILE_W / 2 - 2, y: Y_PLAS_TOP - TILE_H / 2 - 2, width: TILE_W + 4, height: TILE_H + 4, rx: 8, fill: 'none', stroke: COL.bad, 'stroke-width': 2.5 }, g);
+        el('rect', { x: x - TILE_W / 2 - 2, y: Y_PLAS_BOT - TILE_H / 2 - 2, width: TILE_W + 4, height: TILE_H + 4, rx: 8, fill: 'none', stroke: COL.bad, 'stroke-width': 2.5 }, g);
+        el('line', { x1: x - 8, y1: my - 8, x2: x + 8, y2: my + 8, stroke: COL.bad, 'stroke-width': 3.5, 'stroke-linecap': 'round' }, g);
+        el('line', { x1: x + 8, y1: my - 8, x2: x - 8, y2: my + 8, stroke: COL.bad, 'stroke-width': 3.5, 'stroke-linecap': 'round' }, g);
+      }
+    });
+    return g;
+  }
+
+  // ---- Helper: 4 Exact Phosphodiester Nick Seal Sparks ----
+  function buildNickSparks(parent, pts) {
+    const g = el('g', { opacity: 0, visibility: 'hidden' }, parent);
+    const items = pts.map(([x, y]) => ({
+      ring: el('circle', { cx: x, cy: y, r: 8, fill: COL.teal, filter: 'url(#sealGlow)' }, g),
+      core: el('circle', { cx: x, cy: y, r: 4, fill: '#ffffff' }, g)
+    }));
+    return {
+      update(p) {
+        if (p <= 0.004 || p >= 0.996) { setOp(g, 0); return; }
+        const op = Math.sin(p * Math.PI);
+        setOp(g, op);
+        const r = 7 + p * 12;
+        items.forEach((it) => it.ring.setAttribute('r', r.toFixed(1)));
+      }
+    };
+  }
+
+  // ---- Helper: Codon highlight bracket + reading wave over cols 6..8 ----
+  function buildCodonHighlight(parent, yTop, text, color) {
+    const g = el('g', { opacity: 0, visibility: 'hidden' }, parent);
+    const x1 = colX(6) - TILE_W / 2 - 2;
+    const x2 = colX(8) + TILE_W / 2 + 2;
+    el('path', {
+      d: `M ${x1} ${yTop - 32} L ${x1} ${yTop - 40} L ${x2} ${yTop - 40} L ${x2} ${yTop - 32}`,
+      fill: 'none', stroke: color, 'stroke-width': 2.5, 'stroke-linecap': 'round'
+    }, g);
+    txtLTR(g, (x1 + x2) / 2, yTop - 48, text, 15.5, color, { mono: true, weight: 800 });
+    return g;
+  }
+
+  // ================================================================
+  // SCENE 1: Why Orientation Matters (0.0 – 12.0s)
+  // ================================================================
+  const s1 = (() => {
+    const root = scenes[0];
+
+    // Large center plasmid ring
+    const ringG = el('g', {}, root);
+    el('circle', { cx: 640, cy: 365, r: 148, fill: 'none', stroke: COL.dnaStroke, 'stroke-width': 18 }, ringG);
+    el('circle', { cx: 640, cy: 365, r: 148, fill: 'none', stroke: COL.dnaBg, 'stroke-width': 8 }, ringG);
+    // Gap cut at top
+    el('rect', { x: 584, y: 198, width: 112, height: 38, fill: 'var(--stage)' }, ringG);
+    // Curved Promoter arrow clockwise on upper-left
+    el('path', {
+      d: 'M 492 365 A 148 148 0 0 1 560 241',
+      fill: 'none', stroke: COL.teal, 'stroke-width': 8, 'stroke-linecap': 'round'
+    }, ringG);
+    el('polygon', { points: '554,232 574,234 562,250', fill: COL.teal }, ringG);
+    txtHE(ringG, 444, 260, 'פרומוטור', 16, COL.teal, { weight: 800 });
+    // Muted ori & AmpR markers at bottom
+    el('rect', { x: 598, y: 499, width: 84, height: 28, rx: 14, fill: COL.card, stroke: COL.line, 'stroke-width': 1.5 }, ringG);
+    txtLTR(ringG, 640, 518, 'AmpR', 13, COL.muted, { mono: true, weight: 700 });
+    txtLTR(ringG, 640, 480, 'ori', 13, COL.muted, { mono: true, weight: 700 });
+    txtHE(ringG, 640, 368, 'פלסמיד', 22, COL.ink, { weight: 800 });
+    txtHE(ringG, 640, 394, 'אתר החדרה', 14, COL.muted, { weight: 600 });
+
+    // Right card: Forward / Sense
+    const cardR = el('g', {}, root);
+    el('rect', { x: 868, y: 230, width: 318, height: 256, rx: 14, fill: COL.card, stroke: COL.ok, 'stroke-width': 2, filter: 'url(#softShadow)' }, cardR);
+    txtHE(cardR, 1027, 268, 'כיוון ישיר (Sense)', 19, COL.ok, { weight: 800 });
+    // Mini insert inside
+    el('line', { x1: 932, y1: 326, x2: 1122, y2: 326, stroke: COL.sense, 'stroke-width': 9, 'stroke-linecap': 'round' }, cardR);
+    el('polygon', { points: '1116,315 1138,326 1116,337', fill: COL.sense }, cardR);
+    el('line', { x1: 932, y1: 356, x2: 1122, y2: 356, stroke: COL.anti, 'stroke-width': 9, 'stroke-linecap': 'round' }, cardR);
+    txtLTR(cardR, 1027, 307, '5′ — ATG — 3′', 15, COL.sense, { mono: true, weight: 800 });
+    el('rect', { x: 936, y: 404, width: 182, height: 40, rx: 20, fill: COL.ok }, cardR);
+    txtHE(cardR, 1027, 430, '✓ חלבון תקין', 16.5, '#ffffff', { weight: 700 });
+
+    // Left card: Reverse / Antisense
+    const cardL = el('g', {}, root);
+    el('rect', { x: 94, y: 230, width: 318, height: 256, rx: 14, fill: COL.card, stroke: COL.bad, 'stroke-width': 2, filter: 'url(#softShadow)' }, cardL);
+    txtHE(cardL, 253, 268, 'כיוון הפוך (Antisense)', 19, COL.bad, { weight: 800 });
+    el('line', { x1: 158, y1: 326, x2: 348, y2: 326, stroke: COL.anti, 'stroke-width': 9, 'stroke-linecap': 'round' }, cardL);
+    el('line', { x1: 158, y1: 356, x2: 348, y2: 356, stroke: COL.sense, 'stroke-width': 9, 'stroke-linecap': 'round' }, cardL);
+    el('polygon', { points: '164,345 142,356 164,367', fill: COL.sense }, cardL);
+    txtLTR(cardL, 253, 307, '5′ — CAT — 3′', 15, COL.anti, { mono: true, weight: 800 });
+    el('rect', { x: 162, y: 404, width: 182, height: 40, rx: 20, fill: COL.bad }, cardL);
+    txtHE(cardL, 253, 430, '✗ אין חלבון', 16.5, '#ffffff', { weight: 700 });
+
+    return {
+      update(t) {
+        const pRing = easeOutCubic(seg(t, 0.2, 1.4));
+        setOp(ringG, pRing);
+        ringG.setAttribute('transform', `translate(640,365) scale(${lerp(0.92, 1, pRing).toFixed(4)}) translate(-640,-365)`);
+
+        const pR = easeOutCubic(seg(t, 2.2, 3.6));
+        setOp(cardR, pR);
+        cardR.setAttribute('transform', `translate(${(1 - pR) * 28},0)`);
+
+        const pL = easeOutCubic(seg(t, 4.4, 5.8));
+        setOp(cardL, pL);
+        cardL.setAttribute('transform', `translate(${-(1 - pL) * 28},0)`);
+
+        return t < 6.0
+          ? 'הפרומוטור שעל הפלסמיד קורא בכיוון אחד בלבד.'
+          : 'אז איך אינסרט DNA יכול להיכנס גם הפוך — בלי לשבור את כיווניות ה-5′→3′?';
+      }
+    };
+  })();
+
+  // ================================================================
+  // SCENE 2: Hero 180° Rigid-Body Rotation (12.0 – 28.0s)
+  // 9-bp symmetric insert, TRUE 1:1 rotation around (640, 368)
+  // ================================================================
+  const s2 = (() => {
+    const root = scenes[1];
+    const CX = 640, CY = 368, H_PITCH = 52, HW = 44, HH = 40, H_DY = 32;
+    const TOP_SEQ = 'CGCATGCGA'; // ATG at 3..5
+    const BOT_SEQ = 'GCGTACGCT'; // TAC at 3..5
+
+    // Circular orbit guide (r = 230 -> y in [138, 598], strictly inside safe zone!)
+    const orbitG = el('g', { opacity: 0, visibility: 'hidden' }, root);
+    el('circle', { cx: CX, cy: CY, r: 230, fill: 'none', stroke: COL.teal, 'stroke-width': 2, 'stroke-dasharray': '7 7', opacity: 0.45 }, orbitG);
+    el('circle', { cx: CX, cy: CY, r: 5, fill: COL.teal }, orbitG);
+    // Curved 180° indicator arcs
+    el('path', { d: `M ${CX + 185} ${CY - 120} A 220 220 0 0 1 ${CX + 185} ${CY + 120}`, fill: 'none', stroke: COL.teal, 'stroke-width': 2.5, opacity: 0.65 }, orbitG);
+    el('path', { d: `M ${CX - 185} ${CY + 120} A 220 220 0 0 1 ${CX - 185} ${CY - 120}`, fill: 'none', stroke: COL.teal, 'stroke-width': 2.5, opacity: 0.65 }, orbitG);
+    txtLTR(orbitG, CX + 258, CY + 6, '180°', 18, COL.teal, { mono: true, weight: 800 });
+
+    // Top-right badge for result
+    const resultBadge = createStatusBadge(root, 640, 152, 410, 'הגדילים התחלפו — קוטביות 5′→3′ נשמרה!', COL.ok);
+
+    // Rigid rotatable group
+    const molG = el('g', {}, root);
+    const tBar = el('line', { stroke: COL.sense, 'stroke-width': 7, 'stroke-linecap': 'round' }, molG);
+    const bBar = el('line', { stroke: COL.anti, 'stroke-width': 7, 'stroke-linecap': 'round' }, molG);
+    const arrowL = el('line', { stroke: COL.sense, 'stroke-width': 4.5, 'stroke-linecap': 'round' }, molG);
+    const arrowH = el('polygon', { fill: COL.sense }, molG);
+
+    const hbs = [];
+    for (let i = 0; i < 9; i++) {
+      const n = hbCount(TOP_SEQ[i], BOT_SEQ[i]);
+      const offsets = n === 3 ? [-6, 0, 6] : [-4, 4];
+      offsets.forEach((dx) => {
+        hbs.push({
+          lx: (i - 4) * H_PITCH + dx,
+          node: el('line', { stroke: COL.muted, 'stroke-width': 2.2, opacity: 0.55 }, molG)
+        });
+      });
+    }
+
+    const mkH = (i, isTop, ch, fill) => {
+      const lx = (i - 4) * H_PITCH;
+      const ly = isTop ? -H_DY : H_DY;
+      const tg = el('g', {}, molG);
+      const isCodon = i >= 3 && i <= 5;
+      const ring = isCodon
+        ? el('rect', { x: -HW / 2 - 3, y: -HH / 2 - 3, width: HW + 6, height: HH + 6, rx: 9, fill: 'none', stroke: isTop ? COL.sense : COL.anti, 'stroke-width': 2.5, opacity: 0 }, tg)
+        : null;
+      el('rect', { x: -HW / 2, y: -HH / 2, width: HW, height: HH, rx: 8, fill, filter: 'url(#softShadow)' }, tg);
+      txtLTR(tg, 0, 6.5, ch, 20, '#ffffff', { mono: true, weight: 800 });
+      return { lx, ly, tg, ring };
+    };
+    const topH = [...TOP_SEQ].map((ch, i) => mkH(i, true, ch, COL.sense));
+    const botH = [...BOT_SEQ].map((ch, i) => mkH(i, false, ch, COL.anti));
+
+    const polNodes = [
+      { lx: -4 * H_PITCH - 40, ly: -H_DY, t: txtLTR(molG, 0, 0, '5′', 18, COL.sense, { mono: true, weight: 800 }) },
+      { lx:  4 * H_PITCH + 40, ly: -H_DY, t: txtLTR(molG, 0, 0, '3′', 18, COL.sense, { mono: true, weight: 800 }) },
+      { lx: -4 * H_PITCH - 40, ly:  H_DY, t: txtLTR(molG, 0, 0, '3′', 18, COL.anti,  { mono: true, weight: 800 }) },
+      { lx:  4 * H_PITCH + 40, ly:  H_DY, t: txtLTR(molG, 0, 0, '5′', 18, COL.anti,  { mono: true, weight: 800 }) }
+    ];
+
+    const rot = (lx, ly, th) => [
+      CX + lx * Math.cos(th) - ly * Math.sin(th),
+      CY + lx * Math.sin(th) + ly * Math.cos(th)
+    ];
+
+    function setAngle(th) {
+      const bb = 22;
+      const t1 = rot(-4 * H_PITCH - HW / 2, -H_DY - bb, th);
+      const t2 = rot( 4 * H_PITCH + HW / 2, -H_DY - bb, th);
+      tBar.setAttribute('x1', t1[0].toFixed(1)); tBar.setAttribute('y1', t1[1].toFixed(1));
+      tBar.setAttribute('x2', t2[0].toFixed(1)); tBar.setAttribute('y2', t2[1].toFixed(1));
+
+      const b1 = rot(-4 * H_PITCH - HW / 2, H_DY + bb, th);
+      const b2 = rot( 4 * H_PITCH + HW / 2, H_DY + bb, th);
+      bBar.setAttribute('x1', b1[0].toFixed(1)); bBar.setAttribute('y1', b1[1].toFixed(1));
+      bBar.setAttribute('x2', b2[0].toFixed(1)); bBar.setAttribute('y2', b2[1].toFixed(1));
+
+      const a1 = rot(-1.2 * H_PITCH, -H_DY - 42, th);
+      const a2 = rot( 1.2 * H_PITCH, -H_DY - 42, th);
+      const dx = a2[0] - a1[0], dy = a2[1] - a1[1], len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len, uy = dy / len, px = -uy, py = ux;
+      arrowL.setAttribute('x1', a1[0].toFixed(1)); arrowL.setAttribute('y1', a1[1].toFixed(1));
+      arrowL.setAttribute('x2', (a2[0] - ux * 10).toFixed(1)); arrowL.setAttribute('y2', (a2[1] - uy * 10).toFixed(1));
+      arrowH.setAttribute('points',
+        `${a2[0].toFixed(1)},${a2[1].toFixed(1)} ` +
+        `${(a2[0] - ux * 14 + px * 7).toFixed(1)},${(a2[1] - uy * 14 + py * 7).toFixed(1)} ` +
+        `${(a2[0] - ux * 14 - px * 7).toFixed(1)},${(a2[1] - uy * 14 - py * 7).toFixed(1)}`
+      );
+
+      hbs.forEach((h) => {
+        const p1 = rot(h.lx, -H_DY + HH / 2 + 1, th);
+        const p2 = rot(h.lx,  H_DY - HH / 2 - 1, th);
+        h.node.setAttribute('x1', p1[0].toFixed(1)); h.node.setAttribute('y1', p1[1].toFixed(1));
+        h.node.setAttribute('x2', p2[0].toFixed(1)); h.node.setAttribute('y2', p2[1].toFixed(1));
+      });
+
+      topH.forEach((it) => {
+        const p = rot(it.lx, it.ly, th);
+        it.tg.setAttribute('transform', `translate(${p[0].toFixed(1)},${p[1].toFixed(1)})`);
+      });
+      botH.forEach((it) => {
+        const p = rot(it.lx, it.ly, th);
+        it.tg.setAttribute('transform', `translate(${p[0].toFixed(1)},${p[1].toFixed(1)})`);
+      });
+      polNodes.forEach((pl) => {
+        const p = rot(pl.lx, pl.ly, th);
+        pl.t.setAttribute('x', p[0].toFixed(1));
+        pl.t.setAttribute('y', (p[1] + 6).toFixed(1));
+      });
+    }
+
+    return {
+      update(t) {
+        const spinP = easeInOutCubic(seg(t, 16.0, 20.8));
+        setAngle(spinP * Math.PI);
+        setOp(orbitG, fadeWin(t, 15.6, 21.6, 0.4, 0.6));
+        setOp(resultBadge.g, easeOutCubic(seg(t, 21.0, 22.0)));
+
+        const pulseAtg = t < 16.0 ? 0.55 + 0.45 * Math.sin(t * 4) : 0;
+        const pulseCat = t >= 20.8 ? 0.55 + 0.45 * Math.sin(t * 4) : 0;
+        topH.forEach((it) => { if (it.ring) it.ring.setAttribute('opacity', pulseAtg.toFixed(2)); });
+        botH.forEach((it) => { if (it.ring) it.ring.setAttribute('opacity', pulseCat.toFixed(2)); });
+
+        if (t < 16.0) return 'במצב הישיר הגדיל האדום למעלה (5′→3′) והקודון העליון הוא ATG.';
+        if (t < 20.8) return 'מסובבים את המולקולה 180° במרחב — לא שיקוף מראה!';
+        return 'עכשיו הגדיל הכחול למעלה: קוטביות 5′→3′ נשמרה, והקודון העליון הפך ל-CAT.';
+      }
+    };
+  })();
+
+  // ================================================================
+  // SCENE 3: EcoRI Single Enzyme (28.0 – 46.5s)
+  // ================================================================
+  const s3 = (() => {
+    const root = scenes[2];
+    createEnzymeBadge(root, 640, 140, 250, [
+      { dx: 0, text: 'EcoRI:  5′-G|AATTC-3′', ltr: true, mono: true, color: COL.eco, size: 15 }
+    ]);
+
+    buildPlasmidBase(root, {
+      leftEndCol: 0, rightStartCol: 14,
+      flankPairs: [{ c: 0, t: 'G', b: 'C' }, { c: 14, t: 'C', b: 'G' }],
+      leftOverhang: [{ c: 1, b: 'T' }, { c: 2, b: 'T' }, { c: 3, b: 'A' }, { c: 4, b: 'A' }],
+      rightOverhang: [{ c: 10, b: 'A' }, { c: 11, b: 'A' }, { c: 12, b: 'T' }, { c: 13, b: 'T' }],
+      leftOHColor: COL.eco, rightOHColor: COL.eco
+    });
+
+    const insert = buildRotatableInsert(root, {
+      topRange: [1, 9], botRange: [5, 13], coreCols: [5, 6, 7, 8, 9],
+      topTiles: [
+        { c: 1, b: 'A', fill: COL.eco }, { c: 2, b: 'A', fill: COL.eco }, { c: 3, b: 'T', fill: COL.eco }, { c: 4, b: 'T', fill: COL.eco },
+        { c: 5, b: 'C', fill: COL.sense }, { c: 6, b: 'A', fill: COL.sense }, { c: 7, b: 'T', fill: COL.sense }, { c: 8, b: 'G', fill: COL.sense }, { c: 9, b: 'G', fill: COL.sense }
+      ],
+      botTiles: [
+        { c: 5, b: 'G', fill: COL.anti }, { c: 6, b: 'T', fill: COL.anti }, { c: 7, b: 'A', fill: COL.anti }, { c: 8, b: 'C', fill: COL.anti }, { c: 9, b: 'C', fill: COL.anti },
+        { c: 10, b: 'T', fill: COL.eco }, { c: 11, b: 'T', fill: COL.eco }, { c: 12, b: 'A', fill: COL.eco }, { c: 13, b: 'A', fill: COL.eco }
+      ]
+    });
+
+    const hbL = buildPairingOverlay(root, [{ c: 1, a: 'A', b: 'T' }, { c: 2, a: 'A', b: 'T' }, { c: 3, a: 'T', b: 'A' }, { c: 4, a: 'T', b: 'A' }], true);
+    const hbR = buildPairingOverlay(root, [{ c: 10, a: 'A', b: 'T' }, { c: 11, a: 'A', b: 'T' }, { c: 12, a: 'T', b: 'A' }, { c: 13, a: 'T', b: 'A' }], true);
+    const nicks = buildNickSparks(root, [
+      [(colX(0) + colX(1)) / 2, Y_PLAS_TOP - 19],
+      [(colX(9) + colX(10)) / 2, Y_PLAS_TOP - 19],
+      [(colX(4) + colX(5)) / 2, Y_PLAS_BOT + 19],
+      [(colX(13) + colX(14)) / 2, Y_PLAS_BOT + 19]
+    ]);
+    const cATG = buildCodonHighlight(root, Y_PLAS_TOP, 'ATG', COL.ok);
+    const cCAT = buildCodonHighlight(root, Y_PLAS_TOP, 'CAT', COL.bad);
+    const bOK = createStatusBadge(root, 640, 204, 370, '✓ ישיר (Sense) — 4/4 התאמה בכל קצה', COL.ok);
+    const bRev = createStatusBadge(root, 640, 204, 390, '↻ הפוך (Antisense) — 4/4 התאמה בכל קצה', COL.bad);
+
+    return {
+      update(t) {
+        if (t < 36.5) {
+          const down = easeInOutCubic(seg(t, 29.0, 31.4));
+          insert.update(680, lerp(Y_FLOAT_MID, Y_PLAS_MID, down), 0);
+          const m = easeOutCubic(seg(t, 31.6, 32.5));
+          setOp(hbL, m); setOp(hbR, m);
+          nicks.update(seg(t, 32.6, 34.0));
+          setOp(cATG, easeOutCubic(seg(t, 33.4, 34.4)));
+          setOp(cCAT, 0);
+          setOp(bOK.g, easeOutCubic(seg(t, 33.2, 34.0)));
+          setOp(bRev.g, 0);
+          return t < 32.0
+            ? 'EcoRI משאיר את אותו זנב דביק (5′-AATT-3′) בשני הקצוות.'
+            : 'בכיוון ישיר: 4/4 בסיסים מתאימים בכל קצה — הפרומוטור קורא ATG.';
+        } else {
+          const up = easeInOutCubic(seg(t, 36.5, 37.8));
+          const rotP = easeInOutCubic(seg(t, 37.9, 41.2));
+          const down = easeInOutCubic(seg(t, 41.4, 43.2));
+          const cy = t < 37.9 ? lerp(Y_PLAS_MID, Y_FLOAT_MID, up) : lerp(Y_FLOAT_MID, Y_PLAS_MID, down);
+          insert.update(680, cy, rotP * Math.PI);
+          const m = easeOutCubic(seg(t, 43.3, 44.1));
+          setOp(hbL, m); setOp(hbR, m);
+          nicks.update(seg(t, 44.2, 45.4));
+          setOp(cATG, 0);
+          setOp(cCAT, easeOutCubic(seg(t, 44.6, 45.4)));
+          setOp(bOK.g, 0);
+          setOp(bRev.g, easeOutCubic(seg(t, 44.4, 45.2)));
+          if (t < 41.3) return 'מסובבים 180° — אבל הזנבות בשני הצדדים נשארים זהים!';
+          return 'בכיוון הפוך: שוב 4/4 התאמה! הליגאז סוגר והפרומוטור קורא CAT.';
+        }
+      }
+    };
+  })();
+
+  // ================================================================
+  // SCENE 4: EcoRV Blunt Ends (46.5 – 58.0s)
+  // ================================================================
+  const s4 = (() => {
+    const root = scenes[3];
+    createEnzymeBadge(root, 640, 140, 260, [
+      { dx: 0, text: 'EcoRV:  5′-GAT|ATC-3′', ltr: true, mono: true, color: COL.teal, size: 15 }
+    ]);
+
+    buildPlasmidBase(root, {
+      leftEndCol: 2, rightStartCol: 12, bluntWalls: true,
+      flankPairs: [
+        { c: 0, t: 'G', b: 'C' }, { c: 1, t: 'A', b: 'T' }, { c: 2, t: 'T', b: 'A' },
+        { c: 12, t: 'A', b: 'T' }, { c: 13, t: 'T', b: 'A' }, { c: 14, t: 'C', b: 'G' }
+      ]
+    });
+
+    const insert = buildRotatableInsert(root, {
+      topRange: [3, 11], botRange: [3, 11], coreCols: [3, 4, 5, 6, 7, 8, 9, 10, 11],
+      topTiles: [
+        { c: 3, b: 'A', fill: COL.sense }, { c: 4, b: 'T', fill: COL.sense }, { c: 5, b: 'C', fill: COL.sense },
+        { c: 6, b: 'A', fill: COL.sense }, { c: 7, b: 'T', fill: COL.sense }, { c: 8, b: 'G', fill: COL.sense },
+        { c: 9, b: 'G', fill: COL.sense }, { c: 10, b: 'A', fill: COL.sense }, { c: 11, b: 'T', fill: COL.sense }
+      ],
+      botTiles: [
+        { c: 3, b: 'T', fill: COL.anti }, { c: 4, b: 'A', fill: COL.anti }, { c: 5, b: 'G', fill: COL.anti },
+        { c: 6, b: 'T', fill: COL.anti }, { c: 7, b: 'A', fill: COL.anti }, { c: 8, b: 'C', fill: COL.anti },
+        { c: 9, b: 'C', fill: COL.anti }, { c: 10, b: 'T', fill: COL.anti }, { c: 11, b: 'A', fill: COL.anti }
+      ]
+    });
+
+    const nicks = buildNickSparks(root, [
+      [(colX(2) + colX(3)) / 2, Y_PLAS_TOP - 19],
+      [(colX(11) + colX(12)) / 2, Y_PLAS_TOP - 19],
+      [(colX(2) + colX(3)) / 2, Y_PLAS_BOT + 19],
+      [(colX(11) + colX(12)) / 2, Y_PLAS_BOT + 19]
+    ]);
+    const cATG = buildCodonHighlight(root, Y_PLAS_TOP, 'ATG', COL.ok);
+    const cCAT = buildCodonHighlight(root, Y_PLAS_TOP, 'CAT', COL.bad);
+    const bOK = createStatusBadge(root, 640, 204, 340, '✓ ישיר (Sense) — התאמה שטוחה', COL.ok);
+    const bRev = createStatusBadge(root, 640, 204, 360, '↻ הפוך (Antisense) — התאמה שטוחה', COL.bad);
+
+    return {
+      update(t) {
+        if (t < 52.0) {
+          const down = easeInOutCubic(seg(t, 47.2, 49.0));
+          insert.update(680, lerp(Y_FLOAT_MID, Y_PLAS_MID, down), 0);
+          nicks.update(seg(t, 49.2, 50.4));
+          setOp(cATG, easeOutCubic(seg(t, 49.8, 50.6)));
+          setOp(cCAT, 0);
+          setOp(bOK.g, easeOutCubic(seg(t, 49.5, 50.3)));
+          setOp(bRev.g, 0);
+          return 'קצוות חלקים (EcoRV): אין זנבות בולטים שמסננים כיוון.';
+        } else {
+          const up = easeInOutCubic(seg(t, 52.0, 53.0));
+          const rotP = easeInOutCubic(seg(t, 53.0, 55.2));
+          const down = easeInOutCubic(seg(t, 55.3, 56.5));
+          const cy = t < 53.0 ? lerp(Y_PLAS_MID, Y_FLOAT_MID, up) : lerp(Y_FLOAT_MID, Y_PLAS_MID, down);
+          insert.update(680, cy, rotP * Math.PI);
+          nicks.update(seg(t, 56.6, 57.6));
+          setOp(cATG, 0);
+          setOp(cCAT, easeOutCubic(seg(t, 56.8, 57.5)));
+          setOp(bOK.g, 0);
+          setOp(bRev.g, easeOutCubic(seg(t, 56.7, 57.4)));
+          return 'שני הצדדים שטוחים לחלוטין — ולכן האינסרט מתחבר בשני הכיוונים.';
+        }
+      }
+    };
+  })();
+
+  // ================================================================
+  // SCENE 5: EcoRI + XhoI Directional Cloning (58.0 – 74.0s)
+  // ================================================================
+  const s5 = (() => {
+    const root = scenes[4];
+    createEnzymeBadge(root, 640, 140, 320, [
+      { dx: -76, text: 'EcoRI (שמאל)', color: COL.eco, size: 14.5 },
+      { dx: 0, text: '+', ltr: true, color: COL.muted, size: 15 },
+      { dx: 76, text: 'XhoI (ימין)', color: COL.xho, size: 14.5 }
+    ]);
+
+    buildPlasmidBase(root, {
+      leftEndCol: 0, rightStartCol: 14,
+      flankPairs: [{ c: 0, t: 'G', b: 'C' }, { c: 14, t: 'C', b: 'G' }],
+      leftOverhang: [{ c: 1, b: 'T' }, { c: 2, b: 'T' }, { c: 3, b: 'A' }, { c: 4, b: 'A' }],
+      rightOverhang: [{ c: 10, b: 'T' }, { c: 11, b: 'C' }, { c: 12, b: 'G' }, { c: 13, b: 'A' }],
+      leftOHColor: COL.eco, rightOHColor: COL.xho
+    });
+
+    const insert = buildRotatableInsert(root, {
+      topRange: [1, 9], botRange: [5, 13], coreCols: [5, 6, 7, 8, 9],
+      topTiles: [
+        { c: 1, b: 'A', fill: COL.eco }, { c: 2, b: 'A', fill: COL.eco }, { c: 3, b: 'T', fill: COL.eco }, { c: 4, b: 'T', fill: COL.eco },
+        { c: 5, b: 'C', fill: COL.sense }, { c: 6, b: 'A', fill: COL.sense }, { c: 7, b: 'T', fill: COL.sense }, { c: 8, b: 'G', fill: COL.sense }, { c: 9, b: 'C', fill: COL.sense }
+      ],
+      botTiles: [
+        { c: 5, b: 'G', fill: COL.anti }, { c: 6, b: 'T', fill: COL.anti }, { c: 7, b: 'A', fill: COL.anti }, { c: 8, b: 'C', fill: COL.anti }, { c: 9, b: 'G', fill: COL.anti },
+        { c: 10, b: 'A', fill: COL.xho }, { c: 11, b: 'G', fill: COL.xho }, { c: 12, b: 'C', fill: COL.xho }, { c: 13, b: 'T', fill: COL.xho }
+      ]
+    });
+
+    const okL = buildPairingOverlay(root, [{ c: 1, a: 'A', b: 'T' }, { c: 2, a: 'A', b: 'T' }, { c: 3, a: 'T', b: 'A' }, { c: 4, a: 'T', b: 'A' }], true);
+    const okR = buildPairingOverlay(root, [{ c: 10, a: 'T', b: 'A' }, { c: 11, a: 'C', b: 'G' }, { c: 12, a: 'G', b: 'C' }, { c: 13, a: 'A', b: 'T' }], true);
+    const badL = buildPairingOverlay(root, [{ c: 1 }, { c: 2 }, { c: 3 }, { c: 4 }], false);
+    const badR = buildPairingOverlay(root, [{ c: 10 }, { c: 11 }, { c: 12 }, { c: 13 }], false);
+
+    const nicks = buildNickSparks(root, [
+      [(colX(0) + colX(1)) / 2, Y_PLAS_TOP - 19],
+      [(colX(9) + colX(10)) / 2, Y_PLAS_TOP - 19],
+      [(colX(4) + colX(5)) / 2, Y_PLAS_BOT + 19],
+      [(colX(13) + colX(14)) / 2, Y_PLAS_BOT + 19]
+    ]);
+    const cATG = buildCodonHighlight(root, Y_PLAS_TOP, 'ATG', COL.ok);
+    const bOK = createStatusBadge(root, 640, 204, 390, '✓ ישיר (Sense) — 4/4 התאמה בשני הקצוות', COL.ok);
+    const bBad = createStatusBadge(root, 640, 204, 420, '✗ הפוך (Antisense) — 0/4 התאמה, הליגציה נחסמת!', COL.bad);
+
+    return {
+      update(t) {
+        if (t < 64.5) {
+          const down = easeInOutCubic(seg(t, 58.6, 60.8));
+          insert.update(680, lerp(Y_FLOAT_MID, Y_PLAS_MID, down), 0);
+          const m = easeOutCubic(seg(t, 61.0, 61.8));
+          setOp(okL, m); setOp(okR, m);
+          setOp(badL, 0); setOp(badR, 0);
+          nicks.update(seg(t, 61.9, 63.1));
+          setOp(cATG, easeOutCubic(seg(t, 62.5, 63.3)));
+          setOp(bOK.g, easeOutCubic(seg(t, 62.3, 63.0)));
+          setOp(bBad.g, 0);
+          return 'בכיוון ישיר: כתום מול כתום (EcoRI) וסגול מול סגול (XhoI) — 4/4 התאמה.';
+        } else {
+          const up = easeInOutCubic(seg(t, 64.5, 65.8));
+          const rotP = easeInOutCubic(seg(t, 65.9, 68.8));
+          const approach = easeInOutCubic(seg(t, 69.0, 70.6));
+          const recoil = easeOutCubic(seg(t, 72.0, 73.4));
+          const shake = (t > 70.6 && t < 72.0) ? Math.sin((t - 70.6) * 44) * 11 * (1 - (t - 70.6) / 1.4) : 0;
+          const cy = t < 65.9
+            ? lerp(Y_PLAS_MID, Y_FLOAT_MID, up)
+            : lerp(Y_FLOAT_MID, Y_PLAS_MID - 16, approach) - recoil * (Y_PLAS_MID - 16 - Y_FLOAT_MID);
+          insert.update(680 + shake, cy, rotP * Math.PI);
+          setOp(okL, 0); setOp(okR, 0); nicks.update(0); setOp(cATG, 0); setOp(bOK.g, 0);
+          const errOp = fadeWin(t, 70.4, 73.2, 0.15, 0.35);
+          setOp(badL, errOp); setOp(badR, errOp);
+          setOp(bBad.g, easeOutCubic(seg(t, 70.6, 71.3)));
+          if (t < 69.0) return 'מסובבים 180°: הסגול עובר לשמאל והכתום לימין.';
+          return 'התנגשות! זנב TCGA לא מזדווג עם TTAA — הכיוון ההפוך חסום.';
+        }
+      }
+    };
+  })();
+
+  // ================================================================
+  // SCENE 6: Summary Comparison Cards (74.0 – 84.0s)
+  // ================================================================
+  const s6 = (() => {
+    const root = scenes[5];
+
+    const mkCard = (cx, title, sub, iconFn, pSense, pAnti, note, highlight) => {
+      const g = el('g', {}, root);
+      el('rect', {
+        x: cx - 178, y: 150, width: 356, height: 382, rx: 14,
+        fill: COL.card, stroke: highlight ? COL.teal : COL.line,
+        'stroke-width': highlight ? 2.5 : 1.5, filter: 'url(#softShadow)'
+      }, g);
+      txtLTR(g, cx, 198, title, 21, highlight ? COL.teal : COL.ink, { mono: true, weight: 800 });
+      txtHE(g, cx, 228, sub, 15.5, COL.muted, { weight: 600 });
+
+      iconFn(g, cx, 286);
+
+      // Sense bar
+      txtHE(g, cx + 142, 362, `ישיר ~${pSense}%`, 14.5, COL.ok, { anchor: 'end', weight: 700 });
+      el('rect', { x: cx - 142, y: 372, width: 284, height: 18, rx: 9, fill: 'var(--track)' }, g);
+      const bS = el('rect', { x: cx - 142, y: 372, width: 0, height: 18, rx: 9, fill: COL.ok }, g);
+
+      // Antisense bar
+      txtHE(g, cx + 142, 420, `הפוך ~${pAnti}%`, 14.5, pAnti ? COL.bad : COL.muted, { anchor: 'end', weight: 700 });
+      el('rect', { x: cx - 142, y: 430, width: 284, height: 18, rx: 9, fill: 'var(--track)' }, g);
+      const bA = el('rect', { x: cx - 142, y: 430, width: 0, height: 18, rx: 9, fill: pAnti ? COL.bad : COL.muted }, g);
+
+      txtHE(g, cx, 496, note, 15, highlight ? COL.teal : COL.muted, { weight: highlight ? 800 : 600 });
+
+      return { g, bS, bA, wS: 284 * (pSense / 100), wA: 284 * (pAnti / 100) };
+    };
+
+    const c1 = mkCard(1042, 'EcoRI', 'אנזים יחיד (דביק)', (g, x, y) => {
+      el('rect', { x: x - 58, y: y - 16, width: 42, height: 32, rx: 6, fill: COL.eco }, g);
+      el('rect', { x: x + 16, y: y - 16, width: 42, height: 32, rx: 6, fill: COL.eco }, g);
+      txtLTR(g, x, y + 6, '=', 22, COL.muted, { mono: true, weight: 800 });
+    }, 50, 50, 'נדרשת סריקת כיוון', false);
+
+    const c2 = mkCard(640, 'EcoRV', 'קצוות חלקים', (g, x, y) => {
+      el('rect', { x: x - 52, y: y - 16, width: 38, height: 32, rx: 3, fill: COL.slate }, g);
+      el('rect', { x: x + 14, y: y - 16, width: 38, height: 32, rx: 3, fill: COL.slate }, g);
+      el('line', { x1: x, y1: y - 22, x2: x, y2: y + 22, stroke: COL.teal, 'stroke-width': 2.5, 'stroke-dasharray': '4 3' }, g);
+    }, 50, 50, 'יעילות ליגציה נמוכה יותר', false);
+
+    const c3 = mkCard(238, 'EcoRI + XhoI', 'שני אנזימים שונים', (g, x, y) => {
+      el('rect', { x: x - 58, y: y - 16, width: 42, height: 32, rx: 6, fill: COL.eco }, g);
+      el('rect', { x: x + 16, y: y - 16, width: 42, height: 32, rx: 6, fill: COL.xho }, g);
+      txtLTR(g, x, y + 7, '≠', 22, COL.bad, { mono: true, weight: 800 });
+    }, 100, 0, '✓ קלונינג כיווני מובטח', true);
+
+    const tip = txtHE(root, 640, 584, 'טיפ מעשי: לחיתוך כיווני בוחרים שני אנזימים שאינם תואמים זה לזה (ולא מפיקים אותו זנב דביק).', 16.5, COL.ink, { weight: 600 });
+
+    return {
+      update(t) {
+        [c1, c2, c3].forEach((c, idx) => {
+          const pIn = easeOutCubic(seg(t, 74.2 + idx * 0.25, 75.2 + idx * 0.25));
+          const pBar = easeInOutCubic(seg(t, 75.0 + idx * 0.25, 76.6 + idx * 0.25));
+          setOp(c.g, pIn);
+          c.g.setAttribute('transform', `translate(0,${(1 - pIn) * 20})`);
+          c.bS.setAttribute('width', (c.wS * pBar).toFixed(1));
+          c.bA.setAttribute('width', (c.wA * pBar).toFixed(1));
+        });
+        setOp(tip, easeOutCubic(seg(t, 76.5, 77.6)));
+        return 'זנבות זהים או חלקים = שני כיוונים (~50/50); שני אנזימים שונים = כיוון אחד מובטח.';
+      }
+    };
+  })();
+
+  // ================================================================
+  // MASTER DETERMINISTIC RENDER LOOP & CONTROLS
+  // ================================================================
+  let currentTime = 0;
+  let isPlaying = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let speedIdx = 2; // 1×
+  let lastTs = null;
+  let isScrubbing = false;
+
+  const getChapterAt = (t) => {
+    for (let i = CHAPTERS.length - 1; i >= 0; i--) {
+      if (t >= CHAPTERS[i].start) return CHAPTERS[i];
+    }
+    return CHAPTERS[0];
+  };
+
+  function updatePlayIcon() {
+    playIcon.innerHTML = isPlaying
+      ? '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>'
+      : '<path d="M8 5v14l11-7z"/>';
+  }
+
+  function updateThemeIcon() {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark' ||
+      (!document.documentElement.getAttribute('data-theme') && matchMedia('(prefers-color-scheme: dark)').matches);
+    themeIcon.innerHTML = isDark
+      ? '<path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0-5v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>'
+      : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+  }
+
+  function render(tRaw) {
+    const t = Math.max(0, Math.min(DURATION, tRaw));
+    currentTime = t;
+    const ch = getChapterAt(t);
+
+    stepTitleEl.textContent = ch.title;
+    pillNodes.forEach(({ circle }, idx) => {
+      circle.setAttribute('fill', (idx + 1) === ch.num ? 'var(--teal)' : 'var(--pill-off)');
+    });
+
+    scenes.forEach((sc, i) => setOp(sc, ch.num === i + 1 ? 1 : 0));
+
+    let caption = '';
+    if (ch.num === 1) caption = s1.update(t);
+    else if (ch.num === 2) caption = s2.update(t);
+    else if (ch.num === 3) caption = s3.update(t);
+    else if (ch.num === 4) caption = s4.update(t);
+    else if (ch.num === 5) caption = s5.update(t);
+    else caption = s6.update(t);
+
+    if (captionEl.textContent !== caption) captionEl.textContent = caption;
+
+    const pct = (t / DURATION) * 100;
+    progressFill.style.width = `${pct}%`;
+    progressThumb.style.left = `${pct}%`;
+    timeReadout.textContent = `${fmt(t)} / ${fmt(DURATION)}`;
+  }
+
+  function seekTo(t) { lastTs = null; render(t); }
+  function togglePlay() {
+    if (!isPlaying && currentTime >= DURATION - 0.05) currentTime = 0;
+    isPlaying = !isPlaying;
+    lastTs = null;
+    updatePlayIcon();
+  }
+
+  function tick(ts) {
+    if (isPlaying && !isScrubbing) {
+      if (lastTs === null) lastTs = ts;
+      const dt = Math.min((ts - lastTs) / 1000, 0.05) * SPEEDS[speedIdx];
+      lastTs = ts;
+      const next = currentTime + dt;
+      if (next >= DURATION) {
+        render(DURATION);
+        isPlaying = false;
+        updatePlayIcon();
+      } else {
+        render(next);
+      }
+    } else {
+      lastTs = ts;
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // Event listeners
+  playPauseBtn.addEventListener('click', togglePlay);
+  stageWrap.addEventListener('click', togglePlay);
+  restartBtn.addEventListener('click', () => {
+    currentTime = 0; isPlaying = true; lastTs = null; updatePlayIcon(); render(0);
+  });
+  speedBtn.addEventListener('click', () => {
+    speedIdx = (speedIdx + 1) % SPEEDS.length;
+    speedBtn.textContent = `${SPEEDS[speedIdx]}×`;
+  });
+  themeBtn.addEventListener('click', () => {
+    const cur = document.documentElement.getAttribute('data-theme');
+    const prefersDark = matchMedia('(prefers-color-scheme: dark)').matches;
+    const next = cur ? (cur === 'dark' ? 'light' : 'dark') : (prefersDark ? 'light' : 'dark');
+    document.documentElement.setAttribute('data-theme', next);
+    updateThemeIcon();
+  });
+
+  function scrubAt(clientX) {
+    const rect = progressTrack.getBoundingClientRect();
+    const r = clamp01((clientX - rect.left) / rect.width);
+    const t = r * DURATION;
+    const ch = getChapterAt(t);
+    progressTooltip.textContent = `${ch.num}. ${ch.short} (${fmt(t)})`;
+    progressTooltip.style.left = `${r * 100}%`;
+    return t;
+  }
+
+  progressWrap.addEventListener('mousemove', (e) => {
+    const t = scrubAt(e.clientX);
+    if (isScrubbing) seekTo(t);
+  });
+  progressWrap.addEventListener('mousedown', (e) => {
+    isScrubbing = true;
+    seekTo(scrubAt(e.clientX));
+  });
+  window.addEventListener('mousemove', (e) => { if (isScrubbing) seekTo(scrubAt(e.clientX)); });
+  window.addEventListener('mouseup', () => { isScrubbing = false; });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space') {
+      e.preventDefault(); togglePlay();
+    } else if (e.code === 'ArrowRight') {
+      e.preventDefault(); seekTo(currentTime + (e.shiftKey ? 1 : 5));
+    } else if (e.code === 'ArrowLeft') {
+      e.preventDefault(); seekTo(currentTime - (e.shiftKey ? 1 : 5));
+    } else if (e.key >= '1' && e.key <= '6') {
+      const ch = CHAPTERS[Number(e.key) - 1];
+      if (ch) seekTo(ch.start + 0.01);
+    }
+  });
+
+  updatePlayIcon();
+  updateThemeIcon();
+  render(0);
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
